@@ -486,3 +486,58 @@ do $$ begin
   create extension if not exists pg_cron;
   perform cron.schedule('fold-deadlines', '*/15 * * * *', 'select public.check_deadlines()');
 exception when others then raise notice 'pg_cron not available; deadlines are checked when the app opens'; end $$;
+
+-- =====================================================================
+--  Team chat: "general" room for everyone + private rooms "dm:<idA>:<idB>"
+-- =====================================================================
+create table if not exists public.messages (
+  id          uuid primary key default gen_random_uuid(),
+  room        text not null check (room = 'general' or room ~ '^dm:[0-9a-f-]{36}:[0-9a-f-]{36}$'),
+  sender_id   uuid not null default auth.uid() references public.profiles(id) on delete cascade,
+  body        text not null default '' check (length(body) <= 4000),
+  file_path   text,
+  file_name   text,
+  file_type   text,
+  created_at  timestamptz not null default now(),
+  check (length(body) > 0 or file_path is not null)
+);
+create index if not exists messages_room_idx on public.messages(room, created_at desc);
+
+create table if not exists public.chat_reads (
+  user_id     uuid not null references public.profiles(id) on delete cascade,
+  room        text not null,
+  last_read   timestamptz not null default now(),
+  primary key (user_id, room)
+);
+
+create or replace function public.can_room(p_room text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.is_active() and (p_room = 'general'
+    or (p_room like 'dm:%' and position(auth.uid()::text in p_room) > 0))
+$$;
+
+create or replace function public.chat_unread() returns table(room text, n bigint)
+language sql stable security definer set search_path = public as $$
+  select m.room, count(*) from public.messages m
+  left join public.chat_reads r on r.user_id = auth.uid() and r.room = m.room
+  where public.can_room(m.room) and m.sender_id <> auth.uid()
+    and m.created_at > coalesce(r.last_read, (select created_at from public.profiles where id = auth.uid()))
+  group by m.room
+$$;
+
+alter table public.messages   enable row level security;
+alter table public.chat_reads enable row level security;
+drop policy if exists m_sel on public.messages;
+create policy m_sel on public.messages for select to authenticated using (public.can_room(room));
+drop policy if exists m_ins on public.messages;
+create policy m_ins on public.messages for insert to authenticated with check (sender_id = auth.uid() and public.can_room(room));
+drop policy if exists m_del on public.messages;
+create policy m_del on public.messages for delete to authenticated using (sender_id = auth.uid() or public.is_admin());
+drop policy if exists r_all on public.chat_reads;
+create policy r_all on public.chat_reads for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+grant select, insert, update, delete on public.messages, public.chat_reads to authenticated;
+grant execute on function public.chat_unread() to authenticated;
+
+do $$ begin
+  alter publication supabase_realtime add table public.messages;
+exception when others then null; end $$;

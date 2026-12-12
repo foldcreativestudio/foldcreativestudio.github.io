@@ -17,6 +17,9 @@ const ICON = {
   clients:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V8l9-5 9 5v13"/><path d="M9 21v-6h6v6"/></svg>',
   team:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.5c2.4.2 4 1.8 4.5 4.5"/></svg>',
   reports:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
+  chat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z"/></svg>',
+  clip:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 11-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7"/></svg>',
+  send:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 21 3l-7.5 18-2.5-7.5z"/></svg>',
   clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
   user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>',
 };
@@ -150,11 +153,27 @@ function SupaAPI(url, key) {
     async notifications() { return ok(await sb.from('notifications').select('*').order('created_at', {ascending:false}).limit(60)); },
     async markRead(ids) { if (ids.length) ok(await sb.from('notifications').update({read:true}).in('id', ids)); },
     async checkDeadlines() { try { await sb.rpc('check_deadlines'); } catch (e) {} },
-    subscribe(me, onNotif, onChange) {
+    async messages(room) { const d = ok(await sb.from('messages').select('*').eq('room', room).order('created_at', {ascending:false}).limit(150)); return d.reverse(); },
+    async sendMessage(room, body, file, me) {
+      const row = {room, body:body || '', sender_id:me.id};
+      if (file) {
+        const safe = file.name.replace(/[^\w.\-]+/g, '_').slice(-80) || 'file';
+        const path = `chat/${room.replace(/[^\w-]+/g, '_')}/${Date.now()}_${safe}`;
+        ok(await sb.storage.from('task-files').upload(path, file, {upsert:false, contentType:file.type || undefined}));
+        Object.assign(row, {file_path:path, file_name:file.name, file_type:file.type || ''});
+      }
+      return ok(await sb.from('messages').insert(row).select().single());
+    },
+    async deleteMessage(m) { if (m.file_path) await sb.storage.from('task-files').remove([m.file_path]); ok(await sb.from('messages').delete().eq('id', m.id)); },
+    async chatUnread() { const d = ok(await sb.rpc('chat_unread')); return Object.fromEntries((d || []).map(r => [r.room, Number(r.n)])); },
+    async markRoomRead(room, me) { await sb.from('chat_reads').upsert({user_id:me.id, room, last_read:nowIso()}); },
+    async msgFileUrl(m) { return ok(await sb.storage.from('task-files').createSignedUrl(m.file_path, 3600)).signedUrl; },
+    subscribe(me, onNotif, onChange, onMessage) {
       if (channel) sb.removeChannel(channel);
       channel = sb.channel('fold-' + me.id)
         .on('postgres_changes', {event:'INSERT', schema:'public', table:'notifications', filter:`user_id=eq.${me.id}`}, p => onNotif(p.new))
         .on('postgres_changes', {event:'*', schema:'public', table:'tasks'}, () => onChange())
+        .on('postgres_changes', {event:'INSERT', schema:'public', table:'messages'}, p => onMessage && onMessage(p.new))
         .subscribe();
     },
   };
@@ -191,7 +210,9 @@ function DemoAPI() {
       T({client_id:'c1', title:'تحديث تغليف بسكويت', service:'packaging', assignee_id:'sara', status:'delivered', duration_min:4320, started_at:new Date(n - 9 * 864e5).toISOString(), deadline:new Date(n - 6 * 864e5).toISOString(), delivered_at:new Date(n - 6.2 * 864e5).toISOString()}),
     ];
     const finance = [{task_id:tasks[0].id, price:8000, paid:4000, currency:'EGP', notes:''}, {task_id:tasks[2].id, price:6000, paid:6000, currency:'EGP', notes:''}, {task_id:tasks[3].id, price:600, paid:300, currency:'USD', notes:'عميل خليجي'}, {task_id:tasks[5].id, price:4500, paid:4500, currency:'EGP', notes:''}];
-    return {profiles, clients, tasks, finance, comments:[], files:[], notifications:[], activity:[]};
+    const M = (sender_id, body, mins) => ({id:uid(), room:'general', sender_id, body, file_path:null, file_name:null, file_type:null, created_at:new Date(n - mins * 6e4).toISOString()});
+    const messages = [M('muhamed','صباح الفل يا تيم. النهارده عايزين نخلص تغليف حكاية ونبعت السوشيال للمراجعة.', 180), M('sara','تمام، التغليف قرب يخلص وهبعته على المراجعة بعد الضهر.', 170), M('omar','أنا شغال على إعلان العقارات، محتاج الصور النهائية للمشروع.', 95), M('ahmed','هبعتهالك من العميل خلال ساعة.', 90)];
+    return {profiles, clients, tasks, finance, comments:[], files:[], notifications:[], activity:[], messages, reads:{}};
   }
   function notify(user, task, kind, title, body) {
     if (!user) return;
@@ -289,7 +310,32 @@ function DemoAPI() {
       });
       if (ch) save();
     },
-    subscribe(_me, onNotif, onChange) { subs = {onNotif, onChange}; },
+    async messages(room) { db.messages = db.messages || []; return clone(db.messages.filter(m => m.room === room).slice(-150)); },
+    async sendMessage(room, body, file) {
+      let path = null;
+      if (file) {
+        if (file.size > 1.5e6) throw new Error('في النسخة التجريبية الملف لازم يكون أقل من 1.5 ميجا');
+        path = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
+      }
+      const m = {id:uid(), room, sender_id:me, body:body || '', file_path:path, file_name:file ? file.name : null, file_type:file ? file.type : null, created_at:nowIso()};
+      db.messages = db.messages || []; db.messages.push(m);
+      try { save(); } catch (e) { db.messages.pop(); throw new Error('مساحة النسخة التجريبية خلصت'); }
+      if (subs && subs.onMessage) setTimeout(() => subs.onMessage(clone(m)), 30);
+      return clone(m);
+    },
+    async deleteMessage(m) { db.messages = db.messages.filter(x => x.id !== m.id); save(); },
+    async chatUnread() {
+      const reads = (db.reads || {})[me] || {}, mine = db.profiles.find(p => p.id === me), out = {};
+      (db.messages || []).forEach(m => {
+        if (m.sender_id === me) return;
+        if (m.room !== 'general' && !m.room.includes(me)) return;
+        if (m.created_at > (reads[m.room] || (mine && mine.created_at) || '')) out[m.room] = (out[m.room] || 0) + 1;
+      });
+      return out;
+    },
+    async markRoomRead(room) { db.reads = db.reads || {}; (db.reads[me] = db.reads[me] || {})[room] = nowIso(); save(); },
+    async msgFileUrl(m) { return m.file_path; },
+    subscribe(_me, onNotif, onChange, onMessage) { subs = {onNotif, onChange, onMessage}; },
   };
 }
 
@@ -298,7 +344,7 @@ const S = {
   api:null, me:null, profiles:[], clients:[], tasks:[], finance:{}, notifs:[],
   view: localStorage.getItem('fold-view') || 'tasks',
   who: localStorage.getItem('fold-who') || 'all', layout: localStorage.getItem('fold-layout') || 'board',
-  q:'', clientFilter:null, month: new Date().toISOString().slice(0, 7),
+  room:'general', chatOpen:false, msgs:[], unread:{}, q:'', clientFilter:null, month: new Date().toISOString().slice(0, 7),
 };
 const isAdmin = () => S.me && S.me.role === 'admin';
 const isMgr = () => S.me && ['admin','finance'].includes(S.me.role);
@@ -314,7 +360,7 @@ function avHtml(p, cls = '') {
 async function boot() {
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     navigator.serviceWorker.register('sw.js').catch(() => {});
-    navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.openTask) openTask(e.data.openTask); });
+    navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.openTask) openTask(e.data.openTask); if (e.data && e.data.openRoom) { S.view = 'chat'; S.room = e.data.openRoom; S.chatOpen = true; render(); } });
   }
   if (CFG.demo) S.api = DemoAPI();
   else if (CFG.url && CFG.key) S.api = SupaAPI(CFG.url, CFG.key);
@@ -331,10 +377,11 @@ async function enter() {
   if (!S.me.active) return renderPending();
   renderShell();
   await loadAll();
-  S.api.subscribe(S.me, onNotif, debounce(refresh, 400));
+  S.api.subscribe(S.me, onNotif, debounce(refresh, 400), onMessage);
+  loadUnread();
   S.api.checkDeadlines().then(loadNotifs);
   setInterval(() => S.api.checkDeadlines().then(loadNotifs), 10 * 6e4);
-  const tid = new URLSearchParams(location.search).get('task'); if (tid) openTask(tid);
+  const qs = new URLSearchParams(location.search), tid = qs.get('task'), rm = qs.get('room'); if (tid) openTask(tid); if (rm) { S.view = 'chat'; S.room = rm; S.chatOpen = true; render(); }
 }
 function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
 
@@ -426,18 +473,18 @@ function renderPending() {
 
 // ================================================================= shell
 function renderShell() {
-  const tabs = [['tasks','المهام',ICON.tasks],['clients','العملاء',ICON.clients],['team','التيم',ICON.team],['reports','التقارير',ICON.reports]];
+  const tabs = [['tasks','المهام',ICON.tasks],['chat','الشات',ICON.chat],['clients','العملاء',ICON.clients],['team','التيم',ICON.team],['reports','التقارير',ICON.reports]];
   $('#app').innerHTML = `
     ${S.api.demo ? `<div class="demobar">نسخة تجريبية: البيانات متخزنة على الجهاز ده بس <button id="demoReset">رجّع البيانات</button><button id="demoOut">غيّر اليوزر</button></div>` : ''}
     <header class="top">
       <a class="brand" href="#" id="home"><img src="logo.png" alt=""><b>FOLD <span>TEAM</span></b></a>
-      <nav class="nav">${tabs.map(t => `<button data-v="${t[0]}">${t[1]}</button>`).join('')}</nav>
+      <nav class="nav">${tabs.map(t => `<button data-v="${t[0]}">${t[1]}${t[0] === 'chat' ? '<span class="nb" data-chatbadge hidden></span>' : ''}</button>`).join('')}</nav>
       <span class="sp"></span>
       <button class="iconbtn" id="bell" aria-label="الإشعارات">${ICON.bell}<span class="badge" id="bellBadge" hidden>0</span></button>
       <button class="iconbtn" id="meBtn" aria-label="حسابي" style="background:none;padding:0">${avHtml(S.me)}</button>
     </header>
     <main id="main"></main>
-    <nav class="bnav">${tabs.map(t => `<button data-v="${t[0]}">${t[2]}<span>${t[1]}</span></button>`).join('')}</nav>`;
+    <nav class="bnav">${tabs.map(t => `<button data-v="${t[0]}">${t[2]}<span>${t[1]}</span>${t[0] === 'chat' ? '<span class="nb" data-chatbadge hidden></span>' : ''}</button>`).join('')}</nav>`;
   $$('[data-v]').forEach(b => b.onclick = () => go(b.dataset.v));
   $('#home').onclick = e => { e.preventDefault(); go('tasks'); };
   $('#bell').onclick = toggleNotifPanel;
@@ -451,7 +498,8 @@ function go(v) { S.view = v; localStorage.setItem('fold-view', v); if (v !== 'ta
 function render() {
   if (!$('#main')) return;
   $$('[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === S.view));
-  ({tasks:renderTasks, clients:renderClients, team:renderTeam, reports:renderReports}[S.view] || renderTasks)();
+  ({tasks:renderTasks, chat:renderChat, clients:renderClients, team:renderTeam, reports:renderReports}[S.view] || renderTasks)();
+  paintChatBadge();
 }
 
 // ================================================================= tasks view
@@ -762,7 +810,7 @@ function renderTeam() {
       return `<div class="panel" ${!p.active ? 'style="opacity:.6;border-style:dashed"' : ''}><div class="pm">${avHtml(p, 'lg')}<div><h3>${esc(p.full_name)}</h3><div class="small"><b>${esc(p.job_title || '—')}</b> · ${esc(DEPTS[p.department] || p.department)}</div><div class="small muted">${esc(ROLES[p.role])}${!p.active ? ' · مش مفعّل' : ''}</div></div></div>
         <div class="chips" style="margin-top:10px"><span class="chip st-in_progress">${act.length} مهمة معاه</span>${late ? `<span class="chip st-revisions">${late} متأخرة</span>` : ''}</div>
         <div style="margin-top:8px">${act.map(t => `<div class="mini" data-task="${t.id}"><span class="tt">${esc(t.title)}</span>${cdHtml(t)}</div>`).join('') || '<div class="small muted" style="padding:8px 0">فاضي دلوقتي</div>'}</div>
-        ${isAdmin() ? `<div class="actions"><button class="btn sm" data-pe="${p.id}">تعديل</button><button class="btn sm vio" data-pt="${p.id}">كل مهامه</button></div>` : `<div class="actions"><button class="btn sm vio" data-pt="${p.id}">كل مهامه</button></div>`}
+        <div class="actions">${isAdmin() ? `<button class="btn sm" data-pe="${p.id}">تعديل</button>` : ''}<button class="btn sm vio" data-pt="${p.id}">كل مهامه</button>${p.id !== S.me.id && p.active ? `<button class="btn sm lime" data-pm="${p.id}">ابعتله رسالة</button>` : ''}</div>
       </div>`;
     }).join('')}
     ${unassigned.length ? `<div class="panel" style="border-color:var(--mag);box-shadow:4px 4px 0 var(--mag)"><div class="pm"><span class="av lg" style="background:#fff;color:var(--mag);border-color:var(--mag)">؟</span><div><h3>مش متوزعة</h3><div class="small muted">مهام مستنية حد ياخدها</div></div></div>
@@ -771,6 +819,7 @@ function renderTeam() {
   $$('[data-task]').forEach(el => el.onclick = () => openTask(el.dataset.task));
   $$('[data-pt]').forEach(b => b.onclick = () => { S.who = b.dataset.pt; S.view = 'tasks'; render(); });
   $$('[data-pe]').forEach(b => b.onclick = () => memberForm(prof(b.dataset.pe)));
+  $$('[data-pm]').forEach(b => b.onclick = () => { S.view = 'chat'; S.room = dmRoom(b.dataset.pm); S.chatOpen = true; render(); });
   if ($('#addM')) $('#addM').onclick = () => memberForm(null);
 }
 function memberForm(p) {
@@ -853,6 +902,121 @@ function renderReports() {
   $('#rm').onchange = e => { S.month = e.target.value || S.month; renderReports(); };
 }
 
+// ================================================================= chat
+const dmRoom = other => 'dm:' + [S.me.id, other].sort().join(':');
+const roomOther = room => room.startsWith('dm:') ? room.slice(3).split(':').find(x => x !== S.me.id) : null;
+const roomName = room => room === 'general' ? 'شات التيم كله' : ((prof(roomOther(room)) || {}).full_name || 'رسالة خاصة');
+async function loadUnread() { try { S.unread = await S.api.chatUnread(); } catch (e) { S.unread = {}; } paintChatBadge(); if (S.view === 'chat') paintRooms(); }
+function paintChatBadge() {
+  const n = Object.values(S.unread || {}).reduce((a, b) => a + b, 0);
+  $$('[data-chatbadge]').forEach(b => { b.textContent = n > 99 ? '99+' : n; b.hidden = !n; });
+}
+function onMessage(m) {
+  if (!S.me) return;
+  const mine = m.sender_id === S.me.id;
+  const here = S.view === 'chat' && S.room === m.room && !document.hidden;
+  if (S.view === 'chat' && S.room === m.room) {
+    if (!S.msgs.some(x => x.id === m.id)) { S.msgs.push(m); paintMsgs(true); }
+    if (here) S.api.markRoomRead(m.room, S.me);
+  }
+  if (mine) return;
+  if (!here) {
+    S.unread[m.room] = (S.unread[m.room] || 0) + 1; paintChatBadge(); if (S.view === 'chat') paintRooms();
+    const who = (prof(m.sender_id) || {}).full_name || '';
+    const title = m.room === 'general' ? who + ' في شات التيم' : 'رسالة من ' + who;
+    const body = m.body || ('📎 ' + (m.file_name || 'ملف'));
+    if (S.view !== 'chat') toast(title + ': ' + body.slice(0, 80));
+    if ('Notification' in window && Notification.permission === 'granted' && (document.hidden || !document.hasFocus())) {
+      const opts = {body, icon:'icon-192.png', badge:'icon-192.png', tag:'chat-' + m.room, renotify:true, data:{room:m.room}};
+      navigator.serviceWorker && navigator.serviceWorker.ready.then(r => r.showNotification(title, opts)).catch(() => {});
+    }
+  }
+}
+function renderChat() {
+  $('#main').innerHTML = `<div class="chat ${S.chatOpen ? 'inroom' : ''}" id="chat">
+    <aside class="rooms"><h1 style="font-size:28px;padding:4px 6px 10px">الشات</h1><div id="roomList"></div></aside>
+    <section class="room">
+      <div class="roomh"><button class="btn ghost sm back" id="chatBack">→ رجوع</button><span id="roomAv"></span><div><h3 id="roomTitle"></h3><div class="small muted" id="roomSub"></div></div></div>
+      <div class="msgs" id="msgs"><div class="empty">بيحمّل…</div></div>
+      <div class="composer">
+        <label class="iconbtn attach" title="ابعت ملف أو صورة">${ICON.clip}<input type="file" id="chatFile" hidden></label>
+        <textarea class="inp" id="chatInput" rows="1" placeholder="اكتب رسالة…"></textarea>
+        <button class="iconbtn sendbtn" id="chatSend" aria-label="ابعت">${ICON.send}</button>
+      </div>
+    </section></div>`;
+  paintRooms();
+  $('#chatBack').onclick = () => { S.chatOpen = false; $('#chat').classList.remove('inroom'); };
+  const inp = $('#chatInput');
+  inp.addEventListener('input', () => { inp.style.height = 'auto'; inp.style.height = Math.min(inp.scrollHeight, 160) + 'px'; });
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendChat(); } });
+  $('#chatSend').onclick = () => sendChat();
+  $('#chatFile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) sendChat(f); };
+  openRoom(S.room);
+}
+function paintRooms() {
+  const box = $('#roomList'); if (!box) return;
+  const people = S.profiles.filter(p => p.active && p.id !== S.me.id);
+  const item = (room, av, name, sub) => { const n = S.unread[room] || 0; return `<button class="ritem ${room === S.room ? 'on' : ''}" data-room="${esc(room)}">${av}<span class="rn"><b>${esc(name)}</b><span class="small muted">${esc(sub)}</span></span>${n ? `<span class="nb">${n}</span>` : ''}</button>`; };
+  box.innerHTML = item('general', `<span class="av" style="background:var(--lime);color:var(--ch)">${ICON.team.replace('<svg', '<svg width="18" height="18"')}</span>`, 'شات التيم كله', `${S.profiles.filter(p => p.active).length} أشخاص`)
+    + '<div class="small muted" style="padding:12px 8px 4px;font-weight:700">رسايل خاصة</div>'
+    + people.map(p => item(dmRoom(p.id), avHtml(p), p.full_name, p.job_title)).join('');
+  $$('[data-room]', box).forEach(b => b.onclick = () => { S.chatOpen = true; $('#chat').classList.add('inroom'); openRoom(b.dataset.room); });
+}
+async function openRoom(room, silent) {
+  S.room = room;
+  const other = prof(roomOther(room));
+  if ($('#roomTitle')) {
+    $('#roomTitle').textContent = roomName(room);
+    $('#roomSub').textContent = room === 'general' ? 'كل التيم بيشوف الرسايل هنا' : (other ? other.job_title + ' · محدش غيركم بيشوفها' : '');
+    $('#roomAv').innerHTML = room === 'general' ? `<span class="av" style="background:var(--lime);color:var(--ch)">${ICON.team.replace('<svg', '<svg width="18" height="18"')}</span>` : avHtml(other);
+  }
+  try { const ms = await S.api.messages(room); if (S.room !== room) return; S.msgs = ms; } catch (e) { if (!silent) toast(errMsg(e), true); S.msgs = []; }
+  paintMsgs(false);
+  if (S.unread[room]) { S.unread[room] = 0; paintChatBadge(); }
+  paintRooms();
+  S.api.markRoomRead(room, S.me).catch(() => {});
+  if (!silent && window.innerWidth > 860) { const i = $('#chatInput'); if (i) i.focus(); }
+}
+function paintMsgs(keepBottom) {
+  const box = $('#msgs'); if (!box) return;
+  const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 120;
+  let lastDay = '', lastSender = '', lastTime = 0;
+  box.innerHTML = S.msgs.map(m => {
+    const d = new Date(m.created_at), day = d.toDateString(), p = prof(m.sender_id), mine = m.sender_id === S.me.id;
+    let head = '';
+    if (day !== lastDay) { head = `<div class="day"><span>${esc(fmtDay(m.created_at))}</span></div>`; lastDay = day; lastSender = ''; }
+    const cont = lastSender === m.sender_id && d - lastTime < 5 * 6e4; lastSender = m.sender_id; lastTime = d;
+    const isImg = m.file_path && /^image\//.test(m.file_type || '');
+    const file = m.file_path ? (isImg ? `<img class="mimg" data-mf="${m.id}" alt="${esc(m.file_name)}">` : `<a href="#" class="mfile" data-mf="${m.id}">${ICON.clip.replace('<svg', '<svg width="16" height="16"')} ${esc(m.file_name)}</a>`) : '';
+    return head + `<div class="msg ${mine ? 'me' : ''} ${cont ? 'cont' : ''}">${!mine ? (cont ? '<span class="avsp"></span>' : avHtml(p, 'sm')) : ''}<div class="bub" data-mid="${m.id}">${!mine && !cont && S.room === 'general' ? `<b class="who">${esc(p ? p.full_name : '')}</b>` : ''}${file}${m.body ? `<div class="tx">${esc(m.body).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>')}</div>` : ''}<span class="tm">${d.toLocaleTimeString('ar-EG-u-nu-latn', {hour:'numeric', minute:'2-digit'})}</span></div></div>`;
+  }).join('') || `<div class="empty">${S.room === 'general' ? 'ابدأ الكلام مع التيم' : 'مفيش رسايل لسه. قول أهلاً 👋'}</div>`;
+  $$('[data-mf]', box).forEach(async el => {
+    const m = S.msgs.find(x => x.id === el.dataset.mf);
+    if (el.tagName === 'IMG') { try { el.src = await S.api.msgFileUrl(m); el.onload = () => { if (atBottom || !keepBottom) box.scrollTop = box.scrollHeight; }; el.onclick = () => window.open(el.src, '_blank', 'noopener'); } catch (e) {} }
+    else el.onclick = async e => { e.preventDefault(); try { const u = await S.api.msgFileUrl(m); const l = document.createElement('a'); l.href = u; l.download = m.file_name; l.target = '_blank'; l.rel = 'noopener'; document.body.appendChild(l); l.click(); l.remove(); } catch (er) { toast(errMsg(er), true); } };
+  });
+  $$('.msg.me .bub, .bub', box).forEach(b => b.oncontextmenu = e => {
+    const m = S.msgs.find(x => x.id === b.dataset.mid); if (!m || (m.sender_id !== S.me.id && !isAdmin())) return;
+    e.preventDefault(); if (confirm('تمسح الرسالة دي؟')) S.api.deleteMessage(m).then(() => { S.msgs = S.msgs.filter(x => x.id !== m.id); paintMsgs(true); }).catch(er => toast(errMsg(er), true));
+  });
+  if (!keepBottom || atBottom) box.scrollTop = box.scrollHeight;
+}
+let sending = false;
+async function sendChat(file) {
+  const inp = $('#chatInput'); const body = inp.value.trim();
+  if ((!body && !file) || sending) return;
+  if (file && file.size > 50 * 1024 * 1024) return toast('الملف أكبر من 50 ميجا، حطه على Drive وابعت اللينك', true);
+  sending = true; $('#chatSend').disabled = true;
+  if (file) toast('بيرفع ' + file.name);
+  try {
+    const m = await S.api.sendMessage(S.room, file ? '' : body, file, S.me);
+    if (!S.msgs.some(x => x.id === m.id)) { S.msgs.push(m); }
+    if (!file) { inp.value = ''; inp.style.height = 'auto'; }
+    paintMsgs(false);
+  } catch (e) { toast(errMsg(e), true); }
+  sending = false; $('#chatSend').disabled = false; inp.focus();
+}
+
 // ================================================================= notifications panel
 function toggleNotifPanel() {
   const np = $('#np'); if (np) return np.remove();
@@ -898,6 +1062,6 @@ function passwordModal() {
   $('#rps', m).onclick = async () => { const v = $('#rp', m).value; if (v.length < 6) return toast('6 حروف على الأقل', true); try { await S.api.setPassword(v); toast('اتغيرت'); closeModal(); enter(); } catch (e) { toast(errMsg(e), true); } };
 }
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); S.installEvt = e; });
-document.addEventListener('visibilitychange', () => { if (!document.hidden && S.me) { refresh(); loadNotifs(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.me) { refresh(); loadNotifs(); loadUnread(); if (S.view === 'chat') openRoom(S.room, true); } });
 
 boot();

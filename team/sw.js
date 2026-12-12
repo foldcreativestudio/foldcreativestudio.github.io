@@ -1,5 +1,5 @@
 /* FOLD Team service worker: offline shell + notification clicks */
-const CACHE = 'fold-team-v1';
+const CACHE = 'fold-team-v2';
 const SHELL = ['./', 'index.html', 'app.js', 'config.js', 'supabase.js', 'logo.png', 'icon-192.png', 'icon-512.png', 'fonts/Lalezar.ttf', 'fonts/Melons.otf', 'manifest.webmanifest'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
@@ -12,8 +12,9 @@ self.addEventListener('fetch', e => {
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   const taskId = e.notification.data && e.notification.data.taskId;
+  const room = e.notification.data && e.notification.data.room;
   e.waitUntil(self.clients.matchAll({type: 'window', includeUncontrolled: true}).then(list => {
-    for (const c of list) { c.focus(); if (taskId) c.postMessage({openTask: taskId}); return; }
-    return self.clients.openWindow('./' + (taskId ? '?task=' + taskId : ''));
+    for (const c of list) { c.focus(); if (taskId) c.postMessage({openTask: taskId}); if (room) c.postMessage({openRoom: room}); return; }
+    return self.clients.openWindow('./' + (taskId ? '?task=' + taskId : room ? '?room=' + encodeURIComponent(room) : ''));
   }));
 });

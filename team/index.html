@@ -202,6 +202,43 @@ table.t td{padding:9px 10px;border-bottom:1px solid var(--ch15)}
 .demobar{background:var(--mag);color:#fff;text-align:center;font-weight:700;font-size:13px;padding:6px}
 .demobar button{background:#fff;color:var(--ch);border:0;border-radius:99px;padding:2px 10px;margin-inline-start:8px;cursor:pointer;font-weight:700}
 
+
+/* chat */
+.nav button{position:relative}
+.nb{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--mag);color:#fff;font:700 12px var(--body);margin-inline-start:6px;border:2px solid var(--ch)}
+.chat{display:grid;grid-template-columns:300px 1fr;gap:16px;height:calc(100vh - 130px);min-height:420px}
+.rooms{overflow:auto;border:2px solid var(--ch);border-radius:18px;padding:10px;box-shadow:var(--sh);background:#fff}
+.ritem{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:9px 8px;border-radius:12px;cursor:pointer;text-align:start}
+.ritem:hover{background:var(--vio10)}
+.ritem.on{background:var(--lime);box-shadow:inset 0 0 0 2px var(--ch)}
+.ritem .rn{flex:1;display:flex;flex-direction:column;min-width:0}
+.ritem .rn b,.ritem .rn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.room{display:flex;flex-direction:column;border:2px solid var(--ch);border-radius:18px;box-shadow:var(--sh);overflow:hidden;background:#fff;min-height:0}
+.roomh{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:2px solid var(--ch);background:var(--vio);color:#fff}
+.roomh h3{font-size:20px}.roomh .muted{color:#fff;opacity:.8}
+.roomh .back{display:none;color:#fff;background:transparent;border-color:rgba(255,255,255,.6)}
+.msgs{flex:1;overflow-y:auto;padding:14px;background:var(--ch08);display:flex;flex-direction:column;gap:4px;
+  background-image:radial-gradient(rgba(91,0,255,.08) 1.2px,transparent 1.2px);background-size:18px 18px}
+.day{text-align:center;margin:10px 0 6px}.day span{background:#fff;border:1.5px solid var(--ch);border-radius:999px;padding:2px 12px;font-size:12px;font-weight:700}
+.msg{display:flex;align-items:flex-end;gap:8px;max-width:78%;margin-top:8px}
+.msg.cont{margin-top:0}
+.msg.me{align-self:flex-start}
+.msg:not(.me){align-self:flex-end;flex-direction:row}
+.avsp{width:26px;flex:none}
+.bub{background:#fff;border:2px solid var(--ch);border-radius:16px;padding:7px 12px 5px;box-shadow:2px 2px 0 var(--ch);font-size:14.5px;min-width:70px}
+.msg.me .bub{background:var(--vio);color:#fff;border-color:var(--ch)}
+.msg.me .bub a{color:var(--lime)}
+.bub .who{display:block;font-size:12px;color:var(--mag);margin-bottom:2px}
+.bub .tx{white-space:pre-wrap;word-break:break-word;line-height:1.5}
+.bub .tm{display:block;font-size:10.5px;opacity:.6;text-align:end;margin-top:2px}
+.mimg{display:block;max-width:260px;max-height:260px;border-radius:10px;margin:2px 0 4px;cursor:zoom-in;background:var(--ch08);min-height:60px}
+.mfile{display:flex;align-items:center;gap:6px;font-weight:700;padding:6px 0;word-break:break-all}
+.composer{display:flex;align-items:flex-end;gap:8px;padding:10px;border-top:2px solid var(--ch);background:#fff}
+.composer textarea{resize:none;min-height:44px;max-height:160px;border-radius:22px;padding:10px 16px}
+.composer .iconbtn{background:var(--ch08);color:var(--ch);flex:none;width:44px;height:44px}
+.composer .sendbtn{background:var(--lime);border:2px solid var(--ch);box-shadow:2px 2px 0 var(--ch)}
+.composer .sendbtn svg{transform:scaleX(-1)}
+
 /* mobile */
 .bnav{display:none}
 @media (max-width:860px){
@@ -221,6 +258,13 @@ table.t td{padding:9px 10px;border-bottom:1px solid var(--ch15)}
   .search{max-width:none;flex:1 1 100%}
   .tools>select.inp{flex:1 1 100%;width:100%!important}
   .modal{padding:18px 14px}
+  .chat{grid-template-columns:1fr;height:calc(100vh - 190px)}
+  .chat.inroom .rooms{display:none}
+  .chat:not(.inroom) .room{display:none}
+  .roomh .back{display:inline-flex}
+  .msg{max-width:88%}
+  .bnav button{position:relative}
+  .bnav .nb{position:absolute;top:0;left:calc(50% - 26px);margin:0}
   .ov{padding:10px 6px}
 }
 </style>
