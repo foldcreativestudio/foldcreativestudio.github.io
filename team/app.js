@@ -1,0 +1,903 @@
+/* FOLD Team — studio task manager (Supabase + offline demo) */
+'use strict';
+
+// ---------------------------------------------------------------- constants
+const SERVICES = {packaging:'تغليف', identity:'هوية بصرية', social:'سوشيال ميديا', motion:'موشن', aiad:'إعلان AI', mockup:'موكاب 3D', print:'طباعة', other:'أخرى'};
+const DEPTS = {management:'إدارة', design:'تصميم', motion:'موشن', video:'مونتاج', marketing:'ديجيتال ماركتينج', sales:'عملاء ومبيعات', print:'طباعة'};
+const ROLES = {admin:'أدمن (كل الصلاحيات)', finance:'إدارة وحسابات', member:'عضو تيم'};
+const STATUS = {new:'جديدة', todo:'لسه مبدأتش', in_progress:'شغالة', review:'مراجعة', revisions:'تعديلات', delivered:'اتسلمت', cancelled:'ملغية'};
+const BOARD_COLS = [['inbox',['new','todo'],'مستنية'],['in_progress',['in_progress'],'شغالة'],['review',['review'],'مراجعة'],['revisions',['revisions'],'تعديلات'],['delivered',['delivered'],'اتسلمت']];
+const DURS = [[120,'ساعتين'],[420,'7 ساعات'],[1440,'يوم'],[2880,'يومين'],[4320,'3 أيام'],[10080,'أسبوع']];
+const COLORS = ['#5B00FF','#FF1E8A','#E7FF00','#1A1A1A'];
+const PRI = {1:'مستعجل', 2:'عادي', 3:'مش مستعجل'};
+
+const ICON = {
+  bell:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>',
+  tasks:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="7" height="16" rx="2"/><rect x="14" y="4" width="7" height="10" rx="2"/></svg>',
+  clients:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V8l9-5 9 5v13"/><path d="M9 21v-6h6v6"/></svg>',
+  team:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.5c2.4.2 4 1.8 4.5 4.5"/></svg>',
+  reports:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
+  clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>',
+};
+
+// ---------------------------------------------------------------- utils
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'id-' + Math.random().toString(36).slice(2) + Date.now().toString(36));
+const nowIso = () => new Date().toISOString();
+const fmtNum = n => Number(n || 0).toLocaleString('en-US');
+const fmtDate = d => d ? new Date(d).toLocaleString('ar-EG-u-nu-latn', {weekday:'short', day:'numeric', month:'short', hour:'numeric', minute:'2-digit'}) : '';
+const fmtDay = d => d ? new Date(d).toLocaleDateString('ar-EG-u-nu-latn', {day:'numeric', month:'short', year:'numeric'}) : '';
+const initials = n => (n || '؟').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('');
+const toLocalInput = d => { if (!d) return ''; const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 16); };
+function durLabel(min) {
+  if (!min) return '';
+  const hit = DURS.find(d => d[0] === min); if (hit) return hit[1];
+  const d = Math.floor(min / 1440), h = Math.floor(min % 1440 / 60), m = min % 60;
+  return [d && `${d} يوم`, h && `${h} ساعة`, m && `${m} دقيقة`].filter(Boolean).join(' و ');
+}
+function spanText(ms) {
+  ms = Math.abs(ms);
+  const s = Math.floor(ms / 1000), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60;
+  const p = n => String(n).padStart(2, '0');
+  if (d > 0) return `${d} يوم ${p(h)}:${p(m)}:${p(sec)}`;
+  return `${p(h)}:${p(m)}:${p(sec)}`;
+}
+function toast(msg, err) {
+  const el = document.createElement('div'); el.className = 'toast' + (err ? ' err' : ''); el.textContent = msg;
+  $('#toasts').appendChild(el); setTimeout(() => el.remove(), err ? 5200 : 2800);
+}
+function errMsg(e) {
+  const m = (e && (e.message || e.error_description || e.msg)) || String(e);
+  const map = {
+    'Invalid login credentials':'الإيميل أو كلمة السر غلط',
+    'only the admin can edit task details':'تعديل بيانات المهمة للأدمن بس',
+    'only the admin marks a task delivered':'التسليم للعميل بيأكده الأدمن',
+    'this task is not assigned to you':'المهمة دي مش معاك',
+    'only the admin can change role, job or status':'الأدمن بس اللي يغير الوظيفة والصلاحيات',
+    'User already registered':'الإيميل ده متسجل قبل كده',
+    'Password should be at least 6 characters':'كلمة السر لازم 6 حروف على الأقل',
+  };
+  for (const k in map) if (m.includes(k)) return map[k];
+  return m;
+}
+
+// countdown state for a task
+function cdState(t, now = Date.now()) {
+  if (t.status === 'cancelled') return {cls:'none', text:'ملغية'};
+  if (t.status === 'delivered') {
+    if (t.deadline && t.delivered_at) {
+      const diff = new Date(t.deadline) - new Date(t.delivered_at);
+      return {cls:'done', text: diff >= 0 ? 'اتسلمت في الميعاد' : 'اتسلمت متأخر ' + spanText(diff).replace(/:\d\d$/, '')};
+    }
+    return {cls:'done', text:'اتسلمت'};
+  }
+  if (!t.deadline) {
+    if (t.duration_min) return {cls:'wait', text:`${durLabel(t.duration_min)} · تبدأ لما تدوس ابدأ`, short: durLabel(t.duration_min)};
+    return {cls:'none', text:'من غير ميعاد'};
+  }
+  const left = new Date(t.deadline) - now;
+  if (left < 0) return {cls:'late', text:'متأخرة ' + spanText(left), left};
+  return {cls: left < 864e5 ? 'soon' : 'ok', text:'باقي ' + spanText(left), left};
+}
+function cdHtml(t) {
+  const s = cdState(t);
+  return `<span class="cd ${s.cls}" data-cd="${t.id}">${ICON.clock}<span>${esc(s.short || s.text)}</span></span>`;
+}
+
+// ---------------------------------------------------------------- config
+const CFG = (() => {
+  const f = window.FOLD_CONFIG || {};
+  let url = f.url, key = f.key;
+  try { const ls = JSON.parse(localStorage.getItem('fold-cfg') || 'null'); if (ls && !url) { url = ls.url; key = ls.key; } } catch (e) {}
+  return {url, key, demo: localStorage.getItem('fold-mode') === 'demo'};
+})();
+
+// ================================================================= SUPABASE API
+function SupaAPI(url, key) {
+  const sb = supabase.createClient(url, key, {auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:true}});
+  const ok = ({data, error}) => { if (error) throw error; return data; };
+  let channel;
+  return {
+    demo:false, sb,
+    async session() { return (await sb.auth.getSession()).data.session; },
+    async signIn(email, password) { ok(await sb.auth.signInWithPassword({email, password})); },
+    async signOut() { await sb.auth.signOut(); },
+    async resetPassword(email) { ok(await sb.auth.resetPasswordForEmail(email, {redirectTo: location.origin + location.pathname})); },
+    async setPassword(password) { ok(await sb.auth.updateUser({password})); },
+    onAuth(cb) { sb.auth.onAuthStateChange((ev, s) => cb(ev, s)); },
+    async me() { const s = await this.session(); if (!s) return null; return ok(await sb.from('profiles').select('*').eq('id', s.user.id).maybeSingle()); },
+    async profiles() { return ok(await sb.from('profiles').select('*').order('created_at')); },
+    async updateProfile(id, patch) { return ok(await sb.from('profiles').update(patch).eq('id', id).select().single()); },
+    async addMember(m) {
+      ok(await sb.from('invites').upsert({email:m.email.toLowerCase(), full_name:m.full_name, job_title:m.job_title, department:m.department, role:m.role, color:m.color}));
+      const tmp = supabase.createClient(url, key, {auth:{persistSession:false, autoRefreshToken:false, storageKey:'fold-tmp'}});
+      const r = await tmp.auth.signUp({email:m.email, password:m.password, options:{data:{full_name:m.full_name}}});
+      if (r.error) throw r.error;
+      if (r.data.user && r.data.user.identities && r.data.user.identities.length === 0) throw new Error('User already registered');
+    },
+    async clients() { return ok(await sb.from('clients').select('*').order('created_at', {ascending:false})); },
+    async saveClient(c) {
+      const row = {name:c.name, company:c.company || null, phone:c.phone || null, country:c.country || null, industry:c.industry || null, notes:c.notes || null};
+      if (c.id) return ok(await sb.from('clients').update(row).eq('id', c.id).select().single());
+      return ok(await sb.from('clients').insert(row).select().single());
+    },
+    async deleteClient(id) { ok(await sb.from('clients').delete().eq('id', id)); },
+    async tasks() { return ok(await sb.from('tasks').select('*').order('created_at', {ascending:false}).limit(1000)); },
+    async saveTask(t) {
+      const row = {...t}; delete row.id;
+      if (t.id) return ok(await sb.from('tasks').update(row).eq('id', t.id).select().single());
+      return ok(await sb.from('tasks').insert(row).select().single());
+    },
+    async patchTask(id, patch) { return ok(await sb.from('tasks').update(patch).eq('id', id).select().single()); },
+    async deleteTask(id) { ok(await sb.from('tasks').delete().eq('id', id)); },
+    async finance() { return ok(await sb.from('task_finance').select('*')); },
+    async saveFinance(f) { return ok(await sb.from('task_finance').upsert({...f, updated_at: nowIso()}).select().single()); },
+    async comments(taskId) { return ok(await sb.from('task_comments').select('*').eq('task_id', taskId).order('created_at')); },
+    async addComment(taskId, body, me) { return ok(await sb.from('task_comments').insert({task_id:taskId, body, author_id:me.id}).select().single()); },
+    async activity(taskId) { return ok(await sb.from('activity').select('*').eq('task_id', taskId).order('created_at', {ascending:false}).limit(40)); },
+    async files(taskId) { return ok(await sb.from('task_files').select('*').eq('task_id', taskId).order('created_at', {ascending:false})); },
+    async upload(taskId, file, me) {
+      const safe = file.name.replace(/[^\w.\-]+/g, '_').slice(-80) || 'file';
+      const path = `${taskId}/${Date.now()}_${safe}`;
+      ok(await sb.storage.from('task-files').upload(path, file, {upsert:false, contentType:file.type || undefined}));
+      return ok(await sb.from('task_files').insert({task_id:taskId, path, name:file.name, size:file.size, uploaded_by:me.id}).select().single());
+    },
+    async fileUrl(f) { return ok(await sb.storage.from('task-files').createSignedUrl(f.path, 3600, {download:f.name})).signedUrl; },
+    async deleteFile(f) { await sb.storage.from('task-files').remove([f.path]); ok(await sb.from('task_files').delete().eq('id', f.id)); },
+    async notifications() { return ok(await sb.from('notifications').select('*').order('created_at', {ascending:false}).limit(60)); },
+    async markRead(ids) { if (ids.length) ok(await sb.from('notifications').update({read:true}).in('id', ids)); },
+    async checkDeadlines() { try { await sb.rpc('check_deadlines'); } catch (e) {} },
+    subscribe(me, onNotif, onChange) {
+      if (channel) sb.removeChannel(channel);
+      channel = sb.channel('fold-' + me.id)
+        .on('postgres_changes', {event:'INSERT', schema:'public', table:'notifications', filter:`user_id=eq.${me.id}`}, p => onNotif(p.new))
+        .on('postgres_changes', {event:'*', schema:'public', table:'tasks'}, () => onChange())
+        .subscribe();
+    },
+  };
+}
+
+// ================================================================= DEMO API (local, same rules as the database)
+function DemoAPI() {
+  const KEY = 'fold-demo-db';
+  let db = JSON.parse(localStorage.getItem(KEY) || 'null') || seed();
+  let me = JSON.parse(localStorage.getItem('fold-demo-me') || 'null');
+  let subs = null;
+  const save = () => localStorage.setItem(KEY, JSON.stringify(db));
+  const clone = x => JSON.parse(JSON.stringify(x));
+  const role = () => (db.profiles.find(p => p.id === me) || {}).role;
+  const isMgr = () => ['admin','finance'].includes(role());
+  function seed() {
+    const P = (id, full_name, job_title, department, role, color) => ({id, full_name, email: id + '@fold.studio', job_title, department, role, color, active:true, created_at: nowIso()});
+    const profiles = [
+      P('muhamed','محمد ربيع','Creative Director','management','admin','#5B00FF'),
+      P('ahmed','أحمد الكردي','Sales & Print Manager','sales','finance','#1A1A1A'),
+      P('sara','سارة','Creative Designer','design','member','#FF1E8A'),
+      P('omar','عمر','Motion Designer','motion','member','#E7FF00'),
+    ];
+    const C = (id, name, company, phone, country, industry) => ({id, name, company, phone, country, industry, notes:'', source:'manual', created_at: nowIso()});
+    const clients = [C('c1','أ. هشام','Egy Food','01000000001','مصر','مصنع أغذية'), C('c2','د. منى','عيادة منى للأسنان','01000000002','مصر','عيادة'), C('c3','خالد','Dar Estates','966500000003','السعودية','عقارات')];
+    const H = 36e5, n = Date.now();
+    const T = (o) => ({id:uid(), description:'', priority:2, duration_min:null, deadline:null, started_at:null, delivered_at:null, drive_url:'', brief:null, source:'manual', created_by:'muhamed', created_at:new Date(n - 3 * 864e5).toISOString(), updated_at:nowIso(), ...o});
+    const tasks = [
+      T({client_id:'c1', title:'تغليف كيكة حكاية - شوكولاتة', service:'packaging', assignee_id:'sara', status:'in_progress', priority:1, duration_min:2880, started_at:new Date(n - 30 * H).toISOString(), deadline:new Date(n + 18 * H).toISOString()}),
+      T({client_id:'c1', title:'ريل إعلان حكاية 15 ثانية', service:'motion', assignee_id:'omar', status:'todo', duration_min:1440}),
+      T({client_id:'c2', title:'12 بوست سوشيال لشهر يناير', service:'social', assignee_id:'sara', status:'review', duration_min:10080, started_at:new Date(n - 6 * 864e5).toISOString(), deadline:new Date(n + 864e5 * 1.2).toISOString()}),
+      T({client_id:'c3', title:'إعلان AI لمشروع سكني', service:'aiad', assignee_id:'omar', status:'in_progress', duration_min:420, started_at:new Date(n - 8 * H).toISOString(), deadline:new Date(n - H).toISOString()}),
+      T({client_id:'c2', title:'بريف: عيادة منى - هوية', service:'identity', assignee_id:null, status:'new', source:'brief', brief:{'الاسم':'د. منى','النشاط':'عيادة أسنان','الخدمة':'هوية بصرية + سوشيال','الستايل':'فخم وهادي','الميعاد':'خلال أسبوعين'}}),
+      T({client_id:'c1', title:'تحديث تغليف بسكويت', service:'packaging', assignee_id:'sara', status:'delivered', duration_min:4320, started_at:new Date(n - 9 * 864e5).toISOString(), deadline:new Date(n - 6 * 864e5).toISOString(), delivered_at:new Date(n - 6.2 * 864e5).toISOString()}),
+    ];
+    const finance = [{task_id:tasks[0].id, price:8000, paid:4000, currency:'EGP', notes:''}, {task_id:tasks[2].id, price:6000, paid:6000, currency:'EGP', notes:''}, {task_id:tasks[3].id, price:600, paid:300, currency:'USD', notes:'عميل خليجي'}, {task_id:tasks[5].id, price:4500, paid:4500, currency:'EGP', notes:''}];
+    return {profiles, clients, tasks, finance, comments:[], files:[], notifications:[], activity:[]};
+  }
+  function notify(user, task, kind, title, body) {
+    if (!user) return;
+    const n = {id:uid(), user_id:user, task_id:task, kind, title, body, read:false, created_at:nowIso()};
+    db.notifications.unshift(n);
+    if (subs && user === me) setTimeout(() => subs.onNotif(clone(n)), 50);
+  }
+  const notifyMgrs = (task, kind, title, body, except) => db.profiles.filter(p => p.active && ['admin','finance'].includes(p.role) && p.id !== except).forEach(p => notify(p.id, task, kind, title, body));
+  const log = (task, action, detail) => db.activity.unshift({id:uid(), task_id:task, actor_id:me, action, detail, created_at:nowIso()});
+  const nameOf = id => (db.profiles.find(p => p.id === id) || {}).full_name || '';
+  function rules(old, t) {
+    t.updated_at = nowIso();
+    if (old && !isMgr()) {
+      if (old.assignee_id !== me) throw new Error('this task is not assigned to you');
+      for (const k of ['title','client_id','assignee_id','duration_min','priority','service','description']) if ((t[k] ?? null) !== (old[k] ?? null)) throw new Error('only the admin can edit task details');
+      if (t.status === 'delivered') throw new Error('only the admin marks a task delivered');
+    }
+    if (t.status === 'in_progress' && !t.started_at) t.started_at = nowIso();
+    if (t.started_at && !t.deadline && t.duration_min) t.deadline = new Date(new Date(t.started_at).getTime() + t.duration_min * 6e4).toISOString();
+    if (t.status === 'delivered' && (!old || old.status !== 'delivered')) t.delivered_at = nowIso();
+    else if (t.status !== 'delivered') t.delivered_at = null;
+    return t;
+  }
+  function after(old, t) {
+    if (!old) {
+      log(t.id, 'created', t.title);
+      if (t.assignee_id && t.assignee_id !== me) notify(t.assignee_id, t.id, 'assigned', 'مهمة جديدة معاك', t.title);
+      return;
+    }
+    if (t.assignee_id !== old.assignee_id) { log(t.id, 'assigned', nameOf(t.assignee_id)); if (t.assignee_id && t.assignee_id !== me) notify(t.assignee_id, t.id, 'assigned', 'مهمة جديدة معاك', t.title); }
+    if (t.status !== old.status) {
+      log(t.id, 'status', STATUS[t.status]);
+      if (['review','in_progress'].includes(t.status)) notifyMgrs(t.id, 'status', nameOf(me) + ': ' + STATUS[t.status], t.title, me);
+      else if (['revisions','delivered'].includes(t.status) && t.assignee_id !== me) notify(t.assignee_id, t.id, 'status', t.status === 'revisions' ? 'المهمة رجعت بتعديلات' : 'المهمة اتسلمت للعميل', t.title);
+    }
+    if (t.deadline !== old.deadline && t.deadline && old.started_at) notify(t.assignee_id, t.id, 'deadline', 'ميعاد التسليم اتغير', t.title);
+  }
+  const changed = () => { save(); if (subs) setTimeout(subs.onChange, 30); };
+  return {
+    demo:true,
+    async session() { return me ? {user:{id:me}} : null; },
+    async signIn(id) { me = id; localStorage.setItem('fold-demo-me', JSON.stringify(id)); },
+    async signOut() { me = null; localStorage.removeItem('fold-demo-me'); },
+    async resetPassword() {}, async setPassword() {}, onAuth() {},
+    demoUsers() { return clone(db.profiles.filter(p => p.active)); },
+    reset() { localStorage.removeItem(KEY); db = seed(); save(); },
+    async me() { return clone(db.profiles.find(p => p.id === me) || null); },
+    async profiles() { return clone(db.profiles); },
+    async updateProfile(id, patch) { const p = db.profiles.find(x => x.id === id); Object.assign(p, patch); changed(); return clone(p); },
+    async addMember(m) {
+      if (db.profiles.some(p => p.email === m.email.toLowerCase())) throw new Error('User already registered');
+      db.profiles.push({id:uid(), full_name:m.full_name, email:m.email.toLowerCase(), job_title:m.job_title, department:m.department, role:m.role, color:m.color, active:true, created_at:nowIso()}); changed();
+    },
+    async clients() { return clone(db.clients); },
+    async saveClient(c) {
+      if (c.id) { const x = db.clients.find(y => y.id === c.id); Object.assign(x, c); changed(); return clone(x); }
+      const x = {...c, id:uid(), source:'manual', created_by:me, created_at:nowIso()}; db.clients.unshift(x); changed(); return clone(x);
+    },
+    async deleteClient(id) { db.clients = db.clients.filter(c => c.id !== id); db.tasks.forEach(t => { if (t.client_id === id) t.client_id = null; }); changed(); },
+    async tasks() { return clone(db.tasks); },
+    async saveTask(t) {
+      if (t.id) { const i = db.tasks.findIndex(x => x.id === t.id); const old = clone(db.tasks[i]); const n = rules(old, {...old, ...t}); db.tasks[i] = n; after(old, n); changed(); return clone(n); }
+      const n = rules(null, {id:uid(), status:'todo', priority:2, source:'manual', created_by:me, created_at:nowIso(), delivered_at:null, started_at:null, deadline:null, ...t}); db.tasks.unshift(n); after(null, n); changed(); return clone(n);
+    },
+    async patchTask(id, patch) { return this.saveTask({id, ...patch}); },
+    async deleteTask(id) { db.tasks = db.tasks.filter(t => t.id !== id); db.finance = db.finance.filter(f => f.task_id !== id); changed(); },
+    async finance() { return isMgr() ? clone(db.finance) : []; },
+    async saveFinance(f) { if (!isMgr()) throw new Error('no access'); db.finance = db.finance.filter(x => x.task_id !== f.task_id); db.finance.push({...f, updated_at:nowIso()}); changed(); return clone(f); },
+    async comments(taskId) { return clone(db.comments.filter(c => c.task_id === taskId)); },
+    async addComment(taskId, body) {
+      const c = {id:uid(), task_id:taskId, author_id:me, body, created_at:nowIso()}; db.comments.push(c);
+      const t = db.tasks.find(x => x.id === taskId);
+      if (t.assignee_id !== me) notify(t.assignee_id, t.id, 'comment', 'تعليق من ' + nameOf(me), body.slice(0, 140));
+      notifyMgrs(t.id, 'comment', 'تعليق من ' + nameOf(me), body.slice(0, 140), me); changed(); return clone(c);
+    },
+    async activity(taskId) { return clone(db.activity.filter(a => a.task_id === taskId)); },
+    async files(taskId) { return clone(db.files.filter(f => f.task_id === taskId)); },
+    async upload(taskId, file) {
+      if (file.size > 1.5e6) throw new Error('في النسخة التجريبية الملف لازم يكون أقل من 1.5 ميجا');
+      const data = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
+      const f = {id:uid(), task_id:taskId, path:data, name:file.name, size:file.size, uploaded_by:me, created_at:nowIso()}; db.files.unshift(f);
+      try { save(); } catch (e) { db.files.shift(); throw new Error('مساحة النسخة التجريبية خلصت'); } return clone(f);
+    },
+    async fileUrl(f) { return f.path; },
+    async deleteFile(f) { db.files = db.files.filter(x => x.id !== f.id); changed(); },
+    async notifications() { return clone(db.notifications.filter(n => n.user_id === me).slice(0, 60)); },
+    async markRead(ids) { db.notifications.forEach(n => { if (ids.includes(n.id)) n.read = true; }); save(); },
+    async checkDeadlines() {
+      const now = Date.now(); let ch = false;
+      db.tasks.forEach(t => {
+        if (['delivered','cancelled'].includes(t.status) || !t.deadline) return;
+        const left = new Date(t.deadline) - now;
+        if (left < 0 && !t.warned_late) { notify(t.assignee_id, t.id, 'late', 'المهمة اتأخرت عن ميعادها', t.title); notifyMgrs(t.id, 'late', 'مهمة متأخرة', t.title, t.assignee_id); t.warned_late = t.warned_24h = true; ch = true; }
+        else if (left > 0 && left < 864e5 && !t.warned_24h) { notify(t.assignee_id, t.id, 'deadline', 'باقي أقل من 24 ساعة على التسليم', t.title); notifyMgrs(t.id, 'deadline', 'تسليم خلال 24 ساعة', t.title, t.assignee_id); t.warned_24h = true; ch = true; }
+      });
+      if (ch) save();
+    },
+    subscribe(_me, onNotif, onChange) { subs = {onNotif, onChange}; },
+  };
+}
+
+// ================================================================= state
+const S = {
+  api:null, me:null, profiles:[], clients:[], tasks:[], finance:{}, notifs:[],
+  view: localStorage.getItem('fold-view') || 'tasks',
+  who: localStorage.getItem('fold-who') || 'all', layout: localStorage.getItem('fold-layout') || 'board',
+  q:'', clientFilter:null, month: new Date().toISOString().slice(0, 7),
+};
+const isAdmin = () => S.me && S.me.role === 'admin';
+const isMgr = () => S.me && ['admin','finance'].includes(S.me.role);
+const prof = id => S.profiles.find(p => p.id === id);
+const client = id => S.clients.find(c => c.id === id);
+function avHtml(p, cls = '') {
+  if (!p) return `<span class="av ${cls}" style="background:#fff;color:var(--ch50);border-style:dashed">؟</span>`;
+  const lime = (p.color || '').toUpperCase() === '#E7FF00' ? ' lime' : '';
+  return `<span class="av ${cls}${lime}" style="background:${esc(p.color || '#5B00FF')}" title="${esc(p.full_name)}">${esc(initials(p.full_name))}</span>`;
+}
+
+// ================================================================= boot
+async function boot() {
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+    navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.openTask) openTask(e.data.openTask); });
+  }
+  if (CFG.demo) S.api = DemoAPI();
+  else if (CFG.url && CFG.key) S.api = SupaAPI(CFG.url, CFG.key);
+  else return renderSetup();
+  S.api.onAuth((ev) => { if (ev === 'PASSWORD_RECOVERY') passwordModal(true); if (ev === 'SIGNED_OUT') renderLogin(); });
+  const s = await S.api.session().catch(() => null);
+  if (!s) return renderLogin();
+  await enter();
+}
+
+async function enter() {
+  try { S.me = await S.api.me(); } catch (e) { toast(errMsg(e), true); }
+  if (!S.me) return renderLogin();
+  if (!S.me.active) return renderPending();
+  renderShell();
+  await loadAll();
+  S.api.subscribe(S.me, onNotif, debounce(refresh, 400));
+  S.api.checkDeadlines().then(loadNotifs);
+  setInterval(() => S.api.checkDeadlines().then(loadNotifs), 10 * 6e4);
+  const tid = new URLSearchParams(location.search).get('task'); if (tid) openTask(tid);
+}
+function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
+
+async function loadAll() {
+  try {
+    const [p, c, t, f] = await Promise.all([S.api.profiles(), S.api.clients(), S.api.tasks(), isMgr() ? S.api.finance() : Promise.resolve([])]);
+    S.profiles = p; S.clients = c; S.tasks = t; S.finance = Object.fromEntries(f.map(x => [x.task_id, x]));
+  } catch (e) { toast(errMsg(e), true); }
+  await loadNotifs();
+  render();
+}
+async function refresh() {
+  try {
+    const [t, f, p] = await Promise.all([S.api.tasks(), isMgr() ? S.api.finance() : Promise.resolve([]), S.api.profiles()]);
+    S.tasks = t; S.profiles = p; S.finance = Object.fromEntries(f.map(x => [x.task_id, x]));
+    render();
+    if (S.openTaskId && $('#taskModal')) openTask(S.openTaskId, true);
+  } catch (e) {}
+}
+async function loadNotifs() {
+  try { S.notifs = await S.api.notifications(); } catch (e) { S.notifs = []; }
+  const n = S.notifs.filter(x => !x.read).length;
+  const b = $('#bellBadge'); if (b) { b.textContent = n > 99 ? '99+' : n; b.hidden = !n; }
+  if ($('#np')) renderNotifPanel();
+  if ('setAppBadge' in navigator) { try { n ? navigator.setAppBadge(n) : navigator.clearAppBadge(); } catch (e) {} }
+}
+function onNotif(n) {
+  loadNotifs(); refresh();
+  toast(n.title + (n.body ? ' — ' + n.body : ''));
+  if ('Notification' in window && Notification.permission === 'granted' && (document.hidden || !document.hasFocus())) {
+    const opts = {body:n.body || '', icon:'icon-192.png', badge:'icon-192.png', tag:n.id, data:{taskId:n.task_id}};
+    navigator.serviceWorker && navigator.serviceWorker.ready.then(r => r.showNotification(n.title, opts)).catch(() => new Notification(n.title, opts));
+  }
+}
+
+// ================================================================= screens: setup / login
+function renderSetup() {
+  $('#app').innerHTML = `<div class="auth"><div class="authbox">
+    <img src="logo.png" alt=""><h1>تشغيل FOLD Team</h1>
+    <p class="muted small">حط بيانات مشروع Supabase مرة واحدة بس على الجهاز ده</p>
+    <label class="f">Project URL</label><input class="inp" id="su" dir="ltr" placeholder="https://xxxx.supabase.co">
+    <label class="f">anon public key</label><input class="inp" id="sk" dir="ltr" placeholder="eyJhbGciOi...">
+    <div class="actions"><button class="btn lime big" id="sgo" style="flex:1;justify-content:center">حفظ وتشغيل</button></div>
+    <div class="actions"><button class="btn ghost" id="sdemo" style="flex:1;justify-content:center">جرّب نسخة تجريبية الأول</button></div>
+  </div></div>`;
+  $('#sgo').onclick = () => {
+    const url = $('#su').value.trim(), key = $('#sk').value.trim();
+    if (!/^https:\/\/.+/.test(url) || key.length < 30) return toast('اتأكد من اللينك والمفتاح', true);
+    localStorage.setItem('fold-cfg', JSON.stringify({url, key})); localStorage.removeItem('fold-mode'); location.reload();
+  };
+  $('#sdemo').onclick = () => { localStorage.setItem('fold-mode', 'demo'); location.reload(); };
+}
+
+function renderLogin() {
+  if (S.api.demo) {
+    const users = S.api.demoUsers();
+    $('#app').innerHTML = `<div class="auth"><div class="authbox">
+      <img src="logo.png" alt=""><h1>نسخة تجريبية</h1><p class="muted small">ادخل بأي يوزر عشان تشوف البرنامج من عينه</p>
+      <div class="demo-users">${users.map(u => `<button data-u="${esc(u.id)}">${avHtml(u)}<span><b>${esc(u.full_name)}</b><br><span class="muted small">${esc(u.job_title)} · ${esc(ROLES[u.role])}</span></span></button>`).join('')}</div>
+      <div class="actions"><button class="btn ghost sm" id="real">عندي Supabase، شغّل النسخة الحقيقية</button></div>
+    </div></div>`;
+    $$('.demo-users button').forEach(b => b.onclick = async () => { await S.api.signIn(b.dataset.u); enter(); });
+    $('#real').onclick = () => { localStorage.removeItem('fold-mode'); location.reload(); };
+    return;
+  }
+  $('#app').innerHTML = `<div class="auth"><form class="authbox" id="lf">
+    <img src="logo.png" alt=""><h1>FOLD Team</h1><p class="muted small">ادخل بالإيميل وكلمة السر اللي محمد عملهملك</p>
+    <label class="f">الإيميل</label><input class="inp" id="le" type="email" dir="ltr" autocomplete="username" required>
+    <label class="f">كلمة السر</label><input class="inp" id="lp" type="password" dir="ltr" autocomplete="current-password" required>
+    <div class="actions"><button class="btn lime big" style="flex:1;justify-content:center">دخول</button></div>
+    <div class="actions" style="justify-content:space-between"><button type="button" class="btn ghost sm" id="lforgot">نسيت كلمة السر</button><button type="button" class="btn ghost sm" id="lcfg">إعدادات السيرفر</button></div>
+  </form></div>`;
+  $('#lf').onsubmit = async e => {
+    e.preventDefault(); const b = $('#lf button'); b.disabled = true;
+    try { await S.api.signIn($('#le').value.trim(), $('#lp').value); await enter(); } catch (er) { toast(errMsg(er), true); b.disabled = false; }
+  };
+  $('#lforgot').onclick = async () => {
+    const em = $('#le').value.trim(); if (!em) return toast('اكتب إيميلك الأول', true);
+    try { await S.api.resetPassword(em); toast('بعتنالك لينك على الإيميل'); } catch (er) { toast(errMsg(er), true); }
+  };
+  $('#lcfg').onclick = () => { if (!window.FOLD_CONFIG || !window.FOLD_CONFIG.url) { localStorage.removeItem('fold-cfg'); renderSetup(); } else toast('السيرفر متظبط من الملف'); };
+}
+function renderPending() {
+  $('#app').innerHTML = `<div class="auth"><div class="authbox"><img src="logo.png" alt=""><h1>مستني التفعيل</h1>
+  <p>حسابك اتعمل بس لسه الأدمن مفعّلهوش. كلم محمد يفعّله من صفحة التيم.</p>
+  <div class="actions"><button class="btn" id="lo" style="flex:1;justify-content:center">خروج</button></div></div></div>`;
+  $('#lo').onclick = async () => { await S.api.signOut(); renderLogin(); };
+}
+
+// ================================================================= shell
+function renderShell() {
+  const tabs = [['tasks','المهام',ICON.tasks],['clients','العملاء',ICON.clients],['team','التيم',ICON.team],['reports','التقارير',ICON.reports]];
+  $('#app').innerHTML = `
+    ${S.api.demo ? `<div class="demobar">نسخة تجريبية: البيانات متخزنة على الجهاز ده بس <button id="demoReset">رجّع البيانات</button><button id="demoOut">غيّر اليوزر</button></div>` : ''}
+    <header class="top">
+      <a class="brand" href="#" id="home"><img src="logo.png" alt=""><b>FOLD <span>TEAM</span></b></a>
+      <nav class="nav">${tabs.map(t => `<button data-v="${t[0]}">${t[1]}</button>`).join('')}</nav>
+      <span class="sp"></span>
+      <button class="iconbtn" id="bell" aria-label="الإشعارات">${ICON.bell}<span class="badge" id="bellBadge" hidden>0</span></button>
+      <button class="iconbtn" id="meBtn" aria-label="حسابي" style="background:none;padding:0">${avHtml(S.me)}</button>
+    </header>
+    <main id="main"></main>
+    <nav class="bnav">${tabs.map(t => `<button data-v="${t[0]}">${t[2]}<span>${t[1]}</span></button>`).join('')}</nav>`;
+  $$('[data-v]').forEach(b => b.onclick = () => go(b.dataset.v));
+  $('#home').onclick = e => { e.preventDefault(); go('tasks'); };
+  $('#bell').onclick = toggleNotifPanel;
+  $('#meBtn').onclick = meModal;
+  if (S.api.demo) {
+    $('#demoReset').onclick = () => { S.api.reset(); location.reload(); };
+    $('#demoOut').onclick = async () => { await S.api.signOut(); location.reload(); };
+  }
+}
+function go(v) { S.view = v; localStorage.setItem('fold-view', v); if (v !== 'tasks') S.clientFilter = null; render(); window.scrollTo(0, 0); }
+function render() {
+  if (!$('#main')) return;
+  $$('[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === S.view));
+  ({tasks:renderTasks, clients:renderClients, team:renderTeam, reports:renderReports}[S.view] || renderTasks)();
+}
+
+// ================================================================= tasks view
+function filteredTasks() {
+  const q = S.q.trim().toLowerCase();
+  return S.tasks.filter(t => {
+    if (S.who === 'mine' && t.assignee_id !== S.me.id) return false;
+    if (S.who === 'none' && t.assignee_id) return false;
+    if (!['all','mine','none'].includes(S.who) && t.assignee_id !== S.who) return false;
+    if (S.clientFilter && t.client_id !== S.clientFilter) return false;
+    if (q) { const c = client(t.client_id); const hay = [t.title, c && c.name, c && c.company, SERVICES[t.service]].join(' ').toLowerCase(); if (!hay.includes(q)) return false; }
+    return true;
+  });
+}
+function sortTasks(a, b) {
+  const da = a.deadline ? new Date(a.deadline).getTime() : Infinity, dbb = b.deadline ? new Date(b.deadline).getTime() : Infinity;
+  if (a.priority !== b.priority) return a.priority - b.priority;
+  return da - dbb;
+}
+function taskCard(t) {
+  const c = client(t.client_id), p = prof(t.assignee_id), mine = t.assignee_id === S.me.id;
+  const canStart = mine && ['new','todo'].includes(t.status);
+  return `<div class="card ${mine ? 'mine' : ''}" data-task="${t.id}">
+    <div class="row"><span class="chip">${esc(SERVICES[t.service] || t.service)}</span>${t.priority == 1 ? '<span class="chip st-revisions">مستعجل</span>' : ''}${t.source === 'brief' ? '<span class="chip st-new">من البريف</span>' : ''}</div>
+    <div class="t">${esc(t.title)}</div>
+    <div class="c">${esc(c ? (c.company || c.name) : 'من غير عميل')}</div>
+    <div class="row">${cdHtml(t)}<span class="who">${avHtml(p, 'sm')}${esc(p ? p.full_name : 'مش متوزعة')}</span></div>
+    ${canStart ? `<button class="btn vio sm startbtn" data-start="${t.id}">ابدأ الشغل وشغّل العداد</button>` : ''}
+  </div>`;
+}
+function renderTasks() {
+  const list = filteredTasks().sort(sortTasks);
+  const people = S.profiles.filter(p => p.active);
+  const cf = S.clientFilter && client(S.clientFilter);
+  $('#main').innerHTML = `
+    <div class="head"><h1>المهام</h1>${cf ? `<span class="chip st-review">${esc(cf.company || cf.name)} <a href="#" id="clrc" style="color:inherit">✕</a></span>` : ''}
+      <span class="sp"></span>${isMgr() ? `<button class="btn lime" id="newTask">+ مهمة جديدة</button>` : ''}</div>
+    <div class="head tools">
+      <select class="inp" id="who" style="width:auto">
+        <option value="all">كل التيم</option><option value="mine">مهامي أنا</option>
+        ${people.map(p => `<option value="${p.id}">${esc(p.full_name)} · ${esc(p.job_title)}</option>`).join('')}
+        <option value="none">مش متوزعة</option></select>
+      <input class="inp search" id="q" placeholder="دور على مهمة أو عميل" value="${esc(S.q)}">
+      <span class="sp"></span>
+      <div class="seg"><button data-l="board" class="${S.layout === 'board' ? 'on' : ''}">لوحة</button><button data-l="list" class="${S.layout === 'list' ? 'on' : ''}">قائمة</button></div>
+    </div>
+    <div id="tasksBody"></div>`;
+  $('#who').value = S.who; if (!$('#who').value) { S.who = 'all'; $('#who').value = 'all'; }
+  $('#who').onchange = e => { S.who = e.target.value; localStorage.setItem('fold-who', S.who); renderTasks(); };
+  $('#q').oninput = debounce(e => { S.q = e.target.value; renderTaskBody(); }, 200);
+  $$('[data-l]').forEach(b => b.onclick = () => { S.layout = b.dataset.l; localStorage.setItem('fold-layout', S.layout); renderTasks(); });
+  if ($('#newTask')) $('#newTask').onclick = () => taskForm();
+  if ($('#clrc')) $('#clrc').onclick = e => { e.preventDefault(); S.clientFilter = null; renderTasks(); };
+  renderTaskBody();
+}
+function renderTaskBody() {
+  const list = filteredTasks().sort(sortTasks), body = $('#tasksBody'); if (!body) return;
+  if (S.layout === 'board') {
+    body.innerHTML = `<div class="board">${BOARD_COLS.map(([k, sts, label]) => {
+      let items = list.filter(t => sts.includes(t.status));
+      if (k === 'delivered') items = items.sort((a, b) => new Date(b.delivered_at || 0) - new Date(a.delivered_at || 0)).slice(0, 12);
+      return `<div class="col"><div class="colh"><h3>${label}</h3><span class="n">${items.length}</span></div>${items.map(taskCard).join('') || '<div class="empty">مفيش</div>'}</div>`;
+    }).join('')}</div>`;
+  } else {
+    const rows = list.filter(t => t.status !== 'cancelled');
+    body.innerHTML = `<div class="list"><div class="lr hd"><span>المهمة</span><span class="hide-m">العميل</span><span class="hide-m">مع مين</span><span class="hide-m">الحالة</span><span>العداد</span></div>
+      ${rows.map(t => { const c = client(t.client_id), p = prof(t.assignee_id); return `<div class="lr" data-task="${t.id}"><span><b>${esc(t.title)}</b><br><span class="small muted">${esc(SERVICES[t.service] || '')}</span></span><span class="hide-m">${esc(c ? (c.company || c.name) : '—')}</span><span class="hide-m" style="display:flex;gap:6px;align-items:center">${avHtml(p, 'sm')}${esc(p ? p.full_name : '—')}</span><span class="hide-m"><span class="chip st-${t.status}">${STATUS[t.status]}</span></span><span>${cdHtml(t)}</span></div>`; }).join('') || '<div class="empty">مفيش مهام</div>'}</div>`;
+  }
+  $$('[data-task]', body).forEach(el => el.onclick = e => { if (e.target.closest('[data-start]')) return; openTask(el.dataset.task); });
+  $$('[data-start]', body).forEach(b => b.onclick = e => { e.stopPropagation(); setStatus(b.dataset.start, 'in_progress'); });
+}
+
+async function setStatus(id, status) {
+  try {
+    const t = await S.api.patchTask(id, {status});
+    const i = S.tasks.findIndex(x => x.id === id); if (i >= 0) S.tasks[i] = t;
+    toast(status === 'in_progress' ? 'العداد اشتغل. بالتوفيق!' : 'اتحدثت: ' + STATUS[status]);
+    render(); if ($('#taskModal')) openTask(id, true);
+  } catch (e) { toast(errMsg(e), true); }
+}
+
+// live countdowns
+setInterval(() => {
+  const now = Date.now();
+  $$('[data-cd]').forEach(el => {
+    const t = S.tasks.find(x => x.id === el.dataset.cd); if (!t) return;
+    const s = cdState(t, now); el.className = 'cd ' + s.cls; const sp = el.querySelector('span'); const txt = s.short || s.text; if (sp.textContent !== txt) sp.textContent = txt;
+  });
+  const big = $('#bigcd'); if (big) {
+    const t = S.tasks.find(x => x.id === big.dataset.id); if (t) { const s = cdState(t, now); big.className = 'bigcd ' + s.cls; $('.num', big).textContent = s.text; }
+  }
+}, 1000);
+
+// ================================================================= modals
+function modal(html, cls = '', id = '') {
+  closeModal();
+  const ov = document.createElement('div'); ov.className = 'ov'; ov.id = 'ov';
+  ov.innerHTML = `<div class="modal ${cls}" ${id ? `id="${id}"` : ''}><button class="x" aria-label="إغلاق">×</button>${html}</div>`;
+  document.body.appendChild(ov); document.body.style.overflow = 'hidden';
+  ov.addEventListener('mousedown', e => { if (e.target === ov) closeModal(); });
+  $('.x', ov).onclick = closeModal;
+  return $('.modal', ov);
+}
+function closeModal() { const o = $('#ov'); if (o) o.remove(); document.body.style.overflow = ''; S.openTaskId = null; }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); const np = $('#np'); if (np) np.remove(); } });
+
+// ---------- task form (create / edit)
+function taskForm(t) {
+  t = t || {service:'packaging', priority:2, duration_min:2880, status:'todo', client_id:S.clientFilter || ''};
+  const fin = t.id ? (S.finance[t.id] || {}) : {};
+  let mode = t.deadline && !t.started_at && !t.duration_min ? 'date' : (t.deadline && t.started_at ? 'date' : 'dur');
+  let dur = t.duration_min || 2880;
+  const m = modal(`
+    <h2>${t.id ? 'تعديل المهمة' : 'مهمة جديدة'}</h2>
+    <label class="f">اسم المهمة</label><input class="inp" id="ft" value="${esc(t.title)}" placeholder="مثلاً: تغليف كيكة حكاية - شوكولاتة">
+    <div class="grid2">
+      <div><label class="f">العميل</label><select class="inp" id="fc"><option value="">— من غير عميل —</option>${S.clients.map(c => `<option value="${c.id}">${esc(c.company ? c.company + ' · ' + c.name : c.name)}</option>`).join('')}<option value="__new">+ عميل جديد</option></select></div>
+      <div><label class="f">الخدمة</label><select class="inp" id="fs">${Object.entries(SERVICES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
+    </div>
+    <div class="grid2">
+      <div><label class="f">مع مين</label><select class="inp" id="fa"><option value="">— لسه —</option>${S.profiles.filter(p => p.active).map(p => `<option value="${p.id}">${esc(p.full_name)} · ${esc(p.job_title)}</option>`).join('')}</select></div>
+      <div><label class="f">الأولوية</label><select class="inp" id="fp">${Object.entries(PRI).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
+    </div>
+    <label class="f">ميعاد التسليم</label>
+    <div class="seg" id="fmode"><button type="button" data-m="dur">مدة تبدأ لما الشغل يبدأ</button><button type="button" data-m="date">ميعاد محدد</button></div>
+    <div id="fdur" style="margin-top:10px"><div class="pick">${DURS.map(([v, l]) => `<button type="button" data-d="${v}">${l}</button>`).join('')}<button type="button" data-d="custom">مدة تانية</button></div>
+      <div id="fcustom" hidden style="margin-top:8px;display:flex;gap:8px;align-items:center"><input class="inp" id="fdd" type="number" min="0" style="width:90px" placeholder="أيام"> يوم <input class="inp" id="fdh" type="number" min="0" max="23" style="width:90px" placeholder="ساعات"> ساعة</div></div>
+    <div id="fdate" style="margin-top:10px"><input class="inp" id="fd" type="datetime-local" value="${esc(toLocalInput(t.deadline))}"></div>
+    <label class="f">التفاصيل</label><textarea class="inp" id="fdesc" placeholder="المطلوب بالظبط، المقاسات، الملاحظات">${esc(t.description)}</textarea>
+    <label class="f">لينك فولدر Drive</label><input class="inp" id="fdrive" dir="ltr" value="${esc(t.drive_url)}" placeholder="https://drive.google.com/...">
+    ${isMgr() ? `<div class="sec"><h3>الفلوس <span class="small muted">(إنت وأحمد بس اللي شايفينها)</span></h3><div class="money">
+      <div><label class="f">السعر</label><input class="inp" id="fpr" type="number" min="0" value="${esc(fin.price ?? '')}"></div>
+      <div><label class="f">المدفوع</label><input class="inp" id="fpd" type="number" min="0" value="${esc(fin.paid ?? '')}"></div>
+      <div><label class="f">العملة</label><select class="inp" id="fcur"><option>EGP</option><option>USD</option><option>SAR</option><option>AED</option></select></div></div></div>` : ''}
+    <div class="actions"><button class="btn lime big" id="fsave">${t.id ? 'حفظ التعديل' : 'إضافة المهمة'}</button>${t.id && isAdmin() ? '<span class="sp"></span><button class="btn ghost" id="fdel">مسح المهمة</button>' : ''}</div>`);
+  $('#fc', m).value = t.client_id || ''; $('#fs', m).value = t.service || 'other'; $('#fa', m).value = t.assignee_id || ''; $('#fp', m).value = String(t.priority || 2);
+  if ($('#fcur', m)) $('#fcur', m).value = fin.currency || 'EGP';
+  $('#fc', m).onchange = e => { if (e.target.value === '__new') clientForm(null, c => { taskForm({...collect(), client_id:c.id, id:t.id}); }); };
+  const paint = () => {
+    $$('#fmode button', m).forEach(b => b.classList.toggle('on', b.dataset.m === mode));
+    $('#fdur', m).hidden = mode !== 'dur'; $('#fdate', m).hidden = mode !== 'date';
+    const known = DURS.some(d => d[0] === dur);
+    $$('[data-d]', m).forEach(b => b.classList.toggle('on', b.dataset.d === String(dur) || (b.dataset.d === 'custom' && !known)));
+    $('#fcustom', m).hidden = known; if (!known) { $('#fdd', m).value = Math.floor(dur / 1440) || ''; $('#fdh', m).value = Math.floor(dur % 1440 / 60) || ''; }
+  };
+  $$('#fmode button', m).forEach(b => b.onclick = () => { mode = b.dataset.m; paint(); });
+  $$('[data-d]', m).forEach(b => b.onclick = () => { dur = b.dataset.d === 'custom' ? (DURS.some(d => d[0] === dur) ? 90 : dur) : +b.dataset.d; paint(); });
+  ['#fdd','#fdh'].forEach(s => $(s, m).oninput = () => { dur = (+$('#fdd', m).value || 0) * 1440 + (+$('#fdh', m).value || 0) * 60 || 60; });
+  paint();
+  function collect() {
+    const row = {title:$('#ft', m).value.trim(), client_id:$('#fc', m).value && $('#fc', m).value !== '__new' ? $('#fc', m).value : null, service:$('#fs', m).value,
+      assignee_id:$('#fa', m).value || null, priority:+$('#fp', m).value, description:$('#fdesc', m).value.trim() || null, drive_url:$('#fdrive', m).value.trim() || null};
+    if (mode === 'dur') { row.duration_min = dur; if (!t.started_at) row.deadline = null; else row.deadline = new Date(new Date(t.started_at).getTime() + dur * 6e4).toISOString(); }
+    else { const v = $('#fd', m).value; row.deadline = v ? new Date(v).toISOString() : null; row.duration_min = null; }
+    return row;
+  }
+  $('#fsave', m).onclick = async () => {
+    const row = collect(); if (!row.title) return toast('اكتب اسم المهمة', true);
+    if (t.id) row.id = t.id; else { row.status = 'todo'; }
+    if (!t.id && t.source) { row.source = t.source; }
+    const b = $('#fsave', m); b.disabled = true;
+    try {
+      const saved = await S.api.saveTask(row);
+      if (isMgr() && ($('#fpr', m).value || $('#fpd', m).value || S.finance[saved.id])) {
+        const f = await S.api.saveFinance({task_id:saved.id, price:+$('#fpr', m).value || 0, paid:+$('#fpd', m).value || 0, currency:$('#fcur', m).value});
+        S.finance[saved.id] = f;
+      }
+      toast(t.id ? 'اتحفظ' : 'المهمة اتضافت' + (row.assignee_id ? ' ووصل إشعار لـ ' + (prof(row.assignee_id) || {}).full_name : ''));
+      closeModal(); await refresh(); if (t.id) openTask(t.id);
+    } catch (e) { toast(errMsg(e), true); b.disabled = false; }
+  };
+  if ($('#fdel', m)) $('#fdel', m).onclick = async () => {
+    if (!confirm('متأكد إنك عايز تمسح المهمة دي؟ مش هترجع تاني.')) return;
+    try { await S.api.deleteTask(t.id); closeModal(); toast('اتمسحت'); refresh(); } catch (e) { toast(errMsg(e), true); }
+  };
+}
+
+// ---------- task details
+async function openTask(id, keepScroll) {
+  let t = S.tasks.find(x => x.id === id);
+  if (!t) { await refresh(); t = S.tasks.find(x => x.id === id); if (!t) return toast('المهمة مش موجودة', true); }
+  const prevScroll = keepScroll && $('#ov') ? $('#ov').scrollTop : 0;
+  S.openTaskId = id;
+  const c = client(t.client_id), p = prof(t.assignee_id), mine = t.assignee_id === S.me.id, mgr = isMgr(), fin = S.finance[t.id];
+  const s = cdState(t);
+  const acts = [];
+  if ((mine || mgr) && ['new','todo'].includes(t.status) && t.assignee_id) acts.push(`<button class="btn vio big" data-s="in_progress">ابدأ الشغل وشغّل العداد</button>`);
+  if ((mine || mgr) && ['in_progress','revisions'].includes(t.status)) acts.push(`<button class="btn lime big" data-s="review">خلصت، ابعت للمراجعة</button>`);
+  if (mgr && t.status === 'review') { acts.push(`<button class="btn lime big" data-s="delivered">اتسلمت للعميل</button>`); acts.push(`<button class="btn mag" data-s="revisions">رجّعها بتعديلات</button>`); }
+  if (mgr && t.status === 'new') acts.push(`<button class="btn" data-s="todo">اتراجعت، جاهزة للتوزيع</button>`);
+  if (mgr && ['delivered','cancelled'].includes(t.status)) acts.push(`<button class="btn" data-s="revisions">افتحها تاني</button>`);
+  if (mgr && !['delivered','cancelled'].includes(t.status)) acts.push(`<button class="btn ghost" data-s="cancelled">إلغاء</button>`);
+  const briefHtml = t.brief && typeof t.brief === 'object' ? `<div class="sec"><h3>البريف</h3><div class="brief"><dl>${Object.entries(t.brief).filter(([k, v]) => v !== '' && v != null).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(typeof v === 'object' ? (Array.isArray(v) ? v.join('، ') : JSON.stringify(v)) : v)}</dd>`).join('')}</dl></div></div>` : '';
+  const m = modal(`
+    <div class="chips"><span class="chip st-${t.status}">${STATUS[t.status]}</span><span class="chip">${esc(SERVICES[t.service] || '')}</span>${t.priority == 1 ? '<span class="chip st-revisions">مستعجل</span>' : ''}</div>
+    <h2 style="margin-top:8px">${esc(t.title)}</h2>
+    <div class="muted">${c ? esc(c.company ? c.company + ' · ' + c.name : c.name) : 'من غير عميل'}</div>
+    <div class="bigcd ${s.cls}" id="bigcd" data-id="${t.id}">${ICON.clock.replace('<svg', '<svg width="34" height="34"')}<div><div class="num">${esc(s.text)}</div>
+      <div class="small">${t.deadline ? 'التسليم: ' + esc(fmtDate(t.deadline)) : t.duration_min ? 'المدة: ' + esc(durLabel(t.duration_min)) + '، العداد يبدأ مع أول ضغطة على ابدأ' : 'لسه متحددش ميعاد'}</div></div></div>
+    <div class="actions">${acts.join('')}${mgr ? '<span class="sp"></span><button class="btn ghost" id="tedit">تعديل</button>' : ''}</div>
+    <div class="sec"><dl class="kv">
+      <dt>مع مين</dt><dd style="display:flex;align-items:center;gap:6px">${avHtml(p, 'sm')}${esc(p ? p.full_name + ' · ' + p.job_title : 'مش متوزعة لسه')}</dd>
+      ${t.started_at ? `<dt>بدأت</dt><dd>${esc(fmtDate(t.started_at))}</dd>` : ''}
+      ${t.delivered_at ? `<dt>اتسلمت</dt><dd>${esc(fmtDate(t.delivered_at))}</dd>` : ''}
+      ${t.duration_min ? `<dt>المدة</dt><dd>${esc(durLabel(t.duration_min))}</dd>` : ''}
+      <dt>اتضافت</dt><dd>${esc(fmtDay(t.created_at))}${t.created_by && prof(t.created_by) ? ' · ' + esc(prof(t.created_by).full_name) : ''}${t.source === 'brief' ? ' · من فورم البريف' : ''}</dd>
+      ${c && c.phone && mgr ? `<dt>العميل</dt><dd><a href="https://wa.me/${esc(c.phone.replace(/\D/g, '').replace(/^0/, '20'))}" target="_blank" rel="noopener">واتساب ${esc(c.phone)}</a></dd>` : ''}
+      <dt>Drive</dt><dd>${t.drive_url ? `<a href="${esc(t.drive_url)}" target="_blank" rel="noopener" dir="ltr">افتح الفولدر</a>` : '<span class="muted">مفيش</span>'} ${(mine || mgr) ? '<button class="btn ghost sm" id="tdrive">تغيير</button>' : ''}</dd>
+    </dl>${t.description ? `<p style="white-space:pre-wrap;margin:12px 0 0">${esc(t.description)}</p>` : ''}</div>
+    ${mgr ? `<div class="sec"><h3>الفلوس</h3>${fin ? `<div class="money"><div class="stat"><div class="l">السعر</div><div class="v">${fmtNum(fin.price)}</div></div><div class="stat lime"><div class="l">المدفوع</div><div class="v">${fmtNum(fin.paid)}</div></div><div class="stat ${fin.price - fin.paid > 0 ? 'mag' : ''}"><div class="l">الباقي (${esc(fin.currency)})</div><div class="v">${fmtNum(fin.price - fin.paid)}</div></div></div>` : '<span class="muted">مفيش سعر متسجل. حطه من تعديل.</span>'}</div>` : ''}
+    ${briefHtml}
+    <div class="sec"><h3>الملفات</h3><div id="tfiles"><span class="muted small">بيحمّل…</span></div>
+      <label class="btn sm" style="margin-top:6px">+ ارفع ملف<input type="file" id="tup" hidden multiple></label></div>
+    <div class="sec"><h3>التعليقات</h3><div id="tcm"><span class="muted small">بيحمّل…</span></div>
+      <div style="display:flex;gap:8px;margin-top:8px"><textarea class="inp" id="tcmt" style="min-height:44px" placeholder="اكتب تعليق أو ملاحظة"></textarea><button class="btn vio" id="tcms">ابعت</button></div></div>
+    <div class="sec"><h3>اللي حصل</h3><div id="tlog" class="small muted">…</div></div>`, '', 'taskModal');
+  if (prevScroll) $('#ov').scrollTop = prevScroll;
+  $$('[data-s]', m).forEach(b => b.onclick = () => {
+    if (b.dataset.s === 'cancelled' && !confirm('تلغي المهمة دي؟')) return;
+    setStatus(t.id, b.dataset.s);
+  });
+  if ($('#tedit', m)) $('#tedit', m).onclick = () => taskForm(t);
+  if ($('#tdrive', m)) $('#tdrive', m).onclick = async () => {
+    const v = prompt('لينك فولدر Drive', t.drive_url || ''); if (v === null) return;
+    try { await S.api.patchTask(t.id, {drive_url:v.trim() || null}); await refresh(); } catch (e) { toast(errMsg(e), true); }
+  };
+  $('#tup', m).onchange = async e => {
+    for (const f of e.target.files) {
+      if (f.size > 50 * 1024 * 1024) { toast(`${f.name}: أكبر من 50 ميجا، حطه على Drive`, true); continue; }
+      try { toast('بيرفع ' + f.name); await S.api.upload(t.id, f, S.me); } catch (er) { toast(errMsg(er), true); }
+    }
+    loadFiles(t.id);
+  };
+  $('#tcms', m).onclick = async () => {
+    const v = $('#tcmt', m).value.trim(); if (!v) return;
+    try { await S.api.addComment(t.id, v, S.me); $('#tcmt', m).value = ''; loadComments(t.id); } catch (e) { toast(errMsg(e), true); }
+  };
+  loadFiles(t.id); loadComments(t.id); loadLog(t.id);
+}
+async function loadFiles(id) {
+  const box = $('#tfiles'); if (!box) return;
+  try {
+    const fs = await S.api.files(id);
+    box.innerHTML = fs.map(f => `<div class="file"><a href="#" data-f="${f.id}">${esc(f.name)}</a><span class="small muted">${f.size ? (f.size / 1048576).toFixed(1) + ' MB' : ''} · ${esc((prof(f.uploaded_by) || {}).full_name || '')}</span>${(f.uploaded_by === S.me.id || isAdmin()) ? `<button class="btn ghost sm" data-fd="${f.id}">مسح</button>` : ''}</div>`).join('') || '<span class="muted small">مفيش ملفات</span>';
+    $$('[data-f]', box).forEach(a => a.onclick = async e => { e.preventDefault(); const f = fs.find(x => x.id === a.dataset.f); try { const u = await S.api.fileUrl(f); const l = document.createElement('a'); l.href = u; l.download = f.name; l.target = '_blank'; l.rel = 'noopener'; document.body.appendChild(l); l.click(); l.remove(); } catch (er) { toast(errMsg(er), true); } });
+    $$('[data-fd]', box).forEach(b => b.onclick = async () => { if (!confirm('تمسح الملف؟')) return; try { await S.api.deleteFile(fs.find(x => x.id === b.dataset.fd)); loadFiles(id); } catch (er) { toast(errMsg(er), true); } });
+  } catch (e) { box.innerHTML = `<span class="muted small">${esc(errMsg(e))}</span>`; }
+}
+async function loadComments(id) {
+  const box = $('#tcm'); if (!box) return;
+  const cs = await S.api.comments(id).catch(() => []);
+  box.innerHTML = cs.map(c => { const p = prof(c.author_id); return `<div class="cm">${avHtml(p, 'sm')}<div class="b"><b>${esc(p ? p.full_name : '')}</b> <span class="m">${esc(fmtDate(c.created_at))}</span><br>${esc(c.body)}</div></div>`; }).join('') || '<span class="muted small">مفيش تعليقات</span>';
+}
+async function loadLog(id) {
+  const box = $('#tlog'); if (!box) return;
+  const ls = await S.api.activity(id).catch(() => []);
+  const verb = {created:'أضاف المهمة', assigned:'وزّعها على', status:'غيّر الحالة لـ'};
+  box.innerHTML = ls.map(a => `<div class="log">${esc(fmtDate(a.created_at))} · <b>${esc((prof(a.actor_id) || {}).full_name || 'البريف')}</b> ${esc(verb[a.action] || a.action)} ${esc(a.action === 'created' ? '' : a.detail || '')}</div>`).join('') || 'لسه مفيش';
+}
+
+// ================================================================= clients
+function renderClients() {
+  const q = S.q.trim().toLowerCase();
+  const list = S.clients.filter(c => !q || [c.name, c.company, c.phone, c.industry].join(' ').toLowerCase().includes(q));
+  $('#main').innerHTML = `<div class="head"><h1>العملاء</h1><span class="sp"></span><input class="inp search" id="cq" placeholder="دور على عميل" value="${esc(S.q)}">${isMgr() ? '<button class="btn lime" id="newC">+ عميل جديد</button>' : ''}</div>
+    <div class="panels">${list.map(c => {
+      const ts = S.tasks.filter(t => t.client_id === c.id), act = ts.filter(t => !['delivered','cancelled'].includes(t.status));
+      const money = isMgr() ? ts.reduce((a, t) => { const f = S.finance[t.id]; if (f && f.currency === 'EGP') { a.p += +f.price; a.d += +f.paid; } return a; }, {p:0, d:0}) : null;
+      return `<div class="panel"><div class="pm"><span class="av lg" style="background:var(--lime);color:var(--ch)">${esc(initials(c.company || c.name))}</span><div><h3>${esc(c.company || c.name)}</h3><div class="small muted">${esc(c.company ? c.name : '')} ${c.industry ? '· ' + esc(c.industry) : ''} ${c.country ? '· ' + esc(c.country) : ''}</div></div></div>
+        <dl class="kv"><dt>المهام</dt><dd>${act.length} شغالة من ${ts.length}</dd>${c.phone && isMgr() ? `<dt>واتساب</dt><dd><a href="https://wa.me/${esc(c.phone.replace(/\D/g, '').replace(/^0/, '20'))}" target="_blank" rel="noopener" dir="ltr">${esc(c.phone)}</a></dd>` : ''}${money && money.p ? `<dt>الحساب</dt><dd>${fmtNum(money.d)} من ${fmtNum(money.p)} ج.م</dd>` : ''}${c.source === 'brief' ? '<dt>جه من</dt><dd>فورم البريف</dd>' : ''}</dl>
+        ${c.notes ? `<p class="small" style="white-space:pre-wrap">${esc(c.notes)}</p>` : ''}
+        <div class="actions"><button class="btn sm vio" data-ct="${c.id}">مهامه</button>${isMgr() ? `<button class="btn sm" data-ce="${c.id}">تعديل</button><button class="btn sm lime" data-cn="${c.id}">+ مهمة له</button>` : ''}</div></div>`;
+    }).join('') || '<div class="empty">مفيش عملاء لسه</div>'}</div>`;
+  $('#cq').oninput = debounce(e => { S.q = e.target.value; renderClients(); $('#cq').focus(); $('#cq').setSelectionRange(99, 99); }, 250);
+  if ($('#newC')) $('#newC').onclick = () => clientForm(null, () => renderClients());
+  $$('[data-ct]').forEach(b => b.onclick = () => { S.clientFilter = b.dataset.ct; S.who = 'all'; S.q = ''; S.view = 'tasks'; render(); });
+  $$('[data-ce]').forEach(b => b.onclick = () => clientForm(client(b.dataset.ce), () => renderClients()));
+  $$('[data-cn]').forEach(b => b.onclick = () => { S.clientFilter = b.dataset.cn; taskForm(); S.clientFilter = null; });
+}
+function clientForm(c, done) {
+  c = c || {country:'مصر'};
+  const m = modal(`<h2>${c.id ? 'تعديل عميل' : 'عميل جديد'}</h2>
+    <div class="grid2"><div><label class="f">اسم الشخص</label><input class="inp" id="cn" value="${esc(c.name)}"></div><div><label class="f">الشركة / البراند</label><input class="inp" id="cc" value="${esc(c.company)}"></div></div>
+    <div class="grid2"><div><label class="f">الموبايل / واتساب</label><input class="inp" id="cp" dir="ltr" value="${esc(c.phone)}"></div><div><label class="f">البلد</label><input class="inp" id="cco" value="${esc(c.country)}" list="countries"><datalist id="countries"><option>مصر</option><option>السعودية</option><option>الإمارات</option><option>الكويت</option><option>قطر</option></datalist></div></div>
+    <label class="f">النشاط</label><input class="inp" id="ci" value="${esc(c.industry)}" placeholder="مصنع أغذية، عيادة، عقارات، براند ملابس…">
+    <label class="f">ملاحظات</label><textarea class="inp" id="cno">${esc(c.notes)}</textarea>
+    <div class="actions"><button class="btn lime big" id="csave">حفظ</button>${c.id && isAdmin() ? '<span class="sp"></span><button class="btn ghost" id="cdel">مسح العميل</button>' : ''}</div>`, 'narrow');
+  $('#csave', m).onclick = async () => {
+    const row = {id:c.id, name:$('#cn', m).value.trim(), company:$('#cc', m).value.trim(), phone:$('#cp', m).value.trim(), country:$('#cco', m).value.trim(), industry:$('#ci', m).value.trim(), notes:$('#cno', m).value.trim()};
+    if (!row.name && !row.company) return toast('اكتب اسم العميل', true);
+    if (!row.name) row.name = row.company;
+    try { const saved = await S.api.saveClient(row); S.clients = await S.api.clients(); closeModal(); toast('اتحفظ'); done && done(saved); } catch (e) { toast(errMsg(e), true); }
+  };
+  if ($('#cdel', m)) $('#cdel', m).onclick = async () => {
+    if (!confirm('تمسح العميل؟ مهامه هتفضل موجودة من غير عميل.')) return;
+    try { await S.api.deleteClient(c.id); S.clients = await S.api.clients(); closeModal(); renderClients(); } catch (e) { toast(errMsg(e), true); }
+  };
+}
+
+// ================================================================= team
+function renderTeam() {
+  const people = S.profiles.slice().sort((a, b) => (b.active - a.active) || (a.role === 'admin' ? -1 : b.role === 'admin' ? 1 : 0));
+  const unassigned = S.tasks.filter(t => !t.assignee_id && !['delivered','cancelled'].includes(t.status));
+  $('#main').innerHTML = `<div class="head"><h1>التيم</h1><span class="muted">مين معاه إيه دلوقتي</span><span class="sp"></span>${isAdmin() ? '<button class="btn lime" id="addM">+ عضو جديد</button>' : ''}</div>
+    <div class="panels">${people.filter(p => p.active || isAdmin()).map(p => {
+      const act = S.tasks.filter(t => t.assignee_id === p.id && !['delivered','cancelled'].includes(t.status)).sort(sortTasks);
+      const late = act.filter(t => t.deadline && new Date(t.deadline) < Date.now()).length;
+      return `<div class="panel" ${!p.active ? 'style="opacity:.6;border-style:dashed"' : ''}><div class="pm">${avHtml(p, 'lg')}<div><h3>${esc(p.full_name)}</h3><div class="small"><b>${esc(p.job_title || '—')}</b> · ${esc(DEPTS[p.department] || p.department)}</div><div class="small muted">${esc(ROLES[p.role])}${!p.active ? ' · مش مفعّل' : ''}</div></div></div>
+        <div class="chips" style="margin-top:10px"><span class="chip st-in_progress">${act.length} مهمة معاه</span>${late ? `<span class="chip st-revisions">${late} متأخرة</span>` : ''}</div>
+        <div style="margin-top:8px">${act.map(t => `<div class="mini" data-task="${t.id}"><span class="tt">${esc(t.title)}</span>${cdHtml(t)}</div>`).join('') || '<div class="small muted" style="padding:8px 0">فاضي دلوقتي</div>'}</div>
+        ${isAdmin() ? `<div class="actions"><button class="btn sm" data-pe="${p.id}">تعديل</button><button class="btn sm vio" data-pt="${p.id}">كل مهامه</button></div>` : `<div class="actions"><button class="btn sm vio" data-pt="${p.id}">كل مهامه</button></div>`}
+      </div>`;
+    }).join('')}
+    ${unassigned.length ? `<div class="panel" style="border-color:var(--mag);box-shadow:4px 4px 0 var(--mag)"><div class="pm"><span class="av lg" style="background:#fff;color:var(--mag);border-color:var(--mag)">؟</span><div><h3>مش متوزعة</h3><div class="small muted">مهام مستنية حد ياخدها</div></div></div>
+      <div style="margin-top:8px">${unassigned.map(t => `<div class="mini" data-task="${t.id}"><span class="tt">${esc(t.title)}</span><span class="chip st-${t.status}">${STATUS[t.status]}</span></div>`).join('')}</div></div>` : ''}
+    </div>`;
+  $$('[data-task]').forEach(el => el.onclick = () => openTask(el.dataset.task));
+  $$('[data-pt]').forEach(b => b.onclick = () => { S.who = b.dataset.pt; S.view = 'tasks'; render(); });
+  $$('[data-pe]').forEach(b => b.onclick = () => memberForm(prof(b.dataset.pe)));
+  if ($('#addM')) $('#addM').onclick = () => memberForm(null);
+}
+function memberForm(p) {
+  const isNew = !p; p = p || {department:'design', role:'member', color:'#FF1E8A', active:true};
+  const m = modal(`<h2>${isNew ? 'عضو جديد في التيم' : 'تعديل ' + esc(p.full_name)}</h2>
+    <label class="f">الاسم</label><input class="inp" id="mn" value="${esc(p.full_name)}">
+    <div class="grid2"><div><label class="f">اسم الوظيفة</label><input class="inp" id="mj" value="${esc(p.job_title)}" placeholder="Creative Designer" list="jobs"><datalist id="jobs"><option>Creative Designer</option><option>Graphic Designer</option><option>Motion Designer</option><option>Video Editor</option><option>Digital Marketing Specialist</option><option>Content Creator</option><option>Account Manager</option></datalist></div>
+    <div><label class="f">القسم</label><select class="inp" id="md">${Object.entries(DEPTS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div></div>
+    <label class="f">الصلاحية</label><select class="inp" id="mr">${Object.entries(ROLES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
+    <p class="small muted" style="margin:6px 0 0">عضو تيم: يشوف كل المهام ومع مين، ويحرّك مهامه بس، ومش بيشوف الفلوس. إدارة وحسابات: يضيف عملاء ومهام ويشوف الفلوس.</p>
+    <label class="f">لونه في البرنامج</label><div class="pick" id="mc">${COLORS.map(c => `<button type="button" data-c="${c}" style="background:${c};width:42px;height:42px;padding:0"></button>`).join('')}</div>
+    ${isNew ? `<div class="grid2"><div><label class="f">الإيميل (هيدخل بيه)</label><input class="inp" id="me" type="email" dir="ltr"></div><div><label class="f">كلمة سر مؤقتة</label><input class="inp" id="mp" dir="ltr" value="${esc('fold-' + Math.random().toString(36).slice(2, 8))}"></div></div>
+      <p class="small muted">ابعتله الإيميل وكلمة السر دول، ويغيّر كلمة السر من حسابه أول ما يدخل.</p>` :
+      `<label class="f">الحالة</label><div class="pick" id="ma"><button type="button" data-a="1">مفعّل</button><button type="button" data-a="0">موقوف (مش هيقدر يدخل يشوف حاجة)</button></div>`}
+    <div class="actions"><button class="btn lime big" id="msave">${isNew ? 'إضافة للتيم' : 'حفظ'}</button></div>`, 'narrow');
+  $('#md', m).value = p.department; $('#mr', m).value = p.role;
+  let color = p.color, active = p.active;
+  const paint = () => { $$('#mc button', m).forEach(b => b.classList.toggle('on', b.dataset.c.toUpperCase() === (color || '').toUpperCase())); $$('#ma button', m).forEach(b => b.classList.toggle('on', (b.dataset.a === '1') === !!active)); };
+  $$('#mc button', m).forEach(b => b.onclick = () => { color = b.dataset.c; paint(); });
+  $$('#ma button', m).forEach(b => b.onclick = () => { if (p.id === S.me.id) return toast('مينفعش توقف نفسك', true); active = b.dataset.a === '1'; paint(); });
+  paint();
+  $('#msave', m).onclick = async () => {
+    const row = {full_name:$('#mn', m).value.trim(), job_title:$('#mj', m).value.trim(), department:$('#md', m).value, role:$('#mr', m).value, color};
+    if (!row.full_name) return toast('اكتب الاسم', true);
+    if (p.id === S.me.id && row.role !== 'admin') return toast('مينفعش تشيل صلاحية الأدمن من نفسك', true);
+    const b = $('#msave', m); b.disabled = true;
+    try {
+      if (isNew) {
+        row.email = $('#me', m).value.trim(); row.password = $('#mp', m).value;
+        if (!/^\S+@\S+\.\S+$/.test(row.email)) { b.disabled = false; return toast('اكتب إيميل صحيح', true); }
+        await S.api.addMember(row);
+        toast(`${row.full_name} اتضاف. ابعتله: ${row.email} / ${row.password}`);
+      } else { await S.api.updateProfile(p.id, {...row, active}); toast('اتحفظ'); }
+      S.profiles = await S.api.profiles(); closeModal(); render();
+    } catch (e) { toast(errMsg(e), true); b.disabled = false; }
+  };
+}
+
+// ================================================================= reports
+function renderReports() {
+  const [y, mo] = S.month.split('-').map(Number);
+  const from = new Date(y, mo - 1, 1), to = new Date(y, mo, 1);
+  const inMonth = d => d && new Date(d) >= from && new Date(d) < to;
+  const delivered = S.tasks.filter(t => t.status === 'delivered' && inMonth(t.delivered_at));
+  const onTime = t => !t.deadline || new Date(t.delivered_at) <= new Date(t.deadline);
+  const active = S.tasks.filter(t => !['delivered','cancelled'].includes(t.status));
+  const lateNow = active.filter(t => t.deadline && new Date(t.deadline) < Date.now());
+  const created = S.tasks.filter(t => inMonth(t.created_at));
+  const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+  const people = S.profiles.filter(p => p.active);
+  const rows = people.map(p => {
+    const d = delivered.filter(t => t.assignee_id === p.id), ok = d.filter(onTime).length;
+    const hrs = d.filter(t => t.started_at).map(t => (new Date(t.delivered_at) - new Date(t.started_at)) / 36e5);
+    return {p, d:d.length, ok, late:d.length - ok, act:active.filter(t => t.assignee_id === p.id).length, lateNow:lateNow.filter(t => t.assignee_id === p.id).length, avg: hrs.length ? hrs.reduce((a, b) => a + b, 0) / hrs.length : 0};
+  });
+  const bySvc = Object.keys(SERVICES).map(k => [k, created.filter(t => t.service === k).length]).filter(x => x[1]);
+  const maxSvc = Math.max(1, ...bySvc.map(x => x[1]));
+  let moneyHtml = '';
+  if (isMgr()) {
+    const cur = {};
+    created.forEach(t => { const f = S.finance[t.id]; if (!f) return; const c = cur[f.currency] = cur[f.currency] || {p:0, d:0}; c.p += +f.price; c.d += +f.paid; });
+    const owed = {}; S.tasks.forEach(t => { const f = S.finance[t.id]; if (f && f.price - f.paid > 0 && t.status !== 'cancelled') owed[f.currency] = (owed[f.currency] || 0) + (f.price - f.paid); });
+    moneyHtml = `<div class="sec"><h3>الفلوس <span class="small muted">(إنت وأحمد بس)</span></h3><table class="t"><tr><th>العملة</th><th>شغل اتعمل الشهر ده</th><th>اتدفع منه</th><th>كل الفلوس اللي لسه برّه</th></tr>
+      ${[...new Set([...Object.keys(cur), ...Object.keys(owed)])].map(c => `<tr><td><b>${esc(c)}</b></td><td>${fmtNum((cur[c] || {}).p)}</td><td>${fmtNum((cur[c] || {}).d)}</td><td><b style="color:var(--mag)">${fmtNum(owed[c])}</b></td></tr>`).join('') || '<tr><td colspan="4" class="muted">مفيش أسعار متسجلة</td></tr>'}</table></div>`;
+  }
+  $('#main').innerHTML = `<div class="head"><h1>التقارير</h1><span class="sp"></span><input class="inp" type="month" id="rm" value="${S.month}" style="width:auto"></div>
+    <div class="stats">
+      <div class="stat vio"><div class="l">اتسلم الشهر ده</div><div class="v">${fmtNum(delivered.length)}</div></div>
+      <div class="stat lime"><div class="l">في الميعاد</div><div class="v">${pct(delivered.filter(onTime).length, delivered.length)}%</div></div>
+      <div class="stat"><div class="l">شغالين عليه دلوقتي</div><div class="v">${fmtNum(active.length)}</div></div>
+      <div class="stat mag"><div class="l">متأخر دلوقتي</div><div class="v">${fmtNum(lateNow.length)}</div></div>
+      <div class="stat"><div class="l">مهام جديدة الشهر ده</div><div class="v">${fmtNum(created.length)}</div></div>
+    </div>
+    <div class="panel"><h3 style="font-size:20px;margin-bottom:10px">كل واحد في التيم</h3><div style="overflow-x:auto"><table class="t">
+      <tr><th>الاسم</th><th>اتسلم</th><th>في الميعاد</th><th>اتأخر</th><th>معاه دلوقتي</th><th>متأخر دلوقتي</th><th>متوسط وقت المهمة</th></tr>
+      ${rows.map(r => `<tr><td style="display:flex;align-items:center;gap:8px">${avHtml(r.p, 'sm')}<span><b>${esc(r.p.full_name)}</b><br><span class="small muted">${esc(r.p.job_title)}</span></span></td><td>${r.d}</td><td><div class="bar" title="${pct(r.ok, r.d)}%"><i style="width:${pct(r.ok, r.d)}%"></i></div><span class="small">${r.d ? pct(r.ok, r.d) + '%' : '—'}</span></td><td>${r.late || '—'}</td><td>${r.act}</td><td>${r.lateNow ? `<b style="color:var(--mag)">${r.lateNow}</b>` : '—'}</td><td>${r.avg ? (r.avg >= 24 ? (r.avg / 24).toFixed(1) + ' يوم' : r.avg.toFixed(1) + ' ساعة') : '—'}</td></tr>`).join('')}
+    </table></div></div>
+    <div class="sec"><h3>الشغل حسب الخدمة (مهام الشهر)</h3>${bySvc.map(([k, n]) => `<div style="display:flex;align-items:center;gap:10px;margin:6px 0"><span style="width:110px;font-weight:700">${SERVICES[k]}</span><div class="bar" style="flex:1"><i style="width:${n / maxSvc * 100}%;background:${['#5B00FF','#FF1E8A','#E7FF00','#1A1A1A'][Object.keys(SERVICES).indexOf(k) % 4]}"></i></div><b>${n}</b></div>`).join('') || '<span class="muted">مفيش مهام الشهر ده</span>'}</div>
+    ${moneyHtml}`;
+  $('#rm').onchange = e => { S.month = e.target.value || S.month; renderReports(); };
+}
+
+// ================================================================= notifications panel
+function toggleNotifPanel() {
+  const np = $('#np'); if (np) return np.remove();
+  const el = document.createElement('div'); el.className = 'np'; el.id = 'np'; document.body.appendChild(el);
+  renderNotifPanel();
+  setTimeout(() => document.addEventListener('click', function h(e) { if (!e.target.closest('#np,#bell')) { const x = $('#np'); if (x) x.remove(); document.removeEventListener('click', h); } }), 0);
+}
+function renderNotifPanel() {
+  const el = $('#np'); if (!el) return;
+  const perm = 'Notification' in window ? Notification.permission : 'unsupported';
+  el.innerHTML = `<div class="nh"><h3>الإشعارات</h3><button class="btn sm" id="nall">علّم الكل مقروء</button></div>
+    ${perm === 'default' ? `<div style="padding:10px 14px;border-bottom:1px solid var(--ch15)"><button class="btn vio sm" id="nperm">شغّل إشعارات الجهاز</button> <span class="small muted">عشان توصلك حتى لو البرنامج متصغّر</span></div>` : ''}
+    ${S.notifs.map(n => `<div class="ni ${n.read ? 'read' : 'unread'}" data-n="${n.id}"><span class="dot"></span><div><b>${esc(n.title)}</b>${n.body ? `<div class="small">${esc(n.body)}</div>` : ''}<small>${esc(fmtDate(n.created_at))}</small></div></div>`).join('') || '<div class="empty">مفيش إشعارات</div>'}`;
+  $('#nall', el).onclick = async () => { await S.api.markRead(S.notifs.filter(n => !n.read).map(n => n.id)); loadNotifs(); };
+  if ($('#nperm', el)) $('#nperm', el).onclick = async () => { const r = await Notification.requestPermission(); toast(r === 'granted' ? 'الإشعارات اشتغلت' : 'الإشعارات مقفولة من المتصفح', r !== 'granted'); renderNotifPanel(); };
+  $$('[data-n]', el).forEach(d => d.onclick = async () => {
+    const n = S.notifs.find(x => x.id === d.dataset.n); el.remove();
+    if (!n.read) { await S.api.markRead([n.id]); loadNotifs(); }
+    if (n.task_id) openTask(n.task_id);
+  });
+}
+
+// ================================================================= me / settings
+function meModal() {
+  const p = S.me;
+  const m = modal(`<div class="pm">${avHtml(p, 'lg')}<div><h2>${esc(p.full_name)}</h2><div class="muted">${esc(p.job_title)} · ${esc(ROLES[p.role])}</div></div></div>
+    <div class="sec"><h3>لوني</h3><div class="pick" id="mc">${COLORS.map(c => `<button type="button" data-c="${c}" style="background:${c};width:42px;height:42px;padding:0"></button>`).join('')}</div></div>
+    ${!S.api.demo ? `<div class="sec"><h3>تغيير كلمة السر</h3><input class="inp" id="np1" type="password" dir="ltr" placeholder="كلمة السر الجديدة" autocomplete="new-password"><div class="actions"><button class="btn" id="npsave">تغيير</button></div></div>` : ''}
+    <div class="sec"><h3>الإشعارات</h3><p class="small muted" style="margin:0 0 8px">${'Notification' in window ? (Notification.permission === 'granted' ? 'إشعارات الجهاز شغالة.' : 'إشعارات الجهاز مقفولة.') : 'الجهاز ده مش بيدعم الإشعارات.'}</p>${'Notification' in window && Notification.permission !== 'granted' ? '<button class="btn vio sm" id="mperm">شغّل الإشعارات</button>' : ''}</div>
+    <div class="sec"><h3>تسطيب البرنامج</h3><p class="small" style="margin:0">على الكمبيوتر: افتح البرنامج من Chrome أو Edge، ودوس على أيقونة التسطيب اللي في آخر شريط العنوان. على الأندرويد: من القايمة اختار "إضافة إلى الشاشة الرئيسية". على الآيفون: من Safari دوس مشاركة وبعدين "إضافة إلى الشاشة الرئيسية".</p>${S.installEvt ? '<div class="actions"><button class="btn lime" id="minst">سطّب البرنامج دلوقتي</button></div>' : ''}</div>
+    <div class="actions"><button class="btn mag" id="mout">تسجيل خروج</button></div>`, 'narrow');
+  let color = p.color;
+  const paint = () => $$('#mc button', m).forEach(b => b.classList.toggle('on', b.dataset.c.toUpperCase() === (color || '').toUpperCase()));
+  $$('#mc button', m).forEach(b => b.onclick = async () => { color = b.dataset.c; paint(); try { S.me = await S.api.updateProfile(p.id, {color}); S.profiles = await S.api.profiles(); renderShell(); render(); loadNotifs(); } catch (e) { toast(errMsg(e), true); } });
+  paint();
+  if ($('#npsave', m)) $('#npsave', m).onclick = async () => { const v = $('#np1', m).value; if (v.length < 6) return toast('6 حروف على الأقل', true); try { await S.api.setPassword(v); toast('كلمة السر اتغيرت'); closeModal(); } catch (e) { toast(errMsg(e), true); } };
+  if ($('#mperm', m)) $('#mperm', m).onclick = async () => { await Notification.requestPermission(); meModal(); };
+  if ($('#minst', m)) $('#minst', m).onclick = async () => { S.installEvt.prompt(); S.installEvt = null; closeModal(); };
+  $('#mout', m).onclick = async () => { await S.api.signOut(); closeModal(); location.reload(); };
+}
+function passwordModal() {
+  const m = modal(`<h2>كلمة سر جديدة</h2><input class="inp" id="rp" type="password" dir="ltr" autocomplete="new-password"><div class="actions"><button class="btn lime" id="rps">حفظ</button></div>`, 'narrow');
+  $('#rps', m).onclick = async () => { const v = $('#rp', m).value; if (v.length < 6) return toast('6 حروف على الأقل', true); try { await S.api.setPassword(v); toast('اتغيرت'); closeModal(); enter(); } catch (e) { toast(errMsg(e), true); } };
+}
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); S.installEvt = e; });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.me) { refresh(); loadNotifs(); } });
+
+boot();
