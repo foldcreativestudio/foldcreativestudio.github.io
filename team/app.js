@@ -730,7 +730,7 @@ async function openTask(id, keepScroll) {
   if (mgr && t.status === 'new') acts.push(`<button class="btn" data-s="todo">اتراجعت، جاهزة للتوزيع</button>`);
   if (mgr && ['delivered','cancelled'].includes(t.status)) acts.push(`<button class="btn" data-s="revisions">افتحها تاني</button>`);
   if (mgr && !['delivered','cancelled'].includes(t.status)) acts.push(`<button class="btn ghost" data-s="cancelled">إلغاء</button>`);
-  const briefHtml = t.brief && typeof t.brief === 'object' ? `<div class="sec"><h3>البريف</h3><div class="brief"><dl>${Object.entries(t.brief).filter(([k, v]) => v !== '' && v != null).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(typeof v === 'object' ? (Array.isArray(v) ? v.join('، ') : JSON.stringify(v)) : v)}</dd>`).join('')}</dl></div></div>` : '';
+  const briefHtml = t.brief && typeof t.brief === 'object' ? `<div class="sec"><h3>البريف</h3><div class="brief"><dl>${Object.entries(t.brief).filter(([k, v]) => v !== '' && v != null && !['name','phone','company','country','industry','service','title','summary'].includes(k)).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(typeof v === 'object' ? (Array.isArray(v) ? v.join('، ') : JSON.stringify(v)) : v)}</dd>`).join('')}</dl></div></div>` : '';
   const m = modal(`
     <div class="chips"><span class="chip st-${t.status}">${STATUS[t.status]}</span><span class="chip">${esc(SERVICES[t.service] || '')}</span>${t.priority == 1 ? '<span class="chip st-revisions">مستعجل</span>' : ''}</div>
     <h2 style="margin-top:8px">${esc(t.title)}</h2>
