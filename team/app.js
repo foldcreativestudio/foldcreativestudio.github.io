@@ -101,7 +101,10 @@ const CFG = (() => {
   const f = window.FOLD_CONFIG || {};
   let url = f.url, key = f.key;
   try { const ls = JSON.parse(localStorage.getItem('fold-cfg') || 'null'); if (ls && !url) { url = ls.url; key = ls.key; } } catch (e) {}
-  return {url, key, demo: localStorage.getItem('fold-mode') === 'demo'};
+  // When the real server is configured, the demo only opens with ?demo in the link.
+  let demo = localStorage.getItem('fold-mode') === 'demo';
+  if (f.url && !/[?&]demo\b/.test(location.search)) { demo = false; localStorage.removeItem('fold-mode'); }
+  return {url, key, demo};
 })();
 
 // ================================================================= SUPABASE API
