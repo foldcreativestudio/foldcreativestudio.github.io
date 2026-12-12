@@ -62,6 +62,12 @@ function errMsg(e) {
     'only the admin can change role, job or status':'الأدمن بس اللي يغير الوظيفة والصلاحيات',
     'User already registered':'الإيميل ده متسجل قبل كده',
     'Password should be at least 6 characters':'كلمة السر لازم 6 حروف على الأقل',
+    'already been registered':'الإيميل ده متسجل قبل كده',
+    'already_setup':'حساب الأدمن معمول قبل كده، ادخل بيه',
+    'bad_email':'الإيميل مش مكتوب صح',
+    'short_password':'كلمة السر لازم 6 حروف على الأقل',
+    'admin_only':'الحاجة دي للأدمن بس',
+    'Failed to send a request':'مفيش اتصال بالسيرفر، اتأكد من النت',
   };
   for (const k in map) if (m.includes(k)) return map[k];
   return m;
@@ -114,13 +120,15 @@ function SupaAPI(url, key) {
     async me() { const s = await this.session(); if (!s) return null; return ok(await sb.from('profiles').select('*').eq('id', s.user.id).maybeSingle()); },
     async profiles() { return ok(await sb.from('profiles').select('*').order('created_at')); },
     async updateProfile(id, patch) { return ok(await sb.from('profiles').update(patch).eq('id', id).select().single()); },
-    async addMember(m) {
-      ok(await sb.from('invites').upsert({email:m.email.toLowerCase(), full_name:m.full_name, job_title:m.job_title, department:m.department, role:m.role, color:m.color}));
-      const tmp = supabase.createClient(url, key, {auth:{persistSession:false, autoRefreshToken:false, storageKey:'fold-tmp'}});
-      const r = await tmp.auth.signUp({email:m.email, password:m.password, options:{data:{full_name:m.full_name}}});
-      if (r.error) throw r.error;
-      if (r.data.user && r.data.user.identities && r.data.user.identities.length === 0) throw new Error('User already registered');
+    async fn(body) {
+      const {data, error} = await sb.functions.invoke('fold-admin', {body});
+      if (error) { let msg = error.message; try { const j = await error.context.json(); msg = j.error || msg; } catch (e) {} throw new Error(msg); }
+      return data;
     },
+    async needsSetup() { const d = await this.fn({action:'needs_setup'}); return !!(d && d.needs_setup); },
+    async bootstrap(full_name, email, password) { await this.fn({action:'bootstrap', full_name, email, password}); },
+    async addMember(m) { await this.fn({action:'create_member', ...m, email:m.email.toLowerCase()}); },
+    async resetMemberPassword(user_id, password) { await this.fn({action:'set_password', user_id, password}); },
     async clients() { return ok(await sb.from('clients').select('*').order('created_at', {ascending:false})); },
     async saveClient(c) {
       const row = {name:c.name, company:c.company || null, phone:c.phone || null, country:c.country || null, industry:c.industry || null, notes:c.notes || null};
@@ -262,6 +270,8 @@ function DemoAPI() {
     async me() { return clone(db.profiles.find(p => p.id === me) || null); },
     async profiles() { return clone(db.profiles); },
     async updateProfile(id, patch) { const p = db.profiles.find(x => x.id === id); Object.assign(p, patch); changed(); return clone(p); },
+    async needsSetup() { return false; },
+    async resetMemberPassword() {},
     async addMember(m) {
       if (db.profiles.some(p => p.email === m.email.toLowerCase())) throw new Error('User already registered');
       db.profiles.push({id:uid(), full_name:m.full_name, email:m.email.toLowerCase(), job_title:m.job_title, department:m.department, role:m.role, color:m.color, active:true, created_at:nowIso()}); changed();
@@ -447,6 +457,12 @@ function renderLogin() {
     $('#real').onclick = () => { localStorage.removeItem('fold-mode'); location.reload(); };
     return;
   }
+  if (!S.setupChecked) {
+    S.setupChecked = true;
+    $('#app').innerHTML = `<div class="auth"><div class="authbox"><img src="logo.png" alt=""><p>بيحمّل…</p></div></div>`;
+    S.api.needsSetup().then(n => n ? renderBootstrap() : renderLogin()).catch(() => renderLogin());
+    return;
+  }
   $('#app').innerHTML = `<div class="auth"><form class="authbox" id="lf">
     <img src="logo.png" alt=""><h1>FOLD Team</h1><p class="muted small">ادخل بالإيميل وكلمة السر اللي محمد عملهملك</p>
     <label class="f">الإيميل</label><input class="inp" id="le" type="email" dir="ltr" autocomplete="username" required>
@@ -463,6 +479,22 @@ function renderLogin() {
     try { await S.api.resetPassword(em); toast('بعتنالك لينك على الإيميل'); } catch (er) { toast(errMsg(er), true); }
   };
   $('#lcfg').onclick = () => { if (!window.FOLD_CONFIG || !window.FOLD_CONFIG.url) { localStorage.removeItem('fold-cfg'); renderSetup(); } else toast('السيرفر متظبط من الملف'); };
+}
+function renderBootstrap() {
+  $('#app').innerHTML = `<div class="auth"><form class="authbox" id="bf">
+    <img src="logo.png" alt=""><h1>أهلاً بيك في FOLD Team</h1>
+    <p class="small">أول مرة؟ اعمل حسابك إنت. أول حساب بيبقى الأدمن، وبعدين تضيف التيم من جوه البرنامج.</p>
+    <label class="f">اسمك</label><input class="inp" id="bn" required value="">
+    <label class="f">إيميلك</label><input class="inp" id="be" type="email" dir="ltr" autocomplete="username" required>
+    <label class="f">اختار كلمة سر (6 حروف أو أكتر)</label><input class="inp" id="bp" type="password" dir="ltr" autocomplete="new-password" minlength="6" required>
+    <div class="actions"><button class="btn lime big" style="flex:1;justify-content:center">اعمل حسابي وادخل</button></div>
+  </form></div>`;
+  $('#bf').onsubmit = async e => {
+    e.preventDefault(); const b = $('#bf button'); b.disabled = true;
+    const name = $('#bn').value.trim(), email = $('#be').value.trim(), pw = $('#bp').value;
+    try { await S.api.bootstrap(name, email, pw); await S.api.signIn(email, pw); toast('أهلاً يا ' + name); await enter(); }
+    catch (er) { toast(errMsg(er), true); b.disabled = false; if (/already_setup/.test(String(er.message))) renderLogin(); }
+  };
 }
 function renderPending() {
   $('#app').innerHTML = `<div class="auth"><div class="authbox"><img src="logo.png" alt=""><h1>مستني التفعيل</h1>
@@ -833,12 +865,17 @@ function memberForm(p) {
     <label class="f">لونه في البرنامج</label><div class="pick" id="mc">${COLORS.map(c => `<button type="button" data-c="${c}" style="background:${c};width:42px;height:42px;padding:0"></button>`).join('')}</div>
     ${isNew ? `<div class="grid2"><div><label class="f">الإيميل (هيدخل بيه)</label><input class="inp" id="me" type="email" dir="ltr"></div><div><label class="f">كلمة سر مؤقتة</label><input class="inp" id="mp" dir="ltr" value="${esc('fold-' + Math.random().toString(36).slice(2, 8))}"></div></div>
       <p class="small muted">ابعتله الإيميل وكلمة السر دول، ويغيّر كلمة السر من حسابه أول ما يدخل.</p>` :
-      `<label class="f">الحالة</label><div class="pick" id="ma"><button type="button" data-a="1">مفعّل</button><button type="button" data-a="0">موقوف (مش هيقدر يدخل يشوف حاجة)</button></div>`}
+      `<label class="f">الحالة</label><div class="pick" id="ma"><button type="button" data-a="1">مفعّل</button><button type="button" data-a="0">موقوف (مش هيقدر يدخل يشوف حاجة)</button></div>
+      ${p.id !== S.me.id ? `<label class="f">نسي كلمة السر؟ اعمله واحدة جديدة</label><div style="display:flex;gap:8px"><input class="inp" id="mnp" dir="ltr" placeholder="كلمة سر جديدة"><button type="button" class="btn" id="mnps">تغيير</button></div>` : ''}`}
     <div class="actions"><button class="btn lime big" id="msave">${isNew ? 'إضافة للتيم' : 'حفظ'}</button></div>`, 'narrow');
   $('#md', m).value = p.department; $('#mr', m).value = p.role;
   let color = p.color, active = p.active;
   const paint = () => { $$('#mc button', m).forEach(b => b.classList.toggle('on', b.dataset.c.toUpperCase() === (color || '').toUpperCase())); $$('#ma button', m).forEach(b => b.classList.toggle('on', (b.dataset.a === '1') === !!active)); };
   $$('#mc button', m).forEach(b => b.onclick = () => { color = b.dataset.c; paint(); });
+  if ($('#mnps', m)) $('#mnps', m).onclick = async () => {
+    const v = $('#mnp', m).value.trim(); if (v.length < 6) return toast('6 حروف على الأقل', true);
+    try { await S.api.resetMemberPassword(p.id, v); toast(`كلمة السر الجديدة لـ ${p.full_name}: ${v}`); $('#mnp', m).value = ''; } catch (e) { toast(errMsg(e), true); }
+  };
   $$('#ma button', m).forEach(b => b.onclick = () => { if (p.id === S.me.id) return toast('مينفعش توقف نفسك', true); active = b.dataset.a === '1'; paint(); });
   paint();
   $('#msave', m).onclick = async () => {
