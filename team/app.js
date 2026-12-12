@@ -67,6 +67,7 @@ function errMsg(e) {
     'bad_email':'الإيميل مش مكتوب صح',
     'short_password':'كلمة السر لازم 6 حروف على الأقل',
     'admin_only':'الحاجة دي للأدمن بس',
+    'cannot_delete_self':'مينفعش تحذف نفسك',
     'Failed to send a request':'مفيش اتصال بالسيرفر، اتأكد من النت',
   };
   for (const k in map) if (m.includes(k)) return map[k];
@@ -132,6 +133,7 @@ function SupaAPI(url, key) {
     async bootstrap(full_name, email, password) { await this.fn({action:'bootstrap', full_name, email, password}); },
     async addMember(m) { await this.fn({action:'create_member', ...m, email:m.email.toLowerCase()}); },
     async resetMemberPassword(user_id, password) { await this.fn({action:'set_password', user_id, password}); },
+    async deleteMember(user_id) { await this.fn({action:'delete_member', user_id}); },
     async clients() { return ok(await sb.from('clients').select('*').order('created_at', {ascending:false})); },
     async saveClient(c) {
       const row = {name:c.name, company:c.company || null, phone:c.phone || null, country:c.country || null, industry:c.industry || null, notes:c.notes || null};
@@ -275,6 +277,7 @@ function DemoAPI() {
     async updateProfile(id, patch) { const p = db.profiles.find(x => x.id === id); Object.assign(p, patch); changed(); return clone(p); },
     async needsSetup() { return false; },
     async resetMemberPassword() {},
+    async deleteMember(id) { db.profiles = db.profiles.filter(p => p.id !== id); db.tasks.forEach(t => { if (t.assignee_id === id) t.assignee_id = null; }); changed(); },
     async addMember(m) {
       if (db.profiles.some(p => p.email === m.email.toLowerCase())) throw new Error('User already registered');
       db.profiles.push({id:uid(), full_name:m.full_name, email:m.email.toLowerCase(), job_title:m.job_title, department:m.department, role:m.role, color:m.color, active:true, created_at:nowIso()}); changed();
@@ -870,11 +873,17 @@ function memberForm(p) {
       <p class="small muted">ابعتله الإيميل وكلمة السر دول، ويغيّر كلمة السر من حسابه أول ما يدخل.</p>` :
       `<label class="f">الحالة</label><div class="pick" id="ma"><button type="button" data-a="1">مفعّل</button><button type="button" data-a="0">موقوف (مش هيقدر يدخل يشوف حاجة)</button></div>
       ${p.id !== S.me.id ? `<label class="f">نسي كلمة السر؟ اعمله واحدة جديدة</label><div style="display:flex;gap:8px"><input class="inp" id="mnp" dir="ltr" placeholder="كلمة سر جديدة"><button type="button" class="btn" id="mnps">تغيير</button></div>` : ''}`}
-    <div class="actions"><button class="btn lime big" id="msave">${isNew ? 'إضافة للتيم' : 'حفظ'}</button></div>`, 'narrow');
+    <div class="actions"><button class="btn lime big" id="msave">${isNew ? 'إضافة للتيم' : 'حفظ'}</button>${!isNew && p.id !== S.me.id ? '<span class="sp"></span><button class="btn ghost" id="mdel" style="color:var(--mag);border-color:var(--mag)">حذف من التيم</button>' : ''}</div>`, 'narrow');
   $('#md', m).value = p.department; $('#mr', m).value = p.role;
   let color = p.color, active = p.active;
   const paint = () => { $$('#mc button', m).forEach(b => b.classList.toggle('on', b.dataset.c.toUpperCase() === (color || '').toUpperCase())); $$('#ma button', m).forEach(b => b.classList.toggle('on', (b.dataset.a === '1') === !!active)); };
   $$('#mc button', m).forEach(b => b.onclick = () => { color = b.dataset.c; paint(); });
+  if ($('#mdel', m)) $('#mdel', m).onclick = async () => {
+    const open = S.tasks.filter(t => t.assignee_id === p.id && !['delivered','cancelled'].includes(t.status)).length;
+    const msg = `متأكد إنك عايز تحذف ${p.full_name} نهائي؟\n\n- مش هيقدر يدخل البرنامج تاني.\n- رسايله في الشات وتعليقاته هتتمسح.\n` + (open ? `- معاه ${open} مهمة شغالة، هيبقوا "مش متوزعة" وتوزعهم على حد تاني.\n` : '') + `\nلو عايز توقفه بس وتحتفظ بشغله، اختار "موقوف" بدل الحذف.`;
+    if (!confirm(msg)) return;
+    try { await S.api.deleteMember(p.id); toast(`${p.full_name} اتحذف من التيم`); S.profiles = await S.api.profiles(); closeModal(); await refresh(); } catch (e) { toast(errMsg(e), true); }
+  };
   if ($('#mnps', m)) $('#mnps', m).onclick = async () => {
     const v = $('#mnp', m).value.trim(); if (v.length < 6) return toast('6 حروف على الأقل', true);
     try { await S.api.resetMemberPassword(p.id, v); toast(`كلمة السر الجديدة لـ ${p.full_name}: ${v}`); $('#mnp', m).value = ''; } catch (e) { toast(errMsg(e), true); }
