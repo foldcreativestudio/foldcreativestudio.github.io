@@ -541,3 +541,10 @@ grant execute on function public.chat_unread() to authenticated;
 do $$ begin
   alter publication supabase_realtime add table public.messages;
 exception when others then null; end $$;
+
+-- ---------- Lock internal helpers away from the public API ----------
+revoke execute on function public.notify(uuid, uuid, text, text, text) from public, anon, authenticated;
+revoke execute on function public.notify_managers(uuid, text, text, text, uuid) from public, anon, authenticated;
+revoke execute on function public.handle_new_user() from public, anon, authenticated;
+revoke execute on function public.check_deadlines() from public, anon;
+grant execute on function public.check_deadlines() to authenticated;
