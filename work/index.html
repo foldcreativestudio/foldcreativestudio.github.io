@@ -137,6 +137,13 @@ section.s{padding:70px 0}
 .pay span{display:flex;gap:8px;flex-wrap:wrap}
 .pay i{font-style:normal;border:2.5px solid var(--ch);border-radius:999px;padding:4px 16px;background:#fff;box-shadow:2px 2px 0 var(--ch);font-weight:800}
 .pay i:nth-child(1){background:var(--vio);color:#fff}.pay i:nth-child(2){background:var(--mag);color:#fff}
+.tip{display:flex;gap:18px;align-items:center;margin-top:34px;background:var(--ch);color:#fff;border:3px solid var(--ch);border-radius:22px;padding:18px 22px;box-shadow:6px 6px 0 var(--lime)}
+.tip b{display:block;font:400 24px Lalezar,var(--body);color:var(--lime)}
+.tip p{margin:4px 0 0;font-weight:600;opacity:.9;max-width:760px}
+.tipn{display:flex;gap:6px;flex:none}
+.tipn span{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font:400 22px Lalezar,var(--body);border:2.5px solid #fff;color:#fff}
+.tipn span:nth-child(1){background:var(--vio)}.tipn span:nth-child(2){background:var(--mag)}.tipn span:nth-child(3){background:var(--lime);color:var(--ch);transform:scale(1.12)}
+@media (max-width:600px){.tip{flex-direction:column;align-items:flex-start}}
 .terms{text-align:center;font-size:13.5px;color:var(--ch50);font-weight:700;margin:22px 0 0}
 @media (max-width:900px){.perks{grid-template-columns:1fr 1fr}}
 .pkfoot a{color:var(--vio)}
@@ -322,6 +329,7 @@ section.s{padding:70px 0}
   <div class="offer" id="offer" hidden><b id="offerT"></b><div class="cdn" id="cdn" aria-live="off"></div><span id="offerD"></span></div>
   <div class="perks" id="perks"></div>
   <div id="pkGroups"></div>
+  <div class="tip" id="tip" hidden><div class="tipn"><span>1</span><span>2</span><span>3</span></div><div><b id="tipT"></b><p id="tipB"></p></div></div>
   <p class="terms" id="terms"></p>
   <div class="pay" id="pay" hidden><b>طرق الدفع المتاحة:</b><span id="payL"></span></div>
   <p class="pkfoot">مش لاقي اللي محتاجه؟ تغليف، لوجو، هوية، إعلانات AI.. <a href="../">ابعت البريف</a> ونرجعلك بعرض سعر على قد شغلك.</p>
@@ -410,6 +418,7 @@ function paintPrices() {
   const icons = ['✏️','📅','🎯','🎬'];
   $('#perks').innerHTML = (PR.perks || []).map((t, i) => `<div><i>${icons[i % 4]}</i>${esc(t)}</div>`).join('');
   $('#terms').textContent = PR.terms || '';
+  $('#tip').hidden = !PR.tip; $('#tipT').textContent = PR.tip_title || ''; $('#tipB').textContent = PR.tip || '';
   $('#pay').hidden = !(PR.payments || []).length;
   $('#payL').innerHTML = (PR.payments || []).map(p => `<i>${esc(p)}</i>`).join('');
   const groups = [...new Set(pk.map(p => p.group || 'full'))];
