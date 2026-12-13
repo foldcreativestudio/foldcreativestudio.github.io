@@ -136,6 +136,30 @@ section.s{padding:70px 0}
 .pk .btn{align-self:stretch}
 .pk.pop .btn{background:var(--lime);color:var(--ch)}
 
+/* package request */
+.rq{width:520px}
+.rq .pv-h{background:var(--vio);color:#fff}
+.rq .pv-h h2{color:#fff}
+.rq .pv-h .meta span{background:var(--lime);color:var(--ch)}
+.rqb{padding:18px 22px 22px;display:grid;gap:12px}
+.rqb label.l{font-weight:800;font-size:14.5px;display:block;margin-bottom:4px}
+.rqb input[type=text],.rqb input[type=tel],.rqb textarea{width:100%;border:2.5px solid var(--ch);border-radius:12px;padding:10px 12px;font:600 16px var(--body);background:#fff}
+.rqb input:focus,.rqb textarea:focus{outline:0;border-color:var(--vio);box-shadow:3px 3px 0 var(--vio)}
+.rqb textarea{min-height:70px;resize:vertical}
+.rqb .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ch{display:flex;flex-wrap:wrap;gap:6px}
+.ch label{cursor:pointer}
+.ch input{position:absolute;opacity:0;width:1px;height:1px}
+.ch span{display:inline-block;border:2px solid var(--ch);border-radius:999px;padding:5px 13px;font-weight:700;font-size:14px;background:#fff}
+.ch input:checked+span{background:var(--lime);box-shadow:2px 2px 0 var(--ch)}
+.ch input:focus-visible+span{outline:3px solid var(--mag);outline-offset:2px}
+.rqerr{color:var(--mag);font-weight:800;min-height:1.4em;margin:0}
+.rqok{text-align:center;padding:30px 24px 34px}
+.rqok .big{font-size:60px;line-height:1}
+.rqok h3{font-size:30px;margin:10px 0 6px}
+.rqok p{margin:0 0 18px;color:var(--ch70);font-weight:600}
+@media (max-width:520px){.rqb .two{grid-template-columns:1fr}}
+
 /* about */
 .about{background:var(--vio);color:#fff;border-top:3px solid var(--ch);border-bottom:3px solid var(--ch);
   background-image:radial-gradient(rgba(231,255,0,.16) 1.4px,transparent 1.4px);background-size:22px 22px}
@@ -276,7 +300,7 @@ section.s{padding:70px 0}
 </div></section>
 
 <section class="s" id="prices" style="border-top:3px solid var(--ch)"><div class="wrap">
-  <div class="sh"><span class="tag">اختار اللي يناسبك</span><h2>الباقات</h2><p id="prNote">اختار الباقة اللي تناسبك وابعتلنا اسمها على واتساب، وإحنا نكلمك ونبدأ.</p></div>
+  <div class="sh"><span class="tag">اختار اللي يناسبك</span><h2>الباقات</h2><p id="prNote">اختار الباقة اللي تناسبك، املا بياناتك في ثواني، وحد من التيم هيكلمك.</p></div>
   <div class="offer" id="offer" hidden><b id="offerT"></b><span id="offerD"></span></div>
   <div id="pkGroups"></div>
   <p class="pkfoot">مش لاقي اللي محتاجه؟ تغليف، لوجو، هوية، إعلانات AI.. <a href="../">ابعت البريف</a> ونرجعلك بعرض سعر على قد شغلك.</p>
@@ -349,14 +373,60 @@ function paintPrices() {
   } else $('#offer').hidden = true;
   const card = p => {
     const disc = live && p.old_price && +p.old_price > +p.price, price = disc || !p.old_price ? p.price : p.old_price;
-    const msg = `أهلاً FOLD 👋\nعايز أشترك في باقة ${p.name} ($${price} في الشهر).`;
     return `<div class="pk${p.popular ? ' pop' : ''}">${p.popular ? '<span class="badge">الأكتر طلباً</span>' : ''}<h4>${esc(p.name)}</h4>
       ${disc ? `<div class="was"><s>$${esc(p.old_price)}</s><em>خصم ${Math.round((1 - p.price / p.old_price) * 100)}%</em></div>` : ''}
       <div class="amt"><b>$${esc(price)}</b> <span>/ شهرياً</span></div><ul>${String(p.inc || '').split('\n').filter(Boolean).map(l => `<li>${esc(l)}</li>`).join('')}</ul>
-      <a class="btn" target="_blank" rel="noopener" href="https://wa.me/${WA}?text=${encodeURIComponent(msg)}">اختار ${esc(p.name)}</a></div>`;
+      <button class="btn" data-req="${esc(p.name)}" data-price="${esc(price)}">اطلب ${esc(p.name)}</button></div>`;
   };
   const groups = [...new Set(pk.map(p => p.group || 'full'))];
+  setTimeout(() => document.querySelectorAll('[data-req]').forEach(b => b.onclick = () => reqForm(b.dataset.req, b.dataset.price)));
   $('#pkGroups').innerHTML = groups.map(g => `<h3 class="pkh">${esc((GROUPS[g] || [g])[0])}</h3>${GROUPS[g] ? `<p class="pksub">${esc(GROUPS[g][1])}</p>` : ''}<div class="pkgrid">${pk.filter(p => (p.group || 'full') === g).map(card).join('')}</div>`).join('');
+}
+function reqForm(name, price) {
+  const ch = (n, opts, type) => `<div class="ch">${opts.map(o => `<label><input type="${type || 'radio'}" name="${n}" value="${esc(o)}"><span>${esc(o)}</span></label>`).join('')}</div>`;
+  const ov = document.createElement('div'); ov.className = 'ov'; ov.id = 'rqov';
+  ov.innerHTML = `<div class="pv rq" role="dialog" aria-modal="true" aria-label="طلب باقة ${esc(name)}"><button class="pv-x" aria-label="إغلاق">×</button>
+    <div class="pv-h"><h2>اطلب باقة ${esc(name)}</h2><div class="meta"><span>$${esc(price)} شهرياً</span></div><p style="font-size:15px">بياناتك بتوصل للتيم على طول، وحد مننا هيكلمك خلال 24 ساعة.</p></div>
+    <form class="rqb" id="rqf" novalidate>
+      <div class="two"><div><label class="l" for="rqn">اسمك *</label><input type="text" id="rqn" autocomplete="name"></div>
+        <div><label class="l" for="rqc">اسم البراند *</label><input type="text" id="rqc" autocomplete="organization"></div></div>
+      <div><label class="l" for="rqp">رقم الموبايل أو الواتساب *</label><input type="tel" id="rqp" dir="ltr" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx"></div>
+      <div><label class="l">مجال الشغل</label>${ch('ind', ['أغذية ومشروبات','مطعم أو كافيه','ملابس','عقارات','طبي وتجميل','متجر أونلاين','كونتنت كريتور','حاجة تانية'])}</div>
+      <div><label class="l">المنصات</label>${ch('plat', ['فيسبوك','إنستجرام','تيك توك','لينكدإن'], 'checkbox')}</div>
+      <div class="two"><div><label class="l">تحب نبدأ إمتى؟</label>${ch('start', ['على طول','الشهر الجاي'])}</div>
+        <div><label class="l">نكلمك إزاي؟</label>${ch('how', ['اتصال هاتفي','واتساب'])}</div></div>
+      <div><label class="l" for="rqx">لينك صفحتك أو أي ملاحظة (اختياري)</label><textarea id="rqx"></textarea></div>
+      <p class="rqerr" id="rqe" role="alert"></p>
+      <button class="btn vio" type="submit" id="rqs">ابعت الطلب</button>
+    </form></div>`;
+  document.body.appendChild(ov); document.body.style.overflow = 'hidden';
+  const close = () => { ov.remove(); document.body.style.overflow = ''; };
+  ov.querySelector('.pv-x').onclick = close;
+  ov.addEventListener('mousedown', e => { if (e.target === ov) close(); });
+  setTimeout(() => $('#rqn').focus(), 50);
+  const pick = n => [...ov.querySelectorAll(`input[name="${n}"]:checked`)].map(i => i.value).join('، ');
+  $('#rqf').onsubmit = async e => {
+    e.preventDefault();
+    const v = {name:$('#rqn').value.trim(), company:$('#rqc').value.trim(), phone:$('#rqp').value.trim()};
+    if (!v.name || !v.company || v.phone.replace(/\D/g, '').length < 8) { $('#rqe').textContent = 'اكتب اسمك واسم البراند ورقم موبايل صح'; return; }
+    const ind = pick('ind'), plat = pick('plat'), start = pick('start'), how = pick('how'), notes = $('#rqx').value.trim();
+    const sec = (h, rows) => '▪️ ' + h + '\n' + rows.filter(r => r[1]).map(r => r[0] + ': ' + r[1]).join('\n');
+    const summary = [sec('الباقة المطلوبة', [['الباقة', name], ['السعر', '$' + price + ' شهرياً'], ['البداية', start]]),
+      sec('عرّفنا بيك', [['الاسم', v.name], ['البراند', v.company], ['الموبايل', v.phone], ['المجال', ind]]),
+      sec('التفاصيل', [['المنصات', plat], ['التواصل', how], ['ملاحظات', notes]])].join('\n\n');
+    const btn = $('#rqs'); btn.disabled = true; btn.textContent = 'بيبعت…'; $('#rqe').textContent = '';
+    try {
+      const r = await fetch(`${CFG.url}/rest/v1/rpc/request_package`, {method:'POST', headers:{apikey:CFG.key, Authorization:'Bearer ' + CFG.key, 'Content-Type':'application/json'},
+        body:JSON.stringify({p:{...v, industry:ind, package:name, price, summary}})});
+      if (!r.ok) throw new Error(await r.text());
+      ov.querySelector('.pv').innerHTML = `<button class="pv-x" aria-label="إغلاق">×</button><div class="rqok"><div class="big">🎉</div><h3>طلبك وصل!</h3><p>طلب باقة ${esc(name)} وصل لتيم FOLD، وحد مننا هيكلمك على ${esc(v.phone)} خلال 24 ساعة.</p>
+        <div class="cta" style="justify-content:center"><button class="btn lime" id="rqd">تمام</button><a class="btn" href="https://wa.me/${WA}?text=${encodeURIComponent('أهلاً FOLD، لسه طالب باقة ' + name + ' من الموقع باسم ' + v.name)}" target="_blank" rel="noopener">كلمنا واتساب</a></div></div>`;
+      $('#rqd').onclick = close; ov.querySelector('.pv-x').onclick = close;
+    } catch (err) {
+      btn.disabled = false; btn.textContent = 'ابعت الطلب';
+      $('#rqe').innerHTML = `حصلت مشكلة في الإرسال. جرّب تاني، أو <a href="https://wa.me/${WA}?text=${encodeURIComponent('أهلاً FOLD، عايز أشترك في باقة ' + name)}" target="_blank" rel="noopener">ابعتلنا واتساب</a>.`;
+    }
+  };
 }
 function embed(u) {
   if (!u) return '';
@@ -391,7 +461,7 @@ function openP(id, noPush) {
   };
 }
 addEventListener('popstate', () => { const o = $('#ov'); if (o) { o.remove(); document.body.style.overflow = ''; } const id = new URLSearchParams(location.search).get('p'); if (id) openP(id, true); });
-addEventListener('keydown', e => { if (e.key === 'Escape' && $('#ov')) $('.pv-x').click(); });
+addEventListener('keydown', e => { if (e.key === 'Escape') { const o = $('#rqov') || $('#ov'); if (o) o.querySelector('.pv-x').click(); } });
 
 (async () => {
   try {
