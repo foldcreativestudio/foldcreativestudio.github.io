@@ -1393,6 +1393,7 @@ async function packagesForm(v) {
     <label class="f">الكلام اللي فوق الباقات</label><input class="inp" id="pn" value="${esc(v.note)}">
     <div class="grid2"><div><label class="f">اسم العرض</label><input class="inp" id="ot" value="${esc(v.offer_text)}" placeholder="عرض الافتتاح"></div>
       <div><label class="f">العرض شغال لحد</label><input class="inp" id="ou" type="date" value="${esc(v.offer_until)}"></div></div>
+    <label class="f">طرق الدفع (افصل بينهم بفاصلة)</label><input class="inp" id="pay" value="${esc((v.payments || []).join('، '))}" placeholder="إنستاباي، فودافون كاش">
     <p class="small muted">الخصم بيظهر على أي باقة ليها "السعر قبل الخصم"، ولما تاريخ العرض يعدّي، الباقة بترجع لسعرها القديم لوحدها.</p>
     <div id="ppk"></div><button class="btn sm" id="pkadd" style="margin-top:8px">+ باقة</button>
     <div class="actions"><button class="btn lime big" id="psave">حفظ</button><a class="btn ghost" target="_blank" rel="noopener" href="${esc(LINKS.work())}#prices">شوف الصفحة</a></div>`, 'wide');
@@ -1410,6 +1411,7 @@ async function packagesForm(v) {
   $('#pkadd', m).onclick = () => { pk.push({group:'design', name:'', inc:'', price:'', old_price:'', popular:false}); paint(); };
   $('#psave', m).onclick = async () => {
     const val = {...v, note:$('#pn', m).value.trim(), offer_text:$('#ot', m).value.trim(), offer_until:$('#ou', m).value || null,
+      payments:$('#pay', m).value.split(/[,،]/).map(x => x.trim()).filter(Boolean),
       packages:pk.filter(x => x.name && x.price !== '').map(x => { const o = {...x, price:+x.price}; if (x.old_price === '' || x.old_price == null) delete o.old_price; else o.old_price = +x.old_price; if (x.value === '' || x.value == null) delete o.value; else o.value = +x.value; return o; })};
     delete val.items;
     try { await S.api.saveSiteContent('pricing', val); closeModal(); toast('الباقات اتحفظت'); } catch (e) { toast(errMsg(e), true); }

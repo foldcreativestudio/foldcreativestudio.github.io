@@ -128,6 +128,15 @@ section.s{padding:70px 0}
 .pk .save{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;background:var(--lime);color:var(--ch);border:2px solid var(--ch);border-radius:999px;padding:2px 12px;font-weight:800;font-size:13.5px}
 .pk .save s{opacity:.6}
 .pk.pop .save{background:#fff}
+.cdn{display:flex;gap:6px}
+.cdn div{background:#fff;color:var(--ch);border:2.5px solid var(--ch);border-radius:12px;min-width:58px;text-align:center;padding:3px 6px 2px;box-shadow:2px 2px 0 var(--ch)}
+.cdn b{display:block;font:400 26px Lalezar,var(--body);line-height:1.1;font-variant-numeric:tabular-nums}
+.cdn small{display:block;font-size:11px;font-weight:800;color:var(--ch70)}
+.offer{justify-content:space-between}
+.pay{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px;font-weight:700}
+.pay span{display:flex;gap:8px;flex-wrap:wrap}
+.pay i{font-style:normal;border:2.5px solid var(--ch);border-radius:999px;padding:4px 16px;background:#fff;box-shadow:2px 2px 0 var(--ch);font-weight:800}
+.pay i:nth-child(1){background:var(--vio);color:#fff}.pay i:nth-child(2){background:var(--mag);color:#fff}
 .terms{text-align:center;font-size:13.5px;color:var(--ch50);font-weight:700;margin:22px 0 0}
 @media (max-width:900px){.perks{grid-template-columns:1fr 1fr}}
 .pkfoot a{color:var(--vio)}
@@ -310,10 +319,11 @@ section.s{padding:70px 0}
 
 <section class="s" id="prices" style="border-top:3px solid var(--ch)"><div class="wrap">
   <div class="sh"><span class="tag">اختار اللي يناسبك</span><h2>الباقات</h2><p id="prNote">اختار الباقة اللي تناسبك، املا بياناتك في ثواني، وحد من التيم هيكلمك.</p></div>
-  <div class="offer" id="offer" hidden><b id="offerT"></b><span id="offerD"></span></div>
+  <div class="offer" id="offer" hidden><b id="offerT"></b><div class="cdn" id="cdn" aria-live="off"></div><span id="offerD"></span></div>
   <div class="perks" id="perks"></div>
   <div id="pkGroups"></div>
   <p class="terms" id="terms"></p>
+  <div class="pay" id="pay" hidden><b>طرق الدفع المتاحة:</b><span id="payL"></span></div>
   <p class="pkfoot">مش لاقي اللي محتاجه؟ تغليف، لوجو، هوية، إعلانات AI.. <a href="../">ابعت البريف</a> ونرجعلك بعرض سعر على قد شغلك.</p>
 </div></section>
 
@@ -376,11 +386,18 @@ function paintPrices() {
   const pk = PR.packages || [];
   $('#prices').hidden = !pk.length;
   if (PR.note) $('#prNote').textContent = PR.note;
-  const end = PR.offer_until ? new Date(PR.offer_until + 'T23:59:59') : null, live = !!end && end > new Date();
+  const end = PR.offer_until ? new Date(PR.offer_until + 'T23:59:59+02:00') : null, live = !!end && end > new Date();
   if (live && pk.some(p => p.old_price)) {
     const days = Math.ceil((end - new Date()) / 864e5);
     $('#offer').hidden = false; $('#offerT').textContent = '🔥 ' + (PR.offer_text || 'عرض لفترة محدودة');
-    $('#offerD').textContent = `باقي ${days} يوم · لحد ${end.toLocaleDateString('ar-EG-u-nu-latn', {day:'numeric', month:'long'})}`;
+    $('#offerD').textContent = `العرض لحد ${end.toLocaleDateString('ar-EG-u-nu-latn', {day:'numeric', month:'long', timeZone:'Africa/Cairo'})}`;
+    const tick = () => {
+      const ms = end - new Date();
+      if (ms <= 0) { clearInterval(window._cdT); paintPrices(); return; }
+      const u = [[Math.floor(ms / 864e5), 'يوم'], [Math.floor(ms / 36e5) % 24, 'ساعة'], [Math.floor(ms / 6e4) % 60, 'دقيقة'], [Math.floor(ms / 1e3) % 60, 'ثانية']];
+      $('#cdn').innerHTML = u.map(([n, l]) => `<div><b>${String(n).padStart(2, '0')}</b><small>${l}</small></div>`).join('');
+    };
+    clearInterval(window._cdT); tick(); window._cdT = setInterval(tick, 1000);
   } else $('#offer').hidden = true;
   const card = p => {
     const disc = live && p.old_price && +p.old_price > +p.price, price = disc || !p.old_price ? p.price : p.old_price;
@@ -393,6 +410,8 @@ function paintPrices() {
   const icons = ['✏️','📅','🎯','🎬'];
   $('#perks').innerHTML = (PR.perks || []).map((t, i) => `<div><i>${icons[i % 4]}</i>${esc(t)}</div>`).join('');
   $('#terms').textContent = PR.terms || '';
+  $('#pay').hidden = !(PR.payments || []).length;
+  $('#payL').innerHTML = (PR.payments || []).map(p => `<i>${esc(p)}</i>`).join('');
   const groups = [...new Set(pk.map(p => p.group || 'full'))];
   setTimeout(() => document.querySelectorAll('[data-req]').forEach(b => b.onclick = () => reqForm(b.dataset.req, b.dataset.price)));
   $('#pkGroups').innerHTML = groups.map(g => `<h3 class="pkh">${esc((GROUPS[g] || [g])[0])}</h3>${GROUPS[g] ? `<p class="pksub">${esc(GROUPS[g][1])}</p>` : ''}<div class="pkgrid">${pk.filter(p => (p.group || 'full') === g).map(card).join('')}</div>`).join('');
