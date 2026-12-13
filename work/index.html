@@ -48,9 +48,9 @@ img{max-width:100%}
   background-image:repeating-linear-gradient(-12deg,transparent 0 46px,rgba(91,0,255,.10) 46px 52px,transparent 52px 70px,rgba(255,30,138,.10) 70px 76px)}
 .hero .wrap{display:grid;grid-template-columns:1.25fr .75fr;gap:30px;align-items:center;padding-top:56px;padding-bottom:60px}
 .kick{display:inline-block;background:var(--ch);color:var(--lime);font:400 16px Lalezar,var(--body);padding:4px 14px;border-radius:999px;transform:rotate(-2deg)}
-.hero h1{font-size:clamp(40px,6.4vw,78px);margin:16px 0 14px}
-.hero h1 em{font-style:normal;background:var(--vio);color:#fff;padding:0 .18em;border-radius:12px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
-.hero p{font-size:19px;max-width:560px;margin:0 0 24px;font-weight:600}
+.hero h1{font-size:clamp(40px,6.4vw,78px);margin:18px 0 30px;line-height:1.32}
+.hero h1 em{font-style:normal;background:var(--vio);color:#fff;padding:.02em .22em .08em;border-radius:14px;box-shadow:5px 5px 0 var(--ch);border:3px solid var(--ch);display:inline-block;transform:rotate(-1.5deg);margin-top:.12em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.hero p{font-size:19px;max-width:560px;margin:0 0 28px;font-weight:600;line-height:1.85}
 .cta{display:flex;gap:12px;flex-wrap:wrap}
 .hero-card{background:#fff;border:3px solid var(--ch);border-radius:28px;box-shadow:8px 8px 0 var(--ch);padding:22px;transform:rotate(2deg);text-align:center}
 .hero-card img{width:150px;border-radius:24px;border:2.5px solid var(--ch)}
@@ -97,6 +97,34 @@ section.s{padding:70px 0}
 .c-motion .cat,.c-aiad .cat{background:var(--ch);color:var(--lime)}
 .empty{border:2.5px dashed var(--ch15);border-radius:22px;padding:50px 20px;text-align:center;color:var(--ch50);grid-column:1/-1}
 .more{text-align:center;margin-top:26px}
+
+/* prices */
+.prtabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.prtabs button{border:2px solid var(--ch);background:#fff;border-radius:999px;padding:7px 16px;font:700 14.5px var(--body);cursor:pointer}
+.prtabs button.on{background:var(--vio);color:#fff}
+.prgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.pr{border:2.5px solid var(--ch);border-radius:20px;background:#fff;box-shadow:var(--sh);padding:18px;display:flex;flex-direction:column;gap:6px}
+.pr .pc{font-size:12.5px;font-weight:800;color:var(--ch70)}
+.pr h3{font-size:23px}
+.pr p{margin:0;font-size:14.5px;color:var(--ch70);flex:1}
+.pr .amt{display:flex;align-items:baseline;gap:6px;margin-top:8px;padding-top:10px;border-top:2px dashed var(--ch15)}
+.pr .amt small{font-weight:700;color:var(--ch70);font-size:13px}
+.pr .amt b{font:400 38px Lalezar,var(--body);line-height:1;color:var(--vio)}
+.pr .amt .u{font-size:13px;color:var(--ch50);font-weight:700}
+.pkh{font-size:32px;margin:50px 0 18px}
+.pkgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;align-items:stretch}
+.pk{border:3px solid var(--ch);border-radius:24px;padding:22px;background:#fff;box-shadow:var(--sh);display:flex;flex-direction:column;gap:10px;position:relative}
+.pk.pop{background:var(--vio);color:#fff;transform:translateY(-8px);box-shadow:8px 8px 0 var(--ch)}
+.pk .badge{position:absolute;top:-16px;left:18px;background:var(--mag);color:#fff;border:2.5px solid var(--ch);border-radius:999px;padding:2px 14px;font:400 16px Lalezar,var(--body);transform:rotate(-3deg)}
+.pk h4{font:400 28px Melons,Lalezar,var(--body);margin:0}
+.pk .amt b{font:400 50px Lalezar,var(--body);line-height:1}
+.pk .amt span{font-weight:700;opacity:.75}
+.pk.pop .amt b{color:var(--lime)}
+.pk ul{margin:0;padding:0;list-style:none;display:grid;gap:6px;flex:1}
+.pk li{font-weight:600;padding-inline-start:26px;position:relative}
+.pk li::before{content:"✓";position:absolute;inset-inline-start:0;top:0;width:19px;height:19px;border-radius:50%;background:var(--lime);color:var(--ch);border:2px solid var(--ch);font-size:11px;font-weight:900;display:grid;place-items:center;margin-top:3px}
+.pk .btn{align-self:stretch}
+.pk.pop .btn{background:var(--lime);color:var(--ch)}
 
 /* about */
 .about{background:var(--vio);color:#fff;border-top:3px solid var(--ch);border-bottom:3px solid var(--ch);
@@ -169,6 +197,10 @@ section.s{padding:70px 0}
   .pj h3{font-size:19px}.pj .bd{padding:10px 12px 12px}
   .svcs{grid-template-columns:1fr 1fr;gap:10px}
   .steps{grid-template-columns:1fr 1fr;gap:34px 14px}
+  .prgrid{grid-template-columns:1fr 1fr;gap:12px}
+  .pkgrid{grid-template-columns:1fr}
+  .pk.pop{transform:none}
+  .hero h1{line-height:1.35}
   .why div:nth-child(2){transform:none}
   section.s{padding:52px 0}
   .brand b{font-size:19px}
@@ -176,6 +208,7 @@ section.s{padding:70px 0}
 @media (max-width:520px){
   .grid{grid-template-columns:1fr}
   .svcs{grid-template-columns:1fr}
+  .prgrid{grid-template-columns:1fr}
   .cta .btn{flex:1 1 100%}
 }
 </style>
@@ -184,7 +217,7 @@ section.s{padding:70px 0}
 <script src="../assets/intro/intro.js"></script>
 <header class="top"><div class="wrap">
   <a class="brand" href="#top"><img src="../team/logo.png" alt="FOLD"><b>FOLD <span>STUDIO</span></b></a>
-  <nav><a href="#work">شغلنا</a><a href="#about">مين إحنا</a><a href="#services">خدماتنا</a><a href="#process">بنشتغل إزاي</a></nav>
+  <nav><a href="#work">شغلنا</a><a href="#about">مين إحنا</a><a href="#services">خدماتنا</a><a href="#prices">الأسعار</a><a href="#process">بنشتغل إزاي</a></nav>
   <a class="btn lime" href="../" id="topBrief">ابدأ مشروعك</a>
 </div></header>
 
@@ -232,6 +265,13 @@ section.s{padding:70px 0}
   </div>
 </div></section>
 
+<section class="s" id="prices" style="border-top:3px solid var(--ch)"><div class="wrap">
+  <div class="sh"><span class="tag">أسعار على قد الإيد</span><h2>الأسعار</h2><p id="prNote">الأسعار بالدولار وبتبدأ من. السعر النهائي بيتحدد بعد البريف حسب حجم الشغل.</p></div>
+  <div class="prtabs" id="prTabs"></div>
+  <div class="prgrid" id="prGrid"></div>
+  <div id="pkWrap"><h3 class="pkh">باقات السوشيال الشهرية</h3><div class="pkgrid" id="pkGrid"></div></div>
+</div></section>
+
 <section class="s" id="process" style="background:var(--ch08);border-top:3px solid var(--ch)"><div class="wrap">
   <div class="sh"><span class="tag">من غير لف ودوران</span><h2>بنشتغل إزاي</h2></div>
   <div class="steps">
@@ -246,7 +286,7 @@ section.s{padding:70px 0}
 <footer class="end"><div class="wrap">
   <h2>جاهز نبدأ؟</h2>
   <p>ابعت البريف، أو كلمنا على طول.</p>
-  <div class="cta"><a class="btn lime" href="../">ابعت البريف</a><a class="btn mag" id="endWa" href="https://wa.me/201144158832" target="_blank" rel="noopener">واتساب</a><a class="btn vio" id="endFb" href="https://www.facebook.com/profile.php?id=61597621763678" target="_blank" rel="noopener">فيسبوك</a><a class="btn" id="endIg" href="#" target="_blank" rel="noopener" hidden>إنستجرام</a></div>
+  <div class="cta"><a class="btn lime" href="../">ابعت البريف</a><a class="btn mag" id="endWa" href="https://wa.me/201144158832" target="_blank" rel="noopener">واتساب</a><a class="btn vio" id="endFb" href="https://www.facebook.com/profile.php?id=61597621763678" target="_blank" rel="noopener">فيسبوك</a><a class="btn" id="endIg" href="https://www.instagram.com/foldcreativestudio10/" target="_blank" rel="noopener">إنستجرام</a></div>
   <div class="foot"><span>© <span id="yr"></span> FOLD Creative Studio</span><span>Packaging · Branding · Social · AI Ads</span></div>
 </div></footer>
 
@@ -284,6 +324,22 @@ function paint() {
   document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => openP(b.dataset.p));
 }
 
+const DEF_PRICES = {note:'', items:[], packages:[]};
+let PR = DEF_PRICES, PRCAT = 'all';
+function paintPrices() {
+  const items = PR.items || [], cats = Object.keys(CATS).filter(k => items.some(i => i.cat === k));
+  $('#prices').hidden = !items.length && !(PR.packages || []).length;
+  if (PR.note) $('#prNote').textContent = PR.note;
+  $('#prTabs').innerHTML = cats.length > 1 ? [['all','الكل'], ...cats.map(k => [k, CATS[k]])].map(([k, l]) => `<button class="${PRCAT === k ? 'on' : ''}" data-pc="${k}">${esc(l)}</button>`).join('') : '';
+  document.querySelectorAll('[data-pc]').forEach(b => b.onclick = () => { PRCAT = b.dataset.pc; paintPrices(); });
+  $('#prGrid').innerHTML = items.filter(i => PRCAT === 'all' || i.cat === PRCAT).map(i => `<div class="pr"><span class="pc">${esc(CATS[i.cat] || '')}</span><h3>${esc(i.name)}</h3><p>${esc(i.inc)}</p>
+    <div class="amt"><small>يبدأ من</small><b>$${esc(i.price)}</b>${i.unit ? `<span class="u">${esc(i.unit)}</span>` : ''}</div></div>`).join('');
+  const pk = PR.packages || [];
+  $('#pkWrap').hidden = !pk.length;
+  $('#pkGrid').innerHTML = pk.map(p => `<div class="pk${p.popular ? ' pop' : ''}">${p.popular ? '<span class="badge">الأكتر طلباً</span>' : ''}<h4>${esc(p.name)}</h4>
+    <div class="amt"><b>$${esc(p.price)}</b> <span>/ شهرياً</span></div><ul>${String(p.inc || '').split('\n').filter(Boolean).map(l => `<li>${esc(l)}</li>`).join('')}</ul>
+    <a class="btn" href="../">اشترك في ${esc(p.name)}</a></div>`).join('');
+}
 function embed(u) {
   if (!u) return '';
   let m = u.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{6,})/);
@@ -325,6 +381,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && $('#ov')) $('.pv-x'
       api('portfolio_items?select=*&published=eq.true&order=sort.asc,created_at.desc'),
       api('site_content?key=eq.profile&select=value').catch(() => []),
     ]);
+    api('site_content?key=eq.pricing&select=value').then(r => { PR = (r[0] || {}).value || DEF_PRICES; paintPrices(); }).catch(() => { $('#prices').hidden = true; });
     ALL = items;
     const v = (prof[0] || {}).value || {};
     if (v.tagline) { const t = v.tagline.split('..'); $('#tagline').innerHTML = t.length > 1 ? `${esc(t[0])}.. <em>${esc(t.slice(1).join('..').trim())}</em>` : esc(v.tagline); }
@@ -334,7 +391,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && $('#ov')) $('.pv-x'
     if (cl.length) { $('#clients').innerHTML = cl.map(c => `<span>${esc(c)}</span>`).join(''); $('#clientsWrap').hidden = false; }
     if (v.whatsapp) ['#heroWa', '#endWa'].forEach(s => $(s).href = 'https://wa.me/' + v.whatsapp.replace(/\D/g, ''));
     if (v.facebook) $('#endFb').href = v.facebook;
-    if (v.instagram) { $('#endIg').href = v.instagram; $('#endIg').hidden = false; }
+    if (v.instagram) $('#endIg').href = v.instagram;
     $('#stN').textContent = ALL.length ? ALL.length + '+' : '–';
     $('#stC').textContent = brands.size ? brands.size + '+' : '–';
     paint();

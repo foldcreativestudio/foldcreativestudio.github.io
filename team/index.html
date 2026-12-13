@@ -222,6 +222,11 @@ table.t td{padding:9px 10px;border-bottom:1px solid var(--ch15)}
 .wk-gal .gb{position:absolute;top:4px;left:4px;display:flex;gap:4px}
 .wk-gal .gb button{width:26px;height:26px;border-radius:50%;border:2px solid var(--ch);background:var(--lime);cursor:pointer;font-weight:900;line-height:1;padding:0}
 .wk-gal .nw{position:absolute;bottom:4px;right:4px;background:var(--mag);color:#fff;font-size:11px;font-weight:700;border-radius:99px;padding:1px 7px}
+/* price editor */
+.prow{display:grid;grid-template-columns:140px 1fr 1.4fr 80px 100px auto;gap:6px;margin-top:6px;align-items:center}
+.pkrow{display:grid;grid-template-columns:1fr 120px auto auto;gap:6px;margin-top:10px;align-items:center;border-top:1px dashed var(--ch15);padding-top:10px}
+.pkrow textarea{grid-column:1/-1;min-height:70px}
+@media (max-width:860px){.prow{grid-template-columns:1fr 1fr;padding-bottom:8px;border-bottom:1px dashed var(--ch15)}.pkrow{grid-template-columns:1fr 1fr}}
 label.ck{display:inline-flex;align-items:center;gap:8px;font-weight:700;cursor:pointer}
 label.ck input{width:18px;height:18px;accent-color:var(--vio)}
 

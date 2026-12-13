@@ -1225,13 +1225,13 @@ async function renderWork() {
   const mgr = isMgr();
   $('#main').innerHTML = `<div class="head"><h1>أعمالنا</h1><span class="muted">البورتفوليو اللي العميل بيشوفه</span><span class="sp"></span>
       <button class="btn vio" id="wshare">${ICON.share.replace('<svg', '<svg width="18" height="18"')} ابعت للعميل</button>
-      ${mgr ? '<button class="btn" id="wabout">تعريف الاستوديو</button><button class="btn lime" id="wnew">+ مشروع جديد</button>' : ''}</div>
+      ${mgr ? '<button class="btn" id="wprice">الأسعار</button><button class="btn" id="wabout">تعريف الاستوديو</button><button class="btn lime" id="wnew">+ مشروع جديد</button>' : ''}</div>
     <div class="wk-tip">${shareRow('work', 'لينك صفحة أعمالنا', 'ده اللي تبعته لأي عميل: تعريف بينا + الخدمات + كل المشاريع المنشورة')}</div>
     <div class="pick" id="wcats" style="margin:14px 0"></div>
     <div id="wgrid" class="wk-grid"><div class="empty">بيحمّل…</div></div>`;
   bindShare($('.wk-tip'));
   $('#wshare').onclick = shareModal;
-  if (mgr) { $('#wnew').onclick = () => workForm(null); $('#wabout').onclick = aboutForm; }
+  if (mgr) { $('#wnew').onclick = () => workForm(null); $('#wabout').onclick = aboutForm; $('#wprice').onclick = pricesForm; }
   await loadWork(true);
   paintWork();
 }
@@ -1349,6 +1349,37 @@ function workForm(p) {
   if ($('#wdel', m)) $('#wdel', m).onclick = async () => {
     if (!confirm('تمسح المشروع وكل صوره؟')) return;
     try { await S.api.deletePortfolio(p); closeModal(); toast('اتمسح'); await loadWork(true); paintWork(); } catch (e) { toast(errMsg(e), true); }
+  };
+}
+async function pricesForm() {
+  let v = {};
+  try { v = await S.api.siteContent('pricing'); } catch (e) {}
+  const items = (v.items || []).map(x => ({...x})), pk = (v.packages || []).map(x => ({...x}));
+  const m = modal(`<h2>الأسعار (بالدولار)</h2><p class="muted" style="margin-top:0">بتظهر في صفحة أعمالنا تحت "الأسعار" كـ "يبدأ من". سيب الخانة فاضية أو امسح السطر عشان تشيله.</p>
+    <label class="f">ملاحظة فوق الأسعار</label><textarea class="inp" id="pn" style="min-height:60px">${esc(v.note)}</textarea>
+    <h3 style="margin-top:16px">الخدمات</h3><div id="pit"></div><button class="btn sm" id="padd" style="margin-top:8px">+ خدمة</button>
+    <h3 style="margin-top:18px">باقات السوشيال الشهرية</h3><div id="ppk"></div><button class="btn sm" id="pkadd" style="margin-top:8px">+ باقة</button>
+    <div class="actions"><button class="btn lime big" id="psave">حفظ</button><a class="btn ghost" target="_blank" rel="noopener" href="${esc(LINKS.work())}#prices">شوف الصفحة</a></div>`, 'wide');
+  const catSel = c => `<select class="inp" data-f="cat">${Object.entries(WORK_CATS).map(([k, l]) => `<option value="${k}" ${c === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+  const paint = () => {
+    $('#pit', m).innerHTML = items.map((x, i) => `<div class="prow" data-i="${i}">${catSel(x.cat)}<input class="inp" data-f="name" placeholder="اسم الخدمة" value="${esc(x.name)}"><input class="inp" data-f="inc" placeholder="بتشمل إيه" value="${esc(x.inc)}">
+      <input class="inp" data-f="price" type="number" dir="ltr" placeholder="$" value="${esc(x.price)}"><input class="inp" data-f="unit" placeholder="(للفيديو..)" value="${esc(x.unit)}"><button class="btn sm ghost" data-del="${i}">×</button></div>`).join('');
+    $('#ppk', m).innerHTML = pk.map((x, i) => `<div class="pkrow" data-k="${i}"><input class="inp" data-f="name" placeholder="اسم الباقة" value="${esc(x.name)}"><input class="inp" data-f="price" type="number" dir="ltr" placeholder="$ شهرياً" value="${esc(x.price)}">
+      <label class="ck"><input type="checkbox" data-f="popular" ${x.popular ? 'checked' : ''}> الأكتر طلباً</label><button class="btn sm ghost" data-kdel="${i}">×</button>
+      <textarea class="inp" data-f="inc" placeholder="كل ميزة في سطر">${esc(x.inc)}</textarea></div>`).join('');
+    $$('[data-i] [data-f]', m).forEach(el => el.oninput = el.onchange = () => { items[+el.closest('[data-i]').dataset.i][el.dataset.f] = el.value; });
+    $$('[data-k] [data-f]', m).forEach(el => el.oninput = el.onchange = () => { pk[+el.closest('[data-k]').dataset.k][el.dataset.f] = el.type === 'checkbox' ? el.checked : el.value; });
+    $$('[data-del]', m).forEach(b => b.onclick = () => { items.splice(+b.dataset.del, 1); paint(); });
+    $$('[data-kdel]', m).forEach(b => b.onclick = () => { pk.splice(+b.dataset.kdel, 1); paint(); });
+  };
+  paint();
+  $('#padd', m).onclick = () => { items.push({cat:'packaging', name:'', inc:'', price:'', unit:''}); paint(); };
+  $('#pkadd', m).onclick = () => { pk.push({name:'', inc:'', price:'', popular:false}); paint(); };
+  $('#psave', m).onclick = async () => {
+    const val = {note:$('#pn', m).value.trim(),
+      items: items.filter(x => x.name && x.price !== '').map(x => ({...x, price:+x.price})),
+      packages: pk.filter(x => x.name && x.price !== '').map(x => ({...x, price:+x.price}))};
+    try { await S.api.saveSiteContent('pricing', val); closeModal(); toast('الأسعار اتحفظت'); } catch (e) { toast(errMsg(e), true); }
   };
 }
 async function aboutForm() {
