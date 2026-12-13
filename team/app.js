@@ -558,11 +558,13 @@ function renderShell() {
       <button class="iconbtn" id="meBtn" aria-label="حسابي" style="background:none;padding:0">${avHtml(S.me)}</button>
     </header>
     <main id="main"></main>
+    ${isMgr() ? '<button class="fab" id="priceFab" title="دليل الأسعار" aria-label="دليل الأسعار">$</button>' : ''}
     <nav class="bnav">${tabs.map(t => `<button data-v="${t[0]}">${t[2]}<span>${t[1]}</span>${t[0] === 'chat' ? '<span class="nb" data-chatbadge hidden></span>' : ''}</button>`).join('')}</nav>`;
   $$('[data-v]').forEach(b => b.onclick = () => go(b.dataset.v));
   $('#home').onclick = e => { e.preventDefault(); go('tasks'); };
   $('#bell').onclick = toggleNotifPanel;
   $('#meBtn').onclick = meModal;
+  if ($('#priceFab')) $('#priceFab').onclick = priceGuide;
   if (S.api.demo) {
     $('#demoReset').onclick = () => { S.api.reset(); location.reload(); };
     $('#demoOut').onclick = async () => { await S.api.signOut(); location.reload(); };
@@ -1225,13 +1227,13 @@ async function renderWork() {
   const mgr = isMgr();
   $('#main').innerHTML = `<div class="head"><h1>أعمالنا</h1><span class="muted">البورتفوليو اللي العميل بيشوفه</span><span class="sp"></span>
       <button class="btn vio" id="wshare">${ICON.share.replace('<svg', '<svg width="18" height="18"')} ابعت للعميل</button>
-      ${mgr ? '<button class="btn" id="wprice">الأسعار</button><button class="btn" id="wabout">تعريف الاستوديو</button><button class="btn lime" id="wnew">+ مشروع جديد</button>' : ''}</div>
+      ${mgr ? '<button class="btn" id="wprice">الباقات والعروض</button><button class="btn" id="wabout">تعريف الاستوديو</button><button class="btn lime" id="wnew">+ مشروع جديد</button>' : ''}</div>
     <div class="wk-tip">${shareRow('work', 'لينك صفحة أعمالنا', 'ده اللي تبعته لأي عميل: تعريف بينا + الخدمات + كل المشاريع المنشورة')}</div>
     <div class="pick" id="wcats" style="margin:14px 0"></div>
     <div id="wgrid" class="wk-grid"><div class="empty">بيحمّل…</div></div>`;
   bindShare($('.wk-tip'));
   $('#wshare').onclick = shareModal;
-  if (mgr) { $('#wnew').onclick = () => workForm(null); $('#wabout').onclick = aboutForm; $('#wprice').onclick = pricesForm; }
+  if (mgr) { $('#wnew').onclick = () => workForm(null); $('#wabout').onclick = aboutForm; $('#wprice').onclick = () => packagesForm(); }
   await loadWork(true);
   paintWork();
 }
@@ -1351,35 +1353,65 @@ function workForm(p) {
     try { await S.api.deletePortfolio(p); closeModal(); toast('اتمسح'); await loadWork(true); paintWork(); } catch (e) { toast(errMsg(e), true); }
   };
 }
-async function pricesForm() {
-  let v = {};
-  try { v = await S.api.siteContent('pricing'); } catch (e) {}
-  const items = (v.items || []).map(x => ({...x})), pk = (v.packages || []).map(x => ({...x}));
-  const m = modal(`<h2>الأسعار (بالدولار)</h2><p class="muted" style="margin-top:0">بتظهر في صفحة أعمالنا تحت "الأسعار" كـ "يبدأ من". سيب الخانة فاضية أو امسح السطر عشان تشيله.</p>
-    <label class="f">ملاحظة فوق الأسعار</label><textarea class="inp" id="pn" style="min-height:60px">${esc(v.note)}</textarea>
-    <h3 style="margin-top:16px">الخدمات</h3><div id="pit"></div><button class="btn sm" id="padd" style="margin-top:8px">+ خدمة</button>
-    <h3 style="margin-top:18px">باقات السوشيال الشهرية</h3><div id="ppk"></div><button class="btn sm" id="pkadd" style="margin-top:8px">+ باقة</button>
-    <div class="actions"><button class="btn lime big" id="psave">حفظ</button><a class="btn ghost" target="_blank" rel="noopener" href="${esc(LINKS.work())}#prices">شوف الصفحة</a></div>`, 'wide');
+// ---------- internal price guide (managers only) + public packages editor
+async function priceGuide() {
+  let g = {}, pk = {};
+  try { [g, pk] = await Promise.all([S.api.siteContent('price_guide'), S.api.siteContent('pricing')]); } catch (e) { toast(errMsg(e), true); }
+  const items = g.items || [], cats = Object.keys(WORK_CATS).filter(k => items.some(i => i.cat === k));
+  const m = modal(`<h2>دليل الأسعار</h2>
+    <div class="pg-note"><b>قبل ما تدّي سعر:</b> ${esc(g.note || 'اقرأ البريف واعرف المطلوب بالظبط الأول، وبعدها حدد السعر للعميل.')}</div>
+    ${cats.map(c => `<div class="pg-cat"><h3>${esc(WORK_CATS[c])}</h3>${items.filter(i => i.cat === c).map(i => `<div class="pg-row"><div><b>${esc(i.name)}</b><span>${esc(i.inc)}</span></div><div class="pg-p">$${esc(i.price)}<small>${esc(i.unit || 'متوسط')}</small></div></div>`).join('')}</div>`).join('') || '<div class="empty">لسه مفيش أسعار</div>'}
+    ${(pk.packages || []).length ? `<div class="pg-cat"><h3>الباقات اللي على الموقع</h3>${pk.packages.map(p => `<div class="pg-row"><div><b>${esc(p.name)}</b><span>${esc((p.inc || '').split('\n').join(' · '))}</span></div><div class="pg-p">${p.old_price ? `<s>$${esc(p.old_price)}</s> ` : ''}$${esc(p.price)}<small>شهرياً</small></div></div>`).join('')}</div>` : ''}
+    <div class="small muted" style="margin-top:10px">الأسعار بالدولار. للعملاء في مصر حوّلها بسعر اليوم أو استخدم أسعارك بالجنيه.</div>
+    ${isAdmin() ? '<div class="actions"><button class="btn lime" id="pgEdit">عدّل الأسعار</button><button class="btn" id="pgPk">عدّل الباقات والعرض</button></div>' : ''}`, 'narrow');
+  if ($('#pgEdit', m)) { $('#pgEdit', m).onclick = () => guideForm(g); $('#pgPk', m).onclick = () => packagesForm(pk); }
+}
+function guideForm(v) {
+  const items = (v.items || []).map(x => ({...x}));
+  const m = modal(`<h2>تعديل دليل الأسعار</h2><p class="muted" style="margin-top:0">ده للتيم بس، مش بيظهر للعملاء.</p>
+    <label class="f">الملاحظة اللي فوق</label><textarea class="inp" id="pn" style="min-height:60px">${esc(v.note)}</textarea>
+    <div id="pit"></div><button class="btn sm" id="padd" style="margin-top:8px">+ خدمة</button>
+    <div class="actions"><button class="btn lime big" id="psave">حفظ</button></div>`, 'wide');
   const catSel = c => `<select class="inp" data-f="cat">${Object.entries(WORK_CATS).map(([k, l]) => `<option value="${k}" ${c === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
   const paint = () => {
     $('#pit', m).innerHTML = items.map((x, i) => `<div class="prow" data-i="${i}">${catSel(x.cat)}<input class="inp" data-f="name" placeholder="اسم الخدمة" value="${esc(x.name)}"><input class="inp" data-f="inc" placeholder="بتشمل إيه" value="${esc(x.inc)}">
       <input class="inp" data-f="price" type="number" dir="ltr" placeholder="$" value="${esc(x.price)}"><input class="inp" data-f="unit" placeholder="(للفيديو..)" value="${esc(x.unit)}"><button class="btn sm ghost" data-del="${i}">×</button></div>`).join('');
-    $('#ppk', m).innerHTML = pk.map((x, i) => `<div class="pkrow" data-k="${i}"><input class="inp" data-f="name" placeholder="اسم الباقة" value="${esc(x.name)}"><input class="inp" data-f="price" type="number" dir="ltr" placeholder="$ شهرياً" value="${esc(x.price)}">
-      <label class="ck"><input type="checkbox" data-f="popular" ${x.popular ? 'checked' : ''}> الأكتر طلباً</label><button class="btn sm ghost" data-kdel="${i}">×</button>
-      <textarea class="inp" data-f="inc" placeholder="كل ميزة في سطر">${esc(x.inc)}</textarea></div>`).join('');
     $$('[data-i] [data-f]', m).forEach(el => el.oninput = el.onchange = () => { items[+el.closest('[data-i]').dataset.i][el.dataset.f] = el.value; });
-    $$('[data-k] [data-f]', m).forEach(el => el.oninput = el.onchange = () => { pk[+el.closest('[data-k]').dataset.k][el.dataset.f] = el.type === 'checkbox' ? el.checked : el.value; });
     $$('[data-del]', m).forEach(b => b.onclick = () => { items.splice(+b.dataset.del, 1); paint(); });
-    $$('[data-kdel]', m).forEach(b => b.onclick = () => { pk.splice(+b.dataset.kdel, 1); paint(); });
   };
   paint();
   $('#padd', m).onclick = () => { items.push({cat:'packaging', name:'', inc:'', price:'', unit:''}); paint(); };
-  $('#pkadd', m).onclick = () => { pk.push({name:'', inc:'', price:'', popular:false}); paint(); };
   $('#psave', m).onclick = async () => {
-    const val = {note:$('#pn', m).value.trim(),
-      items: items.filter(x => x.name && x.price !== '').map(x => ({...x, price:+x.price})),
-      packages: pk.filter(x => x.name && x.price !== '').map(x => ({...x, price:+x.price}))};
-    try { await S.api.saveSiteContent('pricing', val); closeModal(); toast('الأسعار اتحفظت'); } catch (e) { toast(errMsg(e), true); }
+    const val = {note:$('#pn', m).value.trim(), items:items.filter(x => x.name && x.price !== '').map(x => ({...x, price:+x.price}))};
+    try { await S.api.saveSiteContent('price_guide', val); toast('اتحفظ'); priceGuide(); } catch (e) { toast(errMsg(e), true); }
+  };
+}
+async function packagesForm(v) {
+  if (!v) { try { v = await S.api.siteContent('pricing'); } catch (e) { v = {}; } }
+  const pk = (v.packages || []).map(x => ({group:'full', ...x}));
+  const m = modal(`<h2>الباقات والعروض</h2><p class="muted" style="margin-top:0">دي اللي بتظهر للعميل في صفحة أعمالنا. العميل يختار باقة ويبعتلك اسمها على واتساب.</p>
+    <label class="f">الكلام اللي فوق الباقات</label><input class="inp" id="pn" value="${esc(v.note)}">
+    <div class="grid2"><div><label class="f">اسم العرض</label><input class="inp" id="ot" value="${esc(v.offer_text)}" placeholder="عرض الافتتاح"></div>
+      <div><label class="f">العرض شغال لحد</label><input class="inp" id="ou" type="date" value="${esc(v.offer_until)}"></div></div>
+    <p class="small muted">الخصم بيظهر على أي باقة ليها "السعر قبل الخصم"، ولما تاريخ العرض يعدّي، الباقة بترجع لسعرها القديم لوحدها.</p>
+    <div id="ppk"></div><button class="btn sm" id="pkadd" style="margin-top:8px">+ باقة</button>
+    <div class="actions"><button class="btn lime big" id="psave">حفظ</button><a class="btn ghost" target="_blank" rel="noopener" href="${esc(LINKS.work())}#prices">شوف الصفحة</a></div>`, 'wide');
+  const paint = () => {
+    $('#ppk', m).innerHTML = pk.map((x, i) => `<div class="pkrow" data-k="${i}"><select class="inp" data-f="group"><option value="full" ${x.group === 'full' ? 'selected' : ''}>سوشيال كاملة</option><option value="design" ${x.group === 'design' ? 'selected' : ''}>تصاميم بس</option></select>
+      <input class="inp" data-f="name" placeholder="اسم الباقة" value="${esc(x.name)}"><input class="inp" data-f="price" type="number" dir="ltr" placeholder="السعر $" value="${esc(x.price)}">
+      <input class="inp" data-f="old_price" type="number" dir="ltr" placeholder="قبل الخصم $" value="${esc(x.old_price)}">
+      <label class="ck"><input type="checkbox" data-f="popular" ${x.popular ? 'checked' : ''}> الأكتر طلباً</label><button class="btn sm ghost" data-kdel="${i}">×</button>
+      <textarea class="inp" data-f="inc" placeholder="كل ميزة في سطر">${esc(x.inc)}</textarea></div>`).join('');
+    $$('[data-k] [data-f]', m).forEach(el => el.oninput = el.onchange = () => { pk[+el.closest('[data-k]').dataset.k][el.dataset.f] = el.type === 'checkbox' ? el.checked : el.value; });
+    $$('[data-kdel]', m).forEach(b => b.onclick = () => { pk.splice(+b.dataset.kdel, 1); paint(); });
+  };
+  paint();
+  $('#pkadd', m).onclick = () => { pk.push({group:'design', name:'', inc:'', price:'', old_price:'', popular:false}); paint(); };
+  $('#psave', m).onclick = async () => {
+    const val = {...v, note:$('#pn', m).value.trim(), offer_text:$('#ot', m).value.trim(), offer_until:$('#ou', m).value || null,
+      packages:pk.filter(x => x.name && x.price !== '').map(x => { const o = {...x, price:+x.price}; if (x.old_price === '' || x.old_price == null) delete o.old_price; else o.old_price = +x.old_price; return o; })};
+    delete val.items;
+    try { await S.api.saveSiteContent('pricing', val); closeModal(); toast('الباقات اتحفظت'); } catch (e) { toast(errMsg(e), true); }
   };
 }
 async function aboutForm() {

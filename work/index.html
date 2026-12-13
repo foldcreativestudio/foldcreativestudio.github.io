@@ -111,7 +111,17 @@ section.s{padding:70px 0}
 .pr .amt small{font-weight:700;color:var(--ch70);font-size:13px}
 .pr .amt b{font:400 38px Lalezar,var(--body);line-height:1;color:var(--vio)}
 .pr .amt .u{font-size:13px;color:var(--ch50);font-weight:700}
-.pkh{font-size:32px;margin:50px 0 18px}
+.pkh{font-size:32px;margin:40px 0 8px}
+.pksub{margin:0 0 22px;color:var(--ch70);font-weight:600}
+.offer{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--mag);color:#fff;border:3px solid var(--ch);border-radius:18px;padding:12px 18px;box-shadow:var(--sh);margin-bottom:6px}
+.offer b{font:400 24px Lalezar,var(--body)}
+.offer span{background:var(--ch);color:var(--lime);border-radius:999px;padding:3px 14px;font-weight:800;font-size:14px}
+.pk .was{display:flex;align-items:center;gap:8px;font-weight:800}
+.pk .was s{opacity:.6;font-size:18px}
+.pk .was em{font-style:normal;background:var(--mag);color:#fff;border:2px solid var(--ch);border-radius:999px;padding:0 10px;font-size:13px}
+.pk.pop .was em{background:var(--lime);color:var(--ch)}
+.pkfoot{text-align:center;margin:34px 0 0;font-weight:700;color:var(--ch70)}
+.pkfoot a{color:var(--vio)}
 .pkgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;align-items:stretch}
 .pk{border:3px solid var(--ch);border-radius:24px;padding:22px;background:#fff;box-shadow:var(--sh);display:flex;flex-direction:column;gap:10px;position:relative}
 .pk.pop{background:var(--vio);color:#fff;transform:translateY(-8px);box-shadow:8px 8px 0 var(--ch)}
@@ -217,7 +227,7 @@ section.s{padding:70px 0}
 <script src="../assets/intro/intro.js"></script>
 <header class="top"><div class="wrap">
   <a class="brand" href="#top"><img src="../team/logo.png" alt="FOLD"><b>FOLD <span>STUDIO</span></b></a>
-  <nav><a href="#work">شغلنا</a><a href="#about">مين إحنا</a><a href="#services">خدماتنا</a><a href="#prices">الأسعار</a><a href="#process">بنشتغل إزاي</a></nav>
+  <nav><a href="#work">شغلنا</a><a href="#about">مين إحنا</a><a href="#services">خدماتنا</a><a href="#prices">الباقات</a><a href="#process">بنشتغل إزاي</a></nav>
   <a class="btn lime" href="../" id="topBrief">ابدأ مشروعك</a>
 </div></header>
 
@@ -266,10 +276,10 @@ section.s{padding:70px 0}
 </div></section>
 
 <section class="s" id="prices" style="border-top:3px solid var(--ch)"><div class="wrap">
-  <div class="sh"><span class="tag">أسعار على قد الإيد</span><h2>الأسعار</h2><p id="prNote">الأسعار بالدولار وبتبدأ من. السعر النهائي بيتحدد بعد البريف حسب حجم الشغل.</p></div>
-  <div class="prtabs" id="prTabs"></div>
-  <div class="prgrid" id="prGrid"></div>
-  <div id="pkWrap"><h3 class="pkh">باقات السوشيال الشهرية</h3><div class="pkgrid" id="pkGrid"></div></div>
+  <div class="sh"><span class="tag">اختار اللي يناسبك</span><h2>الباقات</h2><p id="prNote">اختار الباقة اللي تناسبك وابعتلنا اسمها على واتساب، وإحنا نكلمك ونبدأ.</p></div>
+  <div class="offer" id="offer" hidden><b id="offerT"></b><span id="offerD"></span></div>
+  <div id="pkGroups"></div>
+  <p class="pkfoot">مش لاقي اللي محتاجه؟ تغليف، لوجو، هوية، إعلانات AI.. <a href="../">ابعت البريف</a> ونرجعلك بعرض سعر على قد شغلك.</p>
 </div></section>
 
 <section class="s" id="process" style="background:var(--ch08);border-top:3px solid var(--ch)"><div class="wrap">
@@ -324,21 +334,29 @@ function paint() {
   document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => openP(b.dataset.p));
 }
 
-const DEF_PRICES = {note:'', items:[], packages:[]};
-let PR = DEF_PRICES, PRCAT = 'all';
+const DEF_PRICES = {packages:[]};
+let PR = DEF_PRICES, WA = '201144158832';
+const GROUPS = {full:['باقات السوشيال الكاملة','تصميم + ريلز + محتوى، كل شهر'], design:['باقات التصاميم بس','تصميمات سوشيال شهرية من غير فيديو']};
 function paintPrices() {
-  const items = PR.items || [], cats = Object.keys(CATS).filter(k => items.some(i => i.cat === k));
-  $('#prices').hidden = !items.length && !(PR.packages || []).length;
-  if (PR.note) $('#prNote').textContent = PR.note;
-  $('#prTabs').innerHTML = cats.length > 1 ? [['all','الكل'], ...cats.map(k => [k, CATS[k]])].map(([k, l]) => `<button class="${PRCAT === k ? 'on' : ''}" data-pc="${k}">${esc(l)}</button>`).join('') : '';
-  document.querySelectorAll('[data-pc]').forEach(b => b.onclick = () => { PRCAT = b.dataset.pc; paintPrices(); });
-  $('#prGrid').innerHTML = items.filter(i => PRCAT === 'all' || i.cat === PRCAT).map(i => `<div class="pr"><span class="pc">${esc(CATS[i.cat] || '')}</span><h3>${esc(i.name)}</h3><p>${esc(i.inc)}</p>
-    <div class="amt"><small>يبدأ من</small><b>$${esc(i.price)}</b>${i.unit ? `<span class="u">${esc(i.unit)}</span>` : ''}</div></div>`).join('');
   const pk = PR.packages || [];
-  $('#pkWrap').hidden = !pk.length;
-  $('#pkGrid').innerHTML = pk.map(p => `<div class="pk${p.popular ? ' pop' : ''}">${p.popular ? '<span class="badge">الأكتر طلباً</span>' : ''}<h4>${esc(p.name)}</h4>
-    <div class="amt"><b>$${esc(p.price)}</b> <span>/ شهرياً</span></div><ul>${String(p.inc || '').split('\n').filter(Boolean).map(l => `<li>${esc(l)}</li>`).join('')}</ul>
-    <a class="btn" href="../">اشترك في ${esc(p.name)}</a></div>`).join('');
+  $('#prices').hidden = !pk.length;
+  if (PR.note) $('#prNote').textContent = PR.note;
+  const end = PR.offer_until ? new Date(PR.offer_until + 'T23:59:59') : null, live = !!end && end > new Date();
+  if (live && pk.some(p => p.old_price)) {
+    const days = Math.ceil((end - new Date()) / 864e5);
+    $('#offer').hidden = false; $('#offerT').textContent = '🔥 ' + (PR.offer_text || 'عرض لفترة محدودة');
+    $('#offerD').textContent = `باقي ${days} يوم · لحد ${end.toLocaleDateString('ar-EG-u-nu-latn', {day:'numeric', month:'long'})}`;
+  } else $('#offer').hidden = true;
+  const card = p => {
+    const disc = live && p.old_price && +p.old_price > +p.price, price = disc || !p.old_price ? p.price : p.old_price;
+    const msg = `أهلاً FOLD 👋\nعايز أشترك في باقة ${p.name} ($${price} في الشهر).`;
+    return `<div class="pk${p.popular ? ' pop' : ''}">${p.popular ? '<span class="badge">الأكتر طلباً</span>' : ''}<h4>${esc(p.name)}</h4>
+      ${disc ? `<div class="was"><s>$${esc(p.old_price)}</s><em>خصم ${Math.round((1 - p.price / p.old_price) * 100)}%</em></div>` : ''}
+      <div class="amt"><b>$${esc(price)}</b> <span>/ شهرياً</span></div><ul>${String(p.inc || '').split('\n').filter(Boolean).map(l => `<li>${esc(l)}</li>`).join('')}</ul>
+      <a class="btn" target="_blank" rel="noopener" href="https://wa.me/${WA}?text=${encodeURIComponent(msg)}">اختار ${esc(p.name)}</a></div>`;
+  };
+  const groups = [...new Set(pk.map(p => p.group || 'full'))];
+  $('#pkGroups').innerHTML = groups.map(g => `<h3 class="pkh">${esc((GROUPS[g] || [g])[0])}</h3>${GROUPS[g] ? `<p class="pksub">${esc(GROUPS[g][1])}</p>` : ''}<div class="pkgrid">${pk.filter(p => (p.group || 'full') === g).map(card).join('')}</div>`).join('');
 }
 function embed(u) {
   if (!u) return '';
@@ -389,7 +407,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && $('#ov')) $('.pv-x'
     const cl = (v.clients || '').split(/[,،]\s*/).map(s => s.trim()).filter(Boolean);
     const brands = new Set([...cl, ...ALL.map(p => (p.client || '').trim()).filter(Boolean)]);
     if (cl.length) { $('#clients').innerHTML = cl.map(c => `<span>${esc(c)}</span>`).join(''); $('#clientsWrap').hidden = false; }
-    if (v.whatsapp) ['#heroWa', '#endWa'].forEach(s => $(s).href = 'https://wa.me/' + v.whatsapp.replace(/\D/g, ''));
+    if (v.whatsapp) { WA = v.whatsapp.replace(/\D/g, ''); ['#heroWa', '#endWa'].forEach(s => $(s).href = 'https://wa.me/' + WA); paintPrices(); }
     if (v.facebook) $('#endFb').href = v.facebook;
     if (v.instagram) $('#endIg').href = v.instagram;
     $('#stN').textContent = ALL.length ? ALL.length + '+' : '–';
