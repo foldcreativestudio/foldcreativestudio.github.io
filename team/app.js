@@ -1400,6 +1400,7 @@ async function packagesForm(v) {
     $('#ppk', m).innerHTML = pk.map((x, i) => `<div class="pkrow" data-k="${i}"><select class="inp" data-f="group"><option value="full" ${x.group === 'full' ? 'selected' : ''}>سوشيال كاملة</option><option value="design" ${x.group === 'design' ? 'selected' : ''}>تصاميم بس</option></select>
       <input class="inp" data-f="name" placeholder="اسم الباقة" value="${esc(x.name)}"><input class="inp" data-f="price" type="number" dir="ltr" placeholder="السعر $" value="${esc(x.price)}">
       <input class="inp" data-f="old_price" type="number" dir="ltr" placeholder="قبل الخصم $" value="${esc(x.old_price)}">
+      <input class="inp" data-f="value" type="number" dir="ltr" placeholder="قيمتها $" title="قيمتها الحقيقية: بتظهر للعميل كـ (بتوفّر كام)" value="${esc(x.value)}">
       <label class="ck"><input type="checkbox" data-f="popular" ${x.popular ? 'checked' : ''}> الأكتر طلباً</label><button class="btn sm ghost" data-kdel="${i}">×</button>
       <textarea class="inp" data-f="inc" placeholder="كل ميزة في سطر">${esc(x.inc)}</textarea></div>`).join('');
     $$('[data-k] [data-f]', m).forEach(el => el.oninput = el.onchange = () => { pk[+el.closest('[data-k]').dataset.k][el.dataset.f] = el.type === 'checkbox' ? el.checked : el.value; });
@@ -1409,7 +1410,7 @@ async function packagesForm(v) {
   $('#pkadd', m).onclick = () => { pk.push({group:'design', name:'', inc:'', price:'', old_price:'', popular:false}); paint(); };
   $('#psave', m).onclick = async () => {
     const val = {...v, note:$('#pn', m).value.trim(), offer_text:$('#ot', m).value.trim(), offer_until:$('#ou', m).value || null,
-      packages:pk.filter(x => x.name && x.price !== '').map(x => { const o = {...x, price:+x.price}; if (x.old_price === '' || x.old_price == null) delete o.old_price; else o.old_price = +x.old_price; return o; })};
+      packages:pk.filter(x => x.name && x.price !== '').map(x => { const o = {...x, price:+x.price}; if (x.old_price === '' || x.old_price == null) delete o.old_price; else o.old_price = +x.old_price; if (x.value === '' || x.value == null) delete o.value; else o.value = +x.value; return o; })};
     delete val.items;
     try { await S.api.saveSiteContent('pricing', val); closeModal(); toast('الباقات اتحفظت'); } catch (e) { toast(errMsg(e), true); }
   };

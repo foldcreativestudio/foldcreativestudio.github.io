@@ -121,6 +121,15 @@ section.s{padding:70px 0}
 .pk .was em{font-style:normal;background:var(--mag);color:#fff;border:2px solid var(--ch);border-radius:999px;padding:0 10px;font-size:13px}
 .pk.pop .was em{background:var(--lime);color:var(--ch)}
 .pkfoot{text-align:center;margin:34px 0 0;font-weight:700;color:var(--ch70)}
+.perks{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0 4px}
+.perks div{border:2.5px solid var(--ch);border-radius:16px;padding:10px 12px;font-weight:800;font-size:14.5px;background:var(--lime);display:flex;gap:8px;align-items:center;box-shadow:3px 3px 0 var(--ch)}
+.perks div:nth-child(2){background:#fff}.perks div:nth-child(3){background:var(--vio);color:#fff}.perks div:nth-child(4){background:var(--mag);color:#fff}
+.perks i{font-style:normal;font-size:20px}
+.pk .save{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;background:var(--lime);color:var(--ch);border:2px solid var(--ch);border-radius:999px;padding:2px 12px;font-weight:800;font-size:13.5px}
+.pk .save s{opacity:.6}
+.pk.pop .save{background:#fff}
+.terms{text-align:center;font-size:13.5px;color:var(--ch50);font-weight:700;margin:22px 0 0}
+@media (max-width:900px){.perks{grid-template-columns:1fr 1fr}}
 .pkfoot a{color:var(--vio)}
 .pkgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;align-items:stretch}
 .pk{border:3px solid var(--ch);border-radius:24px;padding:22px;background:#fff;box-shadow:var(--sh);display:flex;flex-direction:column;gap:10px;position:relative}
@@ -302,7 +311,9 @@ section.s{padding:70px 0}
 <section class="s" id="prices" style="border-top:3px solid var(--ch)"><div class="wrap">
   <div class="sh"><span class="tag">اختار اللي يناسبك</span><h2>الباقات</h2><p id="prNote">اختار الباقة اللي تناسبك، املا بياناتك في ثواني، وحد من التيم هيكلمك.</p></div>
   <div class="offer" id="offer" hidden><b id="offerT"></b><span id="offerD"></span></div>
+  <div class="perks" id="perks"></div>
   <div id="pkGroups"></div>
+  <p class="terms" id="terms"></p>
   <p class="pkfoot">مش لاقي اللي محتاجه؟ تغليف، لوجو، هوية، إعلانات AI.. <a href="../">ابعت البريف</a> ونرجعلك بعرض سعر على قد شغلك.</p>
 </div></section>
 
@@ -375,9 +386,13 @@ function paintPrices() {
     const disc = live && p.old_price && +p.old_price > +p.price, price = disc || !p.old_price ? p.price : p.old_price;
     return `<div class="pk${p.popular ? ' pop' : ''}">${p.popular ? '<span class="badge">الأكتر طلباً</span>' : ''}<h4>${esc(p.name)}</h4>
       ${disc ? `<div class="was"><s>$${esc(p.old_price)}</s><em>خصم ${Math.round((1 - p.price / p.old_price) * 100)}%</em></div>` : ''}
-      <div class="amt"><b>$${esc(price)}</b> <span>/ شهرياً</span></div><ul>${String(p.inc || '').split('\n').filter(Boolean).map(l => `<li>${esc(l)}</li>`).join('')}</ul>
+      <div class="amt"><b>$${esc(price)}</b> <span>/ شهرياً</span></div>
+      ${!disc && p.value && +p.value > +price ? `<span class="save">قيمتها <s>$${esc(p.value)}</s> · بتوفّر $${esc(p.value - price)}</span>` : ''}<ul>${String(p.inc || '').split('\n').filter(Boolean).map(l => `<li>${esc(l)}</li>`).join('')}</ul>
       <button class="btn" data-req="${esc(p.name)}" data-price="${esc(price)}">اطلب ${esc(p.name)}</button></div>`;
   };
+  const icons = ['✏️','📅','🎯','🎬'];
+  $('#perks').innerHTML = (PR.perks || []).map((t, i) => `<div><i>${icons[i % 4]}</i>${esc(t)}</div>`).join('');
+  $('#terms').textContent = PR.terms || '';
   const groups = [...new Set(pk.map(p => p.group || 'full'))];
   setTimeout(() => document.querySelectorAll('[data-req]').forEach(b => b.onclick = () => reqForm(b.dataset.req, b.dataset.price)));
   $('#pkGroups').innerHTML = groups.map(g => `<h3 class="pkh">${esc((GROUPS[g] || [g])[0])}</h3>${GROUPS[g] ? `<p class="pksub">${esc(GROUPS[g][1])}</p>` : ''}<div class="pkgrid">${pk.filter(p => (p.group || 'full') === g).map(card).join('')}</div>`).join('');
