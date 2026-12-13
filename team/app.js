@@ -21,6 +21,8 @@ const ICON = {
   clip:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 11-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7"/></svg>',
   send:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 21 3l-7.5 18-2.5-7.5z"/></svg>',
   clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  work:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><path d="M17 13v8M13 17h8"/></svg>',
+  share:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>',
   user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>',
 };
 
@@ -181,6 +183,27 @@ function SupaAPI(url, key) {
     async chatUnread() { const d = ok(await sb.rpc('chat_unread')); return Object.fromEntries((d || []).map(r => [r.room, Number(r.n)])); },
     async markRoomRead(room, me) { await sb.from('chat_reads').upsert({user_id:me.id, room, last_read:nowIso()}); },
     async msgFileUrl(m) { return ok(await sb.storage.from('task-files').createSignedUrl(m.file_path, 3600)).signedUrl; },
+    async portfolio() { return ok(await sb.from('portfolio_items').select('*').order('sort').order('created_at', {ascending:false})); },
+    async savePortfolio(p) {
+      const row = {...p, updated_at: nowIso()}; delete row.id; delete row.created_at; delete row.created_by;
+      if (p.id) return ok(await sb.from('portfolio_items').update(row).eq('id', p.id).select().single());
+      return ok(await sb.from('portfolio_items').insert(row).select().single());
+    },
+    async deletePortfolio(p) {
+      const paths = [p.cover_path, ...(p.gallery || []).map(g => g.path)].filter(Boolean);
+      if (paths.length) await sb.storage.from('portfolio').remove(paths);
+      ok(await sb.from('portfolio_items').delete().eq('id', p.id));
+    },
+    async uploadPortfolio(file, folder) {
+      const safe = file.name.replace(/[^\w.\-]+/g, '_').slice(-60) || 'file';
+      const path = `${folder}/${Date.now()}_${Math.random().toString(36).slice(2, 6)}_${safe}`;
+      ok(await sb.storage.from('portfolio').upload(path, file, {upsert:false, contentType:file.type || undefined, cacheControl:'31536000'}));
+      return path;
+    },
+    async removePortfolioFiles(paths) { if (paths.length) await sb.storage.from('portfolio').remove(paths); },
+    pubUrl(path) { return !path ? '' : /^(data:|https?:)/.test(path) ? path : `${url}/storage/v1/object/public/portfolio/${path.split('/').map(encodeURIComponent).join('/')}`; },
+    async siteContent(key) { const d = ok(await sb.from('site_content').select('value').eq('key', key).maybeSingle()); return d ? d.value : {}; },
+    async saveSiteContent(key, value) { ok(await sb.from('site_content').upsert({key, value, updated_at: nowIso()})); },
     subscribe(me, onNotif, onChange, onMessage) {
       if (channel) sb.removeChannel(channel);
       channel = sb.channel('fold-' + me.id)
@@ -351,6 +374,19 @@ function DemoAPI() {
     },
     async markRoomRead(room) { db.reads = db.reads || {}; (db.reads[me] = db.reads[me] || {})[room] = nowIso(); save(); },
     async msgFileUrl(m) { return m.file_path; },
+    async portfolio() { return clone((db.portfolio || []).slice().sort((x, y) => x.sort - y.sort || (y.created_at > x.created_at ? 1 : -1))); },
+    async savePortfolio(p) {
+      if (!isMgr()) throw new Error('مش مسموح');
+      db.portfolio = db.portfolio || [];
+      if (p.id) { const i = db.portfolio.findIndex(x => x.id === p.id); db.portfolio[i] = {...db.portfolio[i], ...p, updated_at: nowIso()}; save(); return clone(db.portfolio[i]); }
+      const row = {...p, id: uid(), created_at: nowIso(), updated_at: nowIso()}; db.portfolio.push(row); save(); return clone(row);
+    },
+    async deletePortfolio(p) { db.portfolio = (db.portfolio || []).filter(x => x.id !== p.id); save(); },
+    async uploadPortfolio(file) { if (file.size > 1.5e6) throw new Error('في النسخة التجريبية الملف لازم يبقى أقل من 1.5 ميجا'); return await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); }); },
+    async removePortfolioFiles() {},
+    pubUrl(path) { return path || ''; },
+    async siteContent(key) { return clone((db.site || {})[key] || {}); },
+    async saveSiteContent(key, value) { db.site = db.site || {}; db.site[key] = value; save(); },
     subscribe(_me, onNotif, onChange, onMessage) { subs = {onNotif, onChange, onMessage}; },
   };
 }
@@ -511,7 +547,7 @@ function renderPending() {
 
 // ================================================================= shell
 function renderShell() {
-  const tabs = [['tasks','المهام',ICON.tasks],['chat','الشات',ICON.chat],['clients','العملاء',ICON.clients],['team','التيم',ICON.team],['reports','التقارير',ICON.reports]];
+  const tabs = [['tasks','المهام',ICON.tasks],['chat','الشات',ICON.chat],['clients','العملاء',ICON.clients],['team','التيم',ICON.team],['work','أعمالنا',ICON.work],['reports','التقارير',ICON.reports]];
   $('#app').innerHTML = `
     ${S.api.demo ? `<div class="demobar">نسخة تجريبية: البيانات متخزنة على الجهاز ده بس <button id="demoReset">رجّع البيانات</button><button id="demoOut">غيّر اليوزر</button></div>` : ''}
     <header class="top">
@@ -536,7 +572,7 @@ function go(v) { S.view = v; localStorage.setItem('fold-view', v); if (v !== 'ta
 function render() {
   if (!$('#main')) return;
   $$('[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === S.view));
-  ({tasks:renderTasks, chat:renderChat, clients:renderClients, team:renderTeam, reports:renderReports}[S.view] || renderTasks)();
+  ({tasks:renderTasks, chat:renderChat, clients:renderClients, team:renderTeam, work:renderWork, reports:renderReports}[S.view] || renderTasks)();
   paintChatBadge();
 }
 
@@ -574,7 +610,7 @@ function renderTasks() {
   const cf = S.clientFilter && client(S.clientFilter);
   $('#main').innerHTML = `
     <div class="head"><h1>المهام</h1>${cf ? `<span class="chip st-review">${esc(cf.company || cf.name)} <a href="#" id="clrc" style="color:inherit">✕</a></span>` : ''}
-      <span class="sp"></span>${isMgr() ? `<button class="btn lime" id="newTask">+ مهمة جديدة</button>` : ''}</div>
+      <span class="sp"></span><button class="btn vio" id="shareBrief">${ICON.share.replace('<svg', '<svg width="18" height="18"')} ابعت البريف لعميل</button>${isMgr() ? `<button class="btn lime" id="newTask">+ مهمة جديدة</button>` : ''}</div>
     <div class="head tools">
       <select class="inp" id="who" style="width:auto">
         <option value="all">كل التيم</option><option value="mine">مهامي أنا</option>
@@ -590,6 +626,7 @@ function renderTasks() {
   $('#q').oninput = debounce(e => { S.q = e.target.value; renderTaskBody(); }, 200);
   $$('[data-l]').forEach(b => b.onclick = () => { S.layout = b.dataset.l; localStorage.setItem('fold-layout', S.layout); renderTasks(); });
   if ($('#newTask')) $('#newTask').onclick = () => taskForm();
+  $('#shareBrief').onclick = shareModal;
   if ($('#clrc')) $('#clrc').onclick = e => { e.preventDefault(); S.clientFilter = null; renderTasks(); };
   renderTaskBody();
 }
@@ -634,12 +671,12 @@ setInterval(() => {
 // ================================================================= modals
 function modal(html, cls = '', id = '') {
   closeModal();
-  const ov = document.createElement('div'); ov.className = 'ov'; ov.id = 'ov';
-  ov.innerHTML = `<div class="modal ${cls}" ${id ? `id="${id}"` : ''}><button class="x" aria-label="إغلاق">×</button>${html}</div>`;
+  const ov = document.createElement('div'); ov.className = 'fx-ov'; ov.id = 'ov';
+  ov.innerHTML = `<div class="fx-modal ${cls}" ${id ? `id="${id}"` : ''}><button class="x" aria-label="إغلاق">×</button>${html}</div>`;
   document.body.appendChild(ov); document.body.style.overflow = 'hidden';
   ov.addEventListener('mousedown', e => { if (e.target === ov) closeModal(); });
   $('.x', ov).onclick = closeModal;
-  return $('.modal', ov);
+  return $('.fx-modal', ov);
 }
 function closeModal() { const o = $('#ov'); if (o) o.remove(); document.body.style.overflow = ''; S.openTaskId = null; }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); const np = $('#np'); if (np) np.remove(); } });
@@ -716,6 +753,38 @@ function taskForm(t) {
 }
 
 // ---------- task details
+// ---------- brief: parsed into titled sections so designers can scan it
+const SKIP_BRIEF = ['name','phone','company','country','industry','service','title','summary'];
+function briefSections(t) {
+  const b = t.brief && typeof t.brief === 'object' ? t.brief : null;
+  const txt = (b && b.summary) || (t.source === 'brief' ? t.description : '') || '';
+  const out = []; let cur = null;
+  txt.split('\n').forEach(line => {
+    const l = line.trim(); if (!l) return;
+    const h = l.match(/^(?:▪️|▪|■|•)\s*\*?(.+?)\*?$/);
+    if (h) { cur = {h:h[1].trim(), rows:[]}; out.push(cur); return; }
+    if (!cur) { cur = {h:'تفاصيل', rows:[]}; out.push(cur); }
+    const i = l.indexOf(':');
+    if (i > 0 && i < 40) cur.rows.push([l.slice(0, i).trim(), l.slice(i + 1).trim()]); else cur.rows.push(['', l]);
+  });
+  if (!out.length && b) {
+    const rows = Object.entries(b).filter(([k, v]) => v !== '' && v != null && !SKIP_BRIEF.includes(k)).map(([k, v]) => [k, Array.isArray(v) ? v.join('، ') : typeof v === 'object' ? JSON.stringify(v) : String(v)]);
+    if (rows.length) out.push({h:'البريف', rows});
+  }
+  return out.filter(s => s.rows.length);
+}
+function briefBlock(t) {
+  const secs = briefSections(t); if (!secs.length) return '';
+  const val = v => { const parts = v.split(/،\s*/).filter(Boolean); return parts.length > 1 ? `<span class="bf-tags">${parts.map(p => `<span>${esc(p)}</span>`).join('')}</span>` : esc(v); };
+  return `<div class="sec bf"><div class="bf-top"><h3>البريف</h3><span class="muted small">${secs.reduce((n, s) => n + s.rows.length, 0)} إجابة</span><span class="sp"></span><button class="btn sm ghost" id="bfcopy">انسخ البريف</button></div>
+    <div class="bf-grid">${secs.map((s, i) => `<section class="bf-card${i === 1 ? ' goal' : ''}${s.h === 'الذوق والميعاد' ? ' when' : ''}"><header><span class="bf-n">${i + 1}</span><h4>${esc(s.h)}</h4></header>
+      <dl>${s.rows.map(([k, v]) => `${k ? `<dt>${esc(k)}</dt>` : ''}<dd${k ? '' : ' class="full"'}>${val(v)}</dd>`).join('')}</dl></section>`).join('')}</div></div>`;
+}
+function briefText(t) { return briefSections(t).map(s => `▪️ ${s.h}\n` + s.rows.map(([k, v]) => k ? `${k}: ${v}` : v).join('\n')).join('\n\n'); }
+async function copyText(txt, msg) {
+  try { await navigator.clipboard.writeText(txt); toast(msg || 'اتنسخ'); }
+  catch (e) { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); toast(msg || 'اتنسخ'); } catch (x) { prompt('انسخ من هنا', txt); } ta.remove(); }
+}
 async function openTask(id, keepScroll) {
   let t = S.tasks.find(x => x.id === id);
   if (!t) { await refresh(); t = S.tasks.find(x => x.id === id); if (!t) return toast('المهمة مش موجودة', true); }
@@ -730,7 +799,7 @@ async function openTask(id, keepScroll) {
   if (mgr && t.status === 'new') acts.push(`<button class="btn" data-s="todo">اتراجعت، جاهزة للتوزيع</button>`);
   if (mgr && ['delivered','cancelled'].includes(t.status)) acts.push(`<button class="btn" data-s="revisions">افتحها تاني</button>`);
   if (mgr && !['delivered','cancelled'].includes(t.status)) acts.push(`<button class="btn ghost" data-s="cancelled">إلغاء</button>`);
-  const briefHtml = t.brief && typeof t.brief === 'object' ? `<div class="sec"><h3>البريف</h3><div class="brief"><dl>${Object.entries(t.brief).filter(([k, v]) => v !== '' && v != null && !['name','phone','company','country','industry','service','title','summary'].includes(k)).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(typeof v === 'object' ? (Array.isArray(v) ? v.join('، ') : JSON.stringify(v)) : v)}</dd>`).join('')}</dl></div></div>` : '';
+  const briefHtml = briefBlock(t);
   const m = modal(`
     <div class="chips"><span class="chip st-${t.status}">${STATUS[t.status]}</span><span class="chip">${esc(SERVICES[t.service] || '')}</span>${t.priority == 1 ? '<span class="chip st-revisions">مستعجل</span>' : ''}</div>
     <h2 style="margin-top:8px">${esc(t.title)}</h2>
@@ -746,15 +815,16 @@ async function openTask(id, keepScroll) {
       <dt>اتضافت</dt><dd>${esc(fmtDay(t.created_at))}${t.created_by && prof(t.created_by) ? ' · ' + esc(prof(t.created_by).full_name) : ''}${t.source === 'brief' ? ' · من فورم البريف' : ''}</dd>
       ${c && c.phone && mgr ? `<dt>العميل</dt><dd><a href="https://wa.me/${esc(c.phone.replace(/\D/g, '').replace(/^0/, '20'))}" target="_blank" rel="noopener">واتساب ${esc(c.phone)}</a></dd>` : ''}
       <dt>Drive</dt><dd>${t.drive_url ? `<a href="${esc(t.drive_url)}" target="_blank" rel="noopener" dir="ltr">افتح الفولدر</a>` : '<span class="muted">مفيش</span>'} ${(mine || mgr) ? '<button class="btn ghost sm" id="tdrive">تغيير</button>' : ''}</dd>
-    </dl>${t.description ? `<p style="white-space:pre-wrap;margin:12px 0 0">${esc(t.description)}</p>` : ''}</div>
-    ${mgr ? `<div class="sec"><h3>الفلوس</h3>${fin ? `<div class="money"><div class="stat"><div class="l">السعر</div><div class="v">${fmtNum(fin.price)}</div></div><div class="stat lime"><div class="l">المدفوع</div><div class="v">${fmtNum(fin.paid)}</div></div><div class="stat ${fin.price - fin.paid > 0 ? 'mag' : ''}"><div class="l">الباقي (${esc(fin.currency)})</div><div class="v">${fmtNum(fin.price - fin.paid)}</div></div></div>` : '<span class="muted">مفيش سعر متسجل. حطه من تعديل.</span>'}</div>` : ''}
+    </dl>${t.description && !(t.source === 'brief' && briefSections(t).length) ? `<p style="white-space:pre-wrap;margin:12px 0 0">${esc(t.description)}</p>` : ''}</div>
     ${briefHtml}
+    ${mgr ? `<div class="sec"><h3>الفلوس</h3>${fin ? `<div class="money"><div class="stat"><div class="l">السعر</div><div class="v">${fmtNum(fin.price)}</div></div><div class="stat lime"><div class="l">المدفوع</div><div class="v">${fmtNum(fin.paid)}</div></div><div class="stat ${fin.price - fin.paid > 0 ? 'mag' : ''}"><div class="l">الباقي (${esc(fin.currency)})</div><div class="v">${fmtNum(fin.price - fin.paid)}</div></div></div>` : '<span class="muted">مفيش سعر متسجل. حطه من تعديل.</span>'}</div>` : ''}
     <div class="sec"><h3>الملفات</h3><div id="tfiles"><span class="muted small">بيحمّل…</span></div>
       <label class="btn sm" style="margin-top:6px">+ ارفع ملف<input type="file" id="tup" hidden multiple></label></div>
     <div class="sec"><h3>التعليقات</h3><div id="tcm"><span class="muted small">بيحمّل…</span></div>
       <div style="display:flex;gap:8px;margin-top:8px"><textarea class="inp" id="tcmt" style="min-height:44px" placeholder="اكتب تعليق أو ملاحظة"></textarea><button class="btn vio" id="tcms">ابعت</button></div></div>
     <div class="sec"><h3>اللي حصل</h3><div id="tlog" class="small muted">…</div></div>`, '', 'taskModal');
   if (prevScroll) $('#ov').scrollTop = prevScroll;
+  if ($('#bfcopy', m)) $('#bfcopy', m).onclick = () => copyText(`${t.title}\n\n${briefText(t)}`, 'البريف اتنسخ');
   $$('[data-s]', m).forEach(b => b.onclick = () => {
     if (b.dataset.s === 'cancelled' && !confirm('تلغي المهمة دي؟')) return;
     setStatus(t.id, b.dataset.s);
@@ -1110,6 +1180,193 @@ function passwordModal() {
   const m = modal(`<h2>كلمة سر جديدة</h2><input class="inp" id="rp" type="password" dir="ltr" autocomplete="new-password"><div class="actions"><button class="btn lime" id="rps">حفظ</button></div>`, 'narrow');
   $('#rps', m).onclick = async () => { const v = $('#rp', m).value; if (v.length < 6) return toast('6 حروف على الأقل', true); try { await S.api.setPassword(v); toast('اتغيرت'); closeModal(); enter(); } catch (e) { toast(errMsg(e), true); } };
 }
+// ================================================================= share links (brief + portfolio)
+const LINKS = {
+  brief: () => new URL('../', location.href).href.replace(/team\/?$/, ''),
+  work: () => new URL('../work/', location.href).href,
+};
+const SHARE_MSG = {
+  brief: 'أهلاً بحضرتك 👋\nعشان نفهم طلبك بالظبط، جاوب على البريف ده (دقيقتين بس، أغلبه ضغطات):\n',
+  work: 'أهلاً بحضرتك 👋\nدي صفحة أعمال FOLD Creative Studio: مين إحنا، خدماتنا، وشغلنا اللي عملناه:\n',
+};
+function shareRow(kind, title, desc) {
+  const url = LINKS[kind]();
+  return `<div class="shr"><div class="shr-h"><b>${title}</b><span class="muted small">${desc}</span></div>
+    <div class="shr-url" dir="ltr">${esc(url)}</div>
+    <div class="actions" style="margin-top:8px">
+      <button class="btn sm lime" data-sh="copy" data-k="${kind}">انسخ اللينك</button>
+      <a class="btn sm vio" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(SHARE_MSG[kind] + url)}">ابعت على واتساب</a>
+      ${navigator.share ? `<button class="btn sm" data-sh="native" data-k="${kind}">شير</button>` : ''}
+      <a class="btn sm ghost" target="_blank" rel="noopener" href="${esc(url)}">افتحه</a></div></div>`;
+}
+function bindShare(root) {
+  $$('[data-sh]', root).forEach(b => b.onclick = async () => {
+    const k = b.dataset.k, url = LINKS[k]();
+    if (b.dataset.sh === 'copy') return copyText(url, 'اللينك اتنسخ');
+    try { await navigator.share({title: k === 'brief' ? 'بريف FOLD Studio' : 'أعمال FOLD Studio', text: SHARE_MSG[k], url}); } catch (e) {}
+  });
+}
+function shareModal() {
+  const m = modal(`<h2>ابعت للعميل</h2><p class="muted" style="margin-top:0">أي حد في التيم يقدر يبعت اللينكات دي. البريف بيفتح فاضي كل مرة، ولما العميل يبعته بيتحول لمهمة هنا لوحده.</p>
+    ${shareRow('brief', 'البريف', 'العميل يختار الخدمة ويجاوب على أسئلتها')}
+    ${shareRow('work', 'صفحة أعمالنا', 'مين إحنا، خدماتنا، وكل المشاريع')}`, 'narrow');
+  bindShare(m);
+}
+
+// ================================================================= portfolio
+const WORK_CATS = {packaging:'تغليف وعبوات', identity:'لوجو وهوية', social:'سوشيال ميديا', motion:'ريلز وموشن', aiad:'إعلانات AI', mockup:'صور منتج و3D', print:'مطبوعات', other:'حاجات تانية'};
+const isVideo = p => /\.(mp4|webm|mov|m4v)$/i.test(p || '') || /^data:video/.test(p || '');
+async function loadWork(force) {
+  if (S.work && !force) return S.work;
+  try { S.work = await S.api.portfolio(); } catch (e) { S.work = []; toast(errMsg(e), true); }
+  return S.work;
+}
+async function renderWork() {
+  const mgr = isMgr();
+  $('#main').innerHTML = `<div class="head"><h1>أعمالنا</h1><span class="muted">البورتفوليو اللي العميل بيشوفه</span><span class="sp"></span>
+      <button class="btn vio" id="wshare">${ICON.share.replace('<svg', '<svg width="18" height="18"')} ابعت للعميل</button>
+      ${mgr ? '<button class="btn" id="wabout">تعريف الاستوديو</button><button class="btn lime" id="wnew">+ مشروع جديد</button>' : ''}</div>
+    <div class="wk-tip">${shareRow('work', 'لينك صفحة أعمالنا', 'ده اللي تبعته لأي عميل: تعريف بينا + الخدمات + كل المشاريع المنشورة')}</div>
+    <div class="pick" id="wcats" style="margin:14px 0"></div>
+    <div id="wgrid" class="wk-grid"><div class="empty">بيحمّل…</div></div>`;
+  bindShare($('.wk-tip'));
+  $('#wshare').onclick = shareModal;
+  if (mgr) { $('#wnew').onclick = () => workForm(null); $('#wabout').onclick = aboutForm; }
+  await loadWork(true);
+  paintWork();
+}
+function paintWork() {
+  const g = $('#wgrid'); if (!g) return;
+  const all = S.work || [], mgr = isMgr(), f = S.workCat || 'all';
+  const cats = Object.keys(WORK_CATS).filter(k => all.some(p => p.category === k));
+  $('#wcats').innerHTML = [['all', `الكل (${all.length})`], ...cats.map(k => [k, `${WORK_CATS[k]} (${all.filter(p => p.category === k).length})`])]
+    .map(([k, l]) => `<button class="${f === k ? 'on' : ''}" data-wc="${k}">${esc(l)}</button>`).join('');
+  $$('[data-wc]').forEach(b => b.onclick = () => { S.workCat = b.dataset.wc; paintWork(); });
+  const list = all.filter(p => f === 'all' || p.category === f);
+  g.innerHTML = list.map(p => {
+    const cover = S.api.pubUrl(p.cover_path || ((p.gallery || []).find(x => !isVideo(x.path)) || {}).path);
+    const i = all.indexOf(p);
+    return `<div class="wk${p.published ? '' : ' off'}" data-wo="${p.id}">
+      <div class="wk-img">${cover ? `<img src="${esc(cover)}" alt="" loading="lazy">` : `<span class="disp">${esc(p.title)}</span>`}
+        <div class="wk-badges">${p.featured ? '<span class="chip st-review">★ مميز</span>' : ''}${!p.published ? '<span class="chip">مخفي</span>' : ''}${(p.gallery || []).length ? `<span class="chip">${p.gallery.length + (p.cover_path ? 1 : 0)} ملف</span>` : ''}${p.video_url ? '<span class="chip">▶ فيديو</span>' : ''}</div></div>
+      <div class="wk-b"><span class="chip">${esc(WORK_CATS[p.category] || p.category)}</span><div class="t">${esc(p.title)}</div><div class="small muted">${esc([p.client, p.year].filter(Boolean).join(' · '))}</div>
+      ${mgr && f === 'all' ? `<div class="wk-ord"><button class="btn sm ghost" data-up="${p.id}" ${i === 0 ? 'disabled' : ''} title="قدّم">▲</button><button class="btn sm ghost" data-dn="${p.id}" ${i === all.length - 1 ? 'disabled' : ''} title="أخّر">▼</button><span class="sp"></span><button class="btn sm ${p.published ? '' : 'lime'}" data-pub="${p.id}">${p.published ? 'اخفيه' : 'انشره'}</button></div>` : ''}</div></div>`;
+  }).join('') || `<div class="empty" style="grid-column:1/-1">مفيش مشاريع لسه${mgr ? '. دوس "+ مشروع جديد" وارفع أول شغل.' : ''}</div>`;
+  $$('[data-wo]').forEach(el => el.onclick = e => {
+    if (e.target.closest('button')) return;
+    const p = all.find(x => x.id === el.dataset.wo);
+    if (mgr) workForm(p); else window.open(LINKS.work() + '?p=' + p.id, '_blank');
+  });
+  $$('[data-up],[data-dn]').forEach(b => b.onclick = () => moveWork(b.dataset.up || b.dataset.dn, b.dataset.up ? -1 : 1));
+  $$('[data-pub]').forEach(b => b.onclick = async () => {
+    const p = all.find(x => x.id === b.dataset.pub);
+    try { await S.api.savePortfolio({id:p.id, published:!p.published}); p.published = !p.published; paintWork(); toast(p.published ? 'اتنشر على صفحة أعمالنا' : 'اتخفى من الصفحة'); } catch (e) { toast(errMsg(e), true); }
+  });
+}
+async function moveWork(id, dir) {
+  const all = S.work, i = all.findIndex(p => p.id === id), j = i + dir;
+  if (j < 0 || j >= all.length) return;
+  [all[i], all[j]] = [all[j], all[i]];
+  paintWork();
+  const changed = all.map((p, k) => [p, (k + 1) * 10]).filter(([p, s]) => p.sort !== s);
+  try { await Promise.all(changed.map(([p, s]) => { p.sort = s; return S.api.savePortfolio({id:p.id, sort:s}); })); } catch (e) { toast(errMsg(e), true); }
+}
+async function shrinkImage(file, max = 2200) {
+  if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size < 450e3) return file;
+  try {
+    const bm = await createImageBitmap(file); const k = Math.min(1, max / Math.max(bm.width, bm.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k);
+    const png = file.type === 'image/png';
+    c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height);
+    const bl = await new Promise(r => c.toBlob(r, png ? 'image/png' : 'image/jpeg', .88));
+    if (!bl || bl.size >= file.size) return file;
+    return new File([bl], file.name.replace(/\.\w+$/, png ? '.png' : '.jpg'), {type: bl.type});
+  } catch (e) { return file; }
+}
+function workForm(p) {
+  const isNew = !p;
+  p = p ? JSON.parse(JSON.stringify(p)) : {category:'packaging', year:new Date().getFullYear(), published:true, featured:false, gallery:[]};
+  p.gallery = p.gallery || [];
+  const removed = [];
+  const m = modal(`<h2>${isNew ? 'مشروع جديد' : 'تعديل المشروع'}</h2>
+    <div class="grid2"><div><label class="f">اسم المشروع *</label><input class="inp" id="wt" value="${esc(p.title)}" placeholder="مثال: تغليف كيك حكاية"></div>
+      <div><label class="f">العميل / البراند</label><input class="inp" id="wc" value="${esc(p.client)}" placeholder="مثال: Egy Food"></div></div>
+    <div class="grid2"><div><label class="f">نوع الشغل</label><select class="inp" id="wcat">${Object.entries(WORK_CATS).map(([k, v]) => `<option value="${k}" ${p.category === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+      <div><label class="f">السنة</label><input class="inp" id="wy" type="number" dir="ltr" value="${esc(p.year)}"></div></div>
+    <label class="f">وصف قصير (هيظهر للعميل)</label><textarea class="inp" id="ws" placeholder="المشكلة، الفكرة، والنتيجة في سطرين">${esc(p.summary)}</textarea>
+    <label class="f">صورة الغلاف</label>
+    <div class="wk-cover" id="wcov"></div>
+    <label class="f">باقي الصور والفيديوهات (رتّبها بالسهم →)</label>
+    <div class="wk-gal" id="wgal"></div>
+    <label class="btn sm" style="margin-top:8px">+ ضيف صور أو فيديو<input type="file" id="wgf" accept="image/*,video/mp4,video/webm,video/quicktime" multiple hidden></label>
+    <label class="f">لينك فيديو (يوتيوب، فيسبوك، Drive) لو موجود</label><input class="inp" id="wv" dir="ltr" value="${esc(p.video_url)}" placeholder="https://">
+    <div class="chips" style="margin-top:14px;gap:16px">
+      <label class="ck"><input type="checkbox" id="wpub" ${p.published ? 'checked' : ''}> منشور على صفحة أعمالنا</label>
+      <label class="ck"><input type="checkbox" id="wfeat" ${p.featured ? 'checked' : ''}> مشروع مميز (يظهر كبير في الأول)</label></div>
+    <div class="actions"><button class="btn lime big" id="wsave">حفظ</button>${!isNew ? `<a class="btn ghost" target="_blank" rel="noopener" href="${esc(LINKS.work() + '?p=' + p.id)}">شوفه زي العميل</a><span class="sp"></span><button class="btn ghost" id="wdel">مسح المشروع</button>` : ''}</div>
+    <div class="small muted" id="wprog" style="margin-top:8px"></div>`, 'wide');
+  let coverFile = null;
+  const pending = []; // {file, url}
+  const paintCover = () => {
+    const src = coverFile ? URL.createObjectURL(coverFile) : S.api.pubUrl(p.cover_path);
+    $('#wcov', m).innerHTML = `${src ? `<img src="${esc(src)}" alt="">` : '<div class="wk-ph">مفيش غلاف</div>'}
+      <div class="actions" style="margin:0"><label class="btn sm lime">${src ? 'غيّر الغلاف' : 'ارفع غلاف'}<input type="file" id="wcf" accept="image/*" hidden></label>${src ? '<button class="btn sm ghost" id="wcx">شيله</button>' : ''}</div>`;
+    $('#wcf', m).onchange = e => { if (e.target.files[0]) { coverFile = e.target.files[0]; paintCover(); } };
+    if ($('#wcx', m)) $('#wcx', m).onclick = () => { if (p.cover_path) removed.push(p.cover_path); p.cover_path = null; coverFile = null; paintCover(); };
+  };
+  const items = () => [...p.gallery.map(g => ({src:S.api.pubUrl(g.path), vid:isVideo(g.path), g})), ...pending.map(x => ({src:x.url, vid:/^video/.test(x.file.type), x}))];
+  const paintGal = () => {
+    const it = items();
+    $('#wgal', m).innerHTML = it.map((o, i) => `<figure>${o.vid ? `<video src="${esc(o.src)}" muted preload="metadata"></video><span class="vb">▶</span>` : `<img src="${esc(o.src)}" alt="">`}
+      <div class="gb">${i ? `<button type="button" data-gl="${i}" title="قدّم">→</button>` : ''}<button type="button" data-gx="${i}" title="شيل">×</button></div>${o.x ? '<span class="nw">جديد</span>' : ''}</figure>`).join('') || '<div class="small muted">لسه مفيش</div>';
+    $$('[data-gx]', m).forEach(b => b.onclick = () => { const o = items()[+b.dataset.gx]; if (o.g) { removed.push(o.g.path); p.gallery.splice(p.gallery.indexOf(o.g), 1); } else pending.splice(pending.indexOf(o.x), 1); paintGal(); });
+    $$('[data-gl]', m).forEach(b => b.onclick = () => {
+      const i = +b.dataset.gl, n = p.gallery.length;
+      if (i < n) [p.gallery[i - 1], p.gallery[i]] = [p.gallery[i], p.gallery[i - 1]];
+      else if (i > n) [pending[i - n - 1], pending[i - n]] = [pending[i - n], pending[i - n - 1]];
+      paintGal();
+    });
+  };
+  paintCover(); paintGal();
+  $('#wgf', m).onchange = e => { [...e.target.files].forEach(file => { if (file.size > 48e6) return toast(`${file.name} أكبر من 48 ميجا`, true); pending.push({file, url:URL.createObjectURL(file)}); }); e.target.value = ''; paintGal(); };
+  $('#wsave', m).onclick = async () => {
+    const title = $('#wt', m).value.trim(); if (!title) return toast('اكتب اسم المشروع', true);
+    const btn = $('#wsave', m); btn.disabled = true;
+    const prog = t => { $('#wprog', m).textContent = t; };
+    try {
+      const folder = p.id || uid();
+      if (coverFile) { prog('بيرفع الغلاف…'); if (p.cover_path) removed.push(p.cover_path); p.cover_path = await S.api.uploadPortfolio(await shrinkImage(coverFile), folder); }
+      for (let i = 0; i < pending.length; i++) { prog(`بيرفع ${i + 1} من ${pending.length}…`); const f = await shrinkImage(pending[i].file); p.gallery.push({path: await S.api.uploadPortfolio(f, folder), type: f.type}); }
+      const row = {id:p.id, title, client:$('#wc', m).value.trim() || null, category:$('#wcat', m).value, year:+$('#wy', m).value || null, summary:$('#ws', m).value.trim() || null,
+        video_url:$('#wv', m).value.trim() || null, cover_path:p.cover_path || null, gallery:p.gallery, published:$('#wpub', m).checked, featured:$('#wfeat', m).checked};
+      if (isNew) row.sort = Math.min(0, ...(S.work || []).map(x => x.sort)) - 10;
+      prog('بيحفظ…');
+      await S.api.savePortfolio(row);
+      S.api.removePortfolioFiles(removed).catch(() => {});
+      closeModal(); toast('اتحفظ'); await loadWork(true); paintWork();
+    } catch (e) { btn.disabled = false; prog(''); toast(errMsg(e), true); }
+  };
+  if ($('#wdel', m)) $('#wdel', m).onclick = async () => {
+    if (!confirm('تمسح المشروع وكل صوره؟')) return;
+    try { await S.api.deletePortfolio(p); closeModal(); toast('اتمسح'); await loadWork(true); paintWork(); } catch (e) { toast(errMsg(e), true); }
+  };
+}
+async function aboutForm() {
+  let v = {};
+  try { v = await S.api.siteContent('profile'); } catch (e) {}
+  const m = modal(`<h2>تعريف الاستوديو</h2><p class="muted" style="margin-top:0">الكلام ده بيظهر في أول صفحة أعمالنا.</p>
+    <label class="f">الجملة الكبيرة في الأول</label><input class="inp" id="at" value="${esc(v.tagline)}">
+    <label class="f">مين إحنا</label><textarea class="inp" id="aa" style="min-height:120px">${esc(v.about)}</textarea>
+    <label class="f">براندات اشتغلنا معاها (افصل بينهم بفاصلة)</label><input class="inp" id="ac" value="${esc(v.clients)}" placeholder="Egy Food، ...">
+    <div class="grid2"><div><label class="f">واتساب (بكود الدولة)</label><input class="inp" id="aw" dir="ltr" value="${esc(v.whatsapp)}"></div><div><label class="f">إنستجرام</label><input class="inp" id="ai" dir="ltr" value="${esc(v.instagram)}" placeholder="https://instagram.com/..."></div></div>
+    <label class="f">فيسبوك</label><input class="inp" id="af" dir="ltr" value="${esc(v.facebook)}">
+    <div class="actions"><button class="btn lime big" id="asave">حفظ</button><a class="btn ghost" target="_blank" rel="noopener" href="${esc(LINKS.work())}">افتح الصفحة</a></div>`, 'narrow');
+  $('#asave', m).onclick = async () => {
+    const val = {...v, tagline:$('#at', m).value.trim(), about:$('#aa', m).value.trim(), clients:$('#ac', m).value.trim(), whatsapp:$('#aw', m).value.replace(/\D/g, ''), instagram:$('#ai', m).value.trim(), facebook:$('#af', m).value.trim()};
+    try { await S.api.saveSiteContent('profile', val); closeModal(); toast('اتحفظ'); } catch (e) { toast(errMsg(e), true); }
+  };
+}
+
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); S.installEvt = e; });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S.me) { refresh(); loadNotifs(); loadUnread(); if (S.view === 'chat') openRoom(S.room, true); } });
 

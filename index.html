@@ -130,7 +130,7 @@ const xv=k=>{const el=document.getElementById("x_"+k);return el?el.value.trim():
 const is=(k,v)=>picked(k).includes(v);
 const val=k=>{const el=document.getElementById(k);if(el&&el.matches("input,textarea"))return el.value.trim();return picked(k).map(v=>v===OTHER?(xv(k)||"حاجة تانية"):v).join("، ")};
 /* services: [key, label, team-app service] */
-const SVC=[["pack","تغليف وعبوات","packaging"],["id","لوجو وهوية","identity"],["social","سوشيال ميديا","social"],["motion","ريلز وموشن","motion"],["aiad","إعلان فيديو بالـ AI","aiad"],["mock","صور منتج وموكاب 3D","mockup"],["print","مطبوعات","print"]];
+const SVC=[["brand","براند جديد من الصفر","identity"],["pack","تغليف وعبوات","packaging"],["id","لوجو وهوية","identity"],["social","سوشيال ميديا","social"],["motion","ريلز وموشن","motion"],["aiad","إعلان فيديو بالـ AI","aiad"],["mock","صور منتج وموكاب 3D","mockup"],["print","مطبوعات","print"]];
 const has=k=>is("svc",SVC.find(s=>s[0]===k)[1]);
 const VO=["مصري","خليجي","فصحى","إنجليزي","مزيكا بس"];
 const PRINT=["اطبعوهالي إنتو","عندي مطبعة","لسه مش عارف"];
@@ -145,23 +145,23 @@ const S=[
  {k:"link",l:"لينك صفحتك أو موقعك (لو موجود)",s:"اللينك",dir:"ltr",ph:"instagram.com/... أو facebook.com/..."}]},
 {t:"الخدمات",h:"محتاج إيه؟",q:[
  {k:"svc",l:"اختار الخدمات اللي محتاجها",em:"الأسئلة الجاية هتبقى على قد اختيارك بس",s:"الخدمات",type:"check",req:1,o:SVC.map(s=>s[1])},
- {k:"goal",l:"عايز توصل لإيه؟",s:"الهدف",type:"check",req:1,o:["مبيعات أكتر","نزول منتج جديد","شكل أحدث للبراند","براند جديد من الصفر","ناس أكتر تعرفنا","رسايل وحجوزات أكتر"],x:1,xp:"اكتب هدفك"}]},
+ {k:"goal",l:"عايز توصل لإيه؟",s:"الهدف",type:"check",req:1,o:["مبيعات أكتر","نزول منتج جديد","شكل أحدث للبراند","ناس أكتر تعرفنا","رسايل وحجوزات أكتر"],x:1,xp:"اكتب هدفك"}]},
 {t:"التغليف",h:"التغليف",svc:"pack",when:()=>has("pack"),q:[
  {k:"pk_kind",l:"نوع الشغل",s:"نوع الشغل",type:"radio",req:1,o:["تصميم جديد من الصفر","تطوير تغليف قديم","طعم أو مقاس جديد على تصميم موجود"]},
  {k:"pk_prod",l:"المنتج إيه؟",s:"المنتج",req:1,ph:"مثال: كيك محشي، طعمين، 40 جرام"},
  {k:"pk_type",l:"نوع العبوة",s:"العبوة",type:"check",req:1,o:["كيس","علبة كرتون","ليبل","برطمان أو علبة صفيح","زجاجة","كرتونة شحن"],x:1,xp:"اكتب نوع العبوة"},
  {k:"pk_n",l:"كام تصميم؟ (طعوم أو مقاسات)",s:"عدد التصميمات",type:"radio",req:1,o:["1","2 – 3","4 – 6","أكتر من 6"]},
  {k:"pk_print",l:"الطباعة",s:"الطباعة",type:"radio",o:PRINT}]},
-{t:"الهوية",h:"اللوجو والهوية",svc:"id",when:()=>has("id"),q:[
- {k:"id_have",l:"وضعك دلوقتي",s:"الوضع",type:"radio",req:1,o:["من الصفر","عندي لوجو ومحتاج تطوير","عندي لوجو ومحتاج باقي الهوية"]},
+{t:"الهوية",h:"اللوجو والهوية",svc:"id",when:()=>has("id")||has("brand"),q:[
+ {k:"id_have",l:"وضعك دلوقتي",s:"الوضع",type:"radio",req:1,when:()=>!has("brand"),o:["من الصفر","عندي لوجو ومحتاج تطوير","عندي لوجو ومحتاج باقي الهوية"]},
  {k:"id_need",l:"محتاج إيه؟",s:"المطلوب",type:"check",req:1,o:["لوجو","ألوان وخطوط","دليل هوية كامل","كروت وأوراق رسمية","قوالب سوشيال"],x:1},
  {k:"id_lang",l:"لغة اللوجو",s:"لغة اللوجو",type:"radio",o:["عربي","إنجليزي","الاتنين"]},
  {k:"id_feel",l:"عايز البراند يبان إزاي؟",em:"اختار لحد 3",s:"الإحساس",type:"check",max:3,o:["جريء","فخم","شبابي","عائلي","موثوق","مرح","هادي"],x:1}]},
 {t:"السوشيال",h:"السوشيال ميديا",svc:"social",when:()=>has("social"),q:[
  {k:"so_plat",l:"المنصات",s:"المنصات",type:"check",req:1,o:["فيسبوك","إنستجرام","تيك توك","لينكدإن","سناب شات"],x:1},
- {k:"so_n",l:"كام تصميم في الشهر؟",s:"العدد",type:"radio",req:1,o:["8","12","20","30","حملة أو مناسبة واحدة"],x:1,xp:"اكتب العدد"},
- {k:"so_fmt",l:"الأشكال",s:"الأشكال",type:"check",o:["بوست","ستوري","كاروسيل","كفر الصفحة","إعلانات ممولة"]},
- {k:"so_more",l:"محتاج معاه إيه كمان؟",s:"إضافات",type:"check",o:["كتابة الكابشن","نشر البوستات","إدارة الإعلانات","صور بالـ AI"],x:1}]},
+ {k:"so_n",l:"كام تصميم في الشهر؟",s:"العدد",type:"radio",req:1,o:["8","12","20","30"],x:1,xp:"اكتب العدد"},
+ {k:"so_fmt",l:"الأشكال",s:"الأشكال",type:"check",o:["بوست","ستوري","كاروسيل","كفر الصفحة","إعلانات ممولة","اقترحوا عليا"]},
+ {k:"so_more",l:"محتاج معاه إيه كمان؟",s:"إضافات",type:"check",o:["كتابة الكابشن","نشر البوستات","إدارة الإعلانات"],x:1}]},
 {t:"الريلز",h:"الريلز والموشن",svc:"motion",when:()=>has("motion"),q:[
  {k:"mo_type",l:"نوع الفيديو",s:"النوع",type:"check",req:1,o:["ريلز إعلانية","موشن جرافيك شرح","أنيميشن للوجو","فيديو منتج 3D"],x:1},
  {k:"mo_n",l:"كام فيديو؟",s:"العدد",type:"radio",req:1,o:["فيديو واحد","2 – 4 في الشهر","5 – 8 في الشهر"],x:1,xp:"اكتب العدد"},
@@ -183,10 +183,10 @@ const S=[
  {k:"pr_content",l:"الكلام والصور جاهزين؟",s:"المحتوى",type:"radio",o:["أيوه","جزء منهم","محتاج مساعدة"]}]},
 {t:"الذوق والميعاد",h:"الذوق والميعاد",q:[
  {k:"style",l:"الستايل اللي يناسبك",s:"الستايل",type:"radio",req:1,o:["شعبي قريب من الناس","فخم وراقي","جريء وشبابي","مينيمال هادي","مرح وملون","اقترحوا عليا"],x:1},
- {k:"assets",l:"عندك لوجو وألوان ثابتة؟",s:"اللوجو والألوان",type:"radio",when:()=>!has("id"),o:["أيوه وهبعتهم","لوجو بس","لأ"]},
+ {k:"assets",l:"عندك لوجو للبراند؟",s:"اللوجو",type:"radio",req:1,when:()=>!has("id")&&!has("brand"),o:["عندي لوجو وألوان ثابتة","عندي لوجو بس","معنديش لوجو"]},
  {k:"due",l:"محتاج التسليم إمتى؟",s:"التسليم",type:"radio",req:1,o:["في أسرع وقت","خلال أسبوع","خلال أسبوعين","خلال شهر","مش مستعجل"],x:1,xp:"اكتب الميعاد أو المناسبة (رمضان، معرض..)"},
- {k:"mt_type",l:"نتكلم إزاي؟",em:"هنكلمك على واتساب خلال 24 ساعة",s:"التواصل",type:"radio",req:1,o:["مكالمة واتساب","مكالمة فيديو","مقابلة في الاستوديو","مقابلة في مكانكم","شات بس"]},
- {k:"mt_time",l:"الوقت المناسب ليك",s:"الوقت",type:"radio",when:()=>picked("mt_type").length&&!is("mt_type","شات بس"),o:["الصبح","الضهر","بالليل"]},
+ {k:"mt_type",l:"نتكلم إزاي؟",em:"هنكلمك على واتساب خلال 24 ساعة",s:"التواصل",type:"radio",req:1,o:["مكالمة واتساب","مكالمة فيديو","مقابلة في مكانكم"]},
+ {k:"mt_time",l:"الوقت المناسب ليك",s:"الوقت",type:"radio",when:()=>picked("mt_type").length>0,o:["الصبح","الضهر","بالليل"]},
  {k:"notes",l:"حاجة تحب تقولها؟ (اختياري)",s:"ملاحظات",type:"area"}]}];
 const Q={};S.forEach(st=>st.q.forEach(q=>Q[q.k]=q));
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -228,8 +228,11 @@ $("#back").onclick=()=>{cur=Math.max(0,cur-1);show()};
 dyn.addEventListener("change",e=>{const t=e.target,q=Q[t.name];if(q&&q.max&&t.checked&&picked(q.k).filter(v=>v!==OTHER).length>q.max&&t.value!==OTHER){t.checked=false;$("#err").textContent="اختار "+q.max+" بس"}});
 /* keep a draft in this browser only */
 const KEY="fold-brief-draft-v3";
-function save(){try{const d={};for(const k in Q){const el=document.getElementById(k);d[k]=el&&el.matches("input,textarea")?el.value:{p:picked(k),x:xv(k)}}localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}}
-try{const d=JSON.parse(localStorage.getItem(KEY)||"{}");for(const k in d){if(!Q[k]||!d[k])continue;const el=document.getElementById(k);
+function save(){} /* every visit starts with an empty brief */
+try{localStorage.removeItem(KEY);localStorage.removeItem("fold-brief-draft-v2");localStorage.removeItem("fold-brief-draft")}catch(e){}
+$("#f").setAttribute("autocomplete","off");$("#f").reset();
+addEventListener("pageshow",e=>{if(e.persisted)location.reload()});
+if(0)try{const d=JSON.parse(localStorage.getItem(KEY)||"{}");for(const k in d){if(!Q[k]||!d[k])continue;const el=document.getElementById(k);
  if(typeof d[k]==="string"){if(el)el.value=d[k]}else{for(const v of d[k].p||[]){const i=document.querySelector(`input[name="${k}"][value="${CSS.escape(v)}"]`);if(i)i.checked=true}const x=document.getElementById("x_"+k);if(x&&d[k].x)x.value=d[k].x}}}catch(e){}
 $("#f").addEventListener("input",()=>{save();refresh();bar();$("#err").textContent=""});
 $("#send").addEventListener("click",()=>{$("#send").href="https://wa.me/"+WA+"?text="+encodeURIComponent(briefText())});
@@ -237,7 +240,7 @@ $("#send").addEventListener("click",()=>{$("#send").href="https://wa.me/"+WA+"?t
 let pushed="";
 function pushBrief(){try{const all=answers(),sig=JSON.stringify(all.map(a=>a.slice(0,2)));if(pushed===sig)return;pushed=sig;
  const shared=all.filter(a=>!a[2].svc),base={name:val("name"),phone:val("phone"),company:val("company"),country:val("country"),industry:val("ind")};
- for(const sv of SVC){if(!has(sv[0]))continue;const mine=all.filter(a=>a[2].svc===sv[0]),secs=[...shared.slice(0,2),...mine,...shared.slice(2)],p={...base,service:sv[2],title:`بريف ${sv[1]}: ${base.company||base.name}`};
+ for(const sv of SVC){if(!has(sv[0])||(sv[0]==="id"&&has("brand")))continue;const sk=sv[0]==="brand"?"id":sv[0],mine=all.filter(a=>a[2].svc===sk),secs=[...shared.slice(0,2),...mine,...shared.slice(2)],p={...base,service:sv[2],title:`بريف ${sv[1]}: ${base.company||base.name}`};
   const L=[];for(const[h,rows]of secs){L.push("▪️ "+h);for(const[l,v]of rows){L.push(`${l}: ${v}`);if(!(l in p))p[l]=v}L.push("")}
   if(PICS.length){p["الصور"]=`العميل رفع ${PICS.length} صورة، هتوصل على واتساب أو فيسبوك`;L.push(p["الصور"])}
   p.summary=L.join("\n").trim();
