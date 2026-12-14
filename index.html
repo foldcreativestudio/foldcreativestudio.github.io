@@ -822,8 +822,7 @@ function consultForm() {
       <div class="step"><b><i>3</i>إيه اللي حاسس إنه مش ماشي؟</b>
         ${ch('pain', ['الصفحة مفيهاش تفاعل','بصرف على إعلانات ومفيش مبيعات','شكل البراند مش موحّد أو مش احترافي','التغليف مش بيلفت النظر على الرف','معنديش وقت أو فريق للمحتوى','منتج جديد ومش عارف أبدأ منين','حاجة تانية'], 'checkbox')}
         <div><label class="l">هدفك الأهم دلوقتي</label>${ch('goal', ['أزوّد المبيعات','أعمل براند جديد','أنزّل منتج جديد','أنتشر وأتعرف','أطوّر اللي موجود'])}</div>
-        <div><label class="l" for="css">احكيلنا الوضع باختصار (اختياري)</label><textarea id="css" placeholder="مثال: عندنا صفحة بقالها سنة، بننزل بوستات كل يوم ومفيش رسايل.."></textarea></div>
-        <div><label class="l">الميزانية الشهرية التقريبية (اختياري)</label>${ch('bud', ['لسه مش محددة','على قد البداية','متوسطة','مفتوحة للخطة الصح'])}</div></div>
+        <div><label class="l" for="css">احكيلنا الوضع باختصار (اختياري)</label><textarea id="css" placeholder="مثال: عندنا صفحة بقالها سنة، بننزل بوستات كل يوم ومفيش رسايل.."></textarea></div></div>
       <div class="step"><b><i>4</i>نكلمك إزاي؟</b>
         <div class="two"><div>${ch('cway', ['واتساب','مكالمة','فيديو كول'])}</div><div>${ch('ctime', ['الصبح','بعد الضهر','بالليل'])}</div></div></div>
       <p class="rqerr" id="cse" role="alert"></p>
@@ -854,7 +853,7 @@ function consultForm() {
     const phone = '+' + code + num, country = c.cc ? c.n : 'دولة تانية (+' + code + ')', ind = pick('cind');
     const contact = [pick('cway'), pick('ctime')].filter(Boolean).join(' · ');
     const sec = (h, rows) => '▪️ ' + h + '\n' + rows.filter(r => r[1]).map(r => r[0] + ': ' + r[1]).join('\n');
-    const summary = [sec('استشارة مجانية', [['الهدف', goal], ['المشكلة', pains], ['الوضع', story], ['الميزانية', pick('bud')]]),
+    const summary = [sec('استشارة مجانية', [['الهدف', goal], ['المشكلة', pains], ['الوضع', story]]),
       sec('صفحاته', [['اللينكات', links || 'مكتبش لينكات']]),
       sec('عرّفنا بيك', [['الاسم', name], ['البراند', company], ['الموبايل', phone], ['البلد', country], ['المجال', ind], ['التواصل', contact]])].join('\n\n');
     const btn = $('#css2'); btn.disabled = true; btn.textContent = 'بيبعت…'; $('#cse').textContent = '';
