@@ -826,7 +826,7 @@ function consultForm() {
         <div><label class="l">هدفك الأهم دلوقتي</label>${ch('goal', ['أزوّد المبيعات','أعمل براند جديد','أنزّل منتج جديد','أنتشر وأتعرف','أطوّر اللي موجود'])}</div>
         <div><label class="l" for="css">احكيلنا الوضع باختصار (اختياري)</label><textarea id="css" placeholder="مثال: عندنا صفحة بقالها سنة، بننزل بوستات كل يوم ومفيش رسايل.."></textarea></div></div>
       <div class="step"><b><i>4</i>نكلمك إزاي؟</b>
-        <div class="two"><div>${ch('cway', ['واتساب','مكالمة','فيديو كول'])}</div><div>${ch('ctime', ['الصبح','بعد الضهر','بالليل'])}</div></div></div>
+        <div>${ch('cway', ['واتساب','مكالمة','فيديو كول'])}</div><small style="display:block;margin-top:8px;opacity:.75">والمعاد المناسب هنتفق عليه سوا لما نتواصل معاك.</small></div>
       <p class="rqerr" id="cse" role="alert"></p>
       <button class="btn vio" type="submit" id="css2">ابعت واحجز الاستشارة</button>
     </form></div>`;
@@ -853,7 +853,7 @@ function consultForm() {
     const none = $('#csnone').checked;
     const links = none ? 'لسه معندوش صفحات' : [['فيسبوك', '#csfb'], ['إنستجرام', '#csig'], ['تيك توك', '#cstt'], ['موقع', '#csws']].map(([l, s]) => $(s).value.trim() ? l + ': ' + $(s).value.trim() : '').filter(Boolean).join(' · ');
     const phone = '+' + code + num, country = c.cc ? c.n : 'دولة تانية (+' + code + ')', ind = pick('cind');
-    const contact = [pick('cway'), pick('ctime')].filter(Boolean).join(' · ');
+    const contact = pick('cway');
     const sec = (h, rows) => '▪️ ' + h + '\n' + rows.filter(r => r[1]).map(r => r[0] + ': ' + r[1]).join('\n');
     const summary = [sec('استشارة مجانية', [['الهدف', goal], ['المشكلة', pains], ['الوضع', story]]),
       sec('صفحاته', [['اللينكات', links || 'مكتبش لينكات']]),
