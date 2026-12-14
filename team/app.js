@@ -390,7 +390,7 @@ function DemoAPI() {
       const reads = (db.reads || {})[me] || {}, mine = db.profiles.find(p => p.id === me), out = {};
       (db.messages || []).forEach(m => {
         if (m.sender_id === me) return;
-        if (m.room !== 'general' && !m.room.includes(me)) return;
+        if (!['general', 'consults', 'plans'].includes(m.room) && !m.room.includes(me)) return;
         if (m.created_at > (reads[m.room] || (mine && mine.created_at) || '')) out[m.room] = (out[m.room] || 0) + 1;
       });
       return out;
@@ -1068,7 +1068,11 @@ function renderReports() {
 // ================================================================= chat
 const dmRoom = other => 'dm:' + [S.me.id, other].sort().join(':');
 const roomOther = room => room.startsWith('dm:') ? room.slice(3).split(':').find(x => x !== S.me.id) : null;
-const roomName = room => room === 'general' ? 'شات التيم كله' : ((prof(roomOther(room)) || {}).full_name || 'رسالة خاصة');
+// rooms the website posts into (sender_id null = the site): consultations and plan requests, each in its own room
+const SITE_ROOMS = {consults:{e:'🎁', n:'الاستشارات المجانية', sub:'كل طلبات الاستشارة المجانية اللي جاية من الموقع', bg:'var(--mag)'}, plans:{e:'🛎️', n:'طلبات الخطط', sub:'كل خطة بيطلبها عميل من الموقع، بتفاصيلها', bg:'var(--vio)'}};
+const isGroup = room => room === 'general' || !!SITE_ROOMS[room];
+const siteAv = (room, cls = '') => SITE_ROOMS[room] ? `<span class="av ${cls}" style="background:${SITE_ROOMS[room].bg};color:#fff;font-size:${cls ? 15 : 18}px">${SITE_ROOMS[room].e}</span>` : `<span class="av ${cls}" style="background:var(--lime);color:#1A1A1A">F</span>`;
+const roomName = room => room === 'general' ? 'شات التيم كله' : SITE_ROOMS[room] ? SITE_ROOMS[room].n : ((prof(roomOther(room)) || {}).full_name || 'رسالة خاصة');
 async function loadUnread() { try { S.unread = await S.api.chatUnread(); } catch (e) { S.unread = {}; } paintChatBadge(); if (S.view === 'chat') paintRooms(); }
 function paintChatBadge() {
   const n = Object.values(S.unread || {}).reduce((a, b) => a + b, 0);
@@ -1085,8 +1089,8 @@ function onMessage(m) {
   if (mine) return;
   if (!here) {
     S.unread[m.room] = (S.unread[m.room] || 0) + 1; paintChatBadge(); if (S.view === 'chat') paintRooms();
-    const who = (prof(m.sender_id) || {}).full_name || '';
-    const title = m.room === 'general' ? who + ' في شات التيم' : 'رسالة من ' + who;
+    const who = m.sender_id ? (prof(m.sender_id) || {}).full_name || '' : 'الموقع';
+    const title = SITE_ROOMS[m.room] ? SITE_ROOMS[m.room].e + ' ' + SITE_ROOMS[m.room].n : m.room === 'general' ? who + ' في شات التيم' : 'رسالة من ' + who;
     const body = m.body || ('📎 ' + (m.file_name || 'ملف'));
     if (S.view !== 'chat') toast(title + ': ' + body.slice(0, 80));
     if ('Notification' in window && Notification.permission === 'granted' && (document.hidden || !document.hasFocus())) {
@@ -1121,6 +1125,8 @@ function paintRooms() {
   const people = S.profiles.filter(p => p.active && p.id !== S.me.id);
   const item = (room, av, name, sub) => { const n = S.unread[room] || 0; return `<button class="ritem ${room === S.room ? 'on' : ''}" data-room="${esc(room)}">${av}<span class="rn"><b>${esc(name)}</b><span class="small muted">${esc(sub)}</span></span>${n ? `<span class="nb">${n}</span>` : ''}</button>`; };
   box.innerHTML = item('general', `<span class="av" style="background:var(--lime);color:#1A1A1A">${ICON.team.replace('<svg', '<svg width="18" height="18"')}</span>`, 'شات التيم كله', `${S.profiles.filter(p => p.active).length} أشخاص`)
+    + '<div class="small muted" style="padding:12px 8px 4px;font-weight:700">طلبات الموقع</div>'
+    + Object.entries(SITE_ROOMS).map(([k, r]) => item(k, siteAv(k), r.n, r.sub)).join('')
     + '<div class="small muted" style="padding:12px 8px 4px;font-weight:700">رسايل خاصة</div>'
     + people.map(p => item(dmRoom(p.id), avHtml(p), p.full_name, p.job_title)).join('');
   $$('[data-room]', box).forEach(b => b.onclick = () => { S.chatOpen = true; $('#chat').classList.add('inroom'); openRoom(b.dataset.room); });
@@ -1130,8 +1136,8 @@ async function openRoom(room, silent) {
   const other = prof(roomOther(room));
   if ($('#roomTitle')) {
     $('#roomTitle').textContent = roomName(room);
-    $('#roomSub').textContent = room === 'general' ? 'كل التيم بيشوف الرسايل هنا' : (other ? other.job_title + ' · محدش غيركم بيشوفها' : '');
-    $('#roomAv').innerHTML = room === 'general' ? `<span class="av" style="background:var(--lime);color:#1A1A1A">${ICON.team.replace('<svg', '<svg width="18" height="18"')}</span>` : avHtml(other);
+    $('#roomSub').textContent = room === 'general' ? 'كل التيم بيشوف الرسايل هنا' : SITE_ROOMS[room] ? SITE_ROOMS[room].sub + ' · كل التيم بيشوفها' : (other ? other.job_title + ' · محدش غيركم بيشوفها' : '');
+    $('#roomAv').innerHTML = SITE_ROOMS[room] ? siteAv(room) : room === 'general' ? `<span class="av" style="background:var(--lime);color:#1A1A1A">${ICON.team.replace('<svg', '<svg width="18" height="18"')}</span>` : avHtml(other);
   }
   try { const ms = await S.api.messages(room); if (S.room !== room) return; S.msgs = ms; } catch (e) { if (!silent) toast(errMsg(e), true); S.msgs = []; }
   paintMsgs(false);
@@ -1151,8 +1157,8 @@ function paintMsgs(keepBottom) {
     const cont = lastSender === m.sender_id && d - lastTime < 5 * 6e4; lastSender = m.sender_id; lastTime = d;
     const isImg = m.file_path && /^image\//.test(m.file_type || '');
     const file = m.file_path ? (isImg ? `<img class="mimg" data-mf="${m.id}" alt="${esc(m.file_name)}">` : `<a href="#" class="mfile" data-mf="${m.id}">${ICON.clip.replace('<svg', '<svg width="16" height="16"')} ${esc(m.file_name)}</a>`) : '';
-    return head + `<div class="msg ${mine ? 'me' : ''} ${cont ? 'cont' : ''}">${!mine ? (cont ? '<span class="avsp"></span>' : avHtml(p, 'sm')) : ''}<div class="bub" data-mid="${m.id}">${!mine && !cont && S.room === 'general' ? `<b class="who">${esc(p ? p.full_name : '')}</b>` : ''}${file}${m.body ? `<div class="tx">${esc(m.body).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>')}</div>` : ''}<span class="tm">${d.toLocaleTimeString('ar-EG-u-nu-latn', {hour:'numeric', minute:'2-digit'})}</span></div></div>`;
-  }).join('') || `<div class="empty">${S.room === 'general' ? 'ابدأ الكلام مع التيم' : 'مفيش رسايل لسه. قول أهلاً 👋'}</div>`;
+    return head + `<div class="msg ${mine ? 'me' : ''} ${cont ? 'cont' : ''}">${!mine ? (cont ? '<span class="avsp"></span>' : m.sender_id ? avHtml(p, 'sm') : siteAv(m.room, 'sm')) : ''}<div class="bub" data-mid="${m.id}">${!mine && !cont && isGroup(S.room) ? `<b class="who">${esc(m.sender_id ? (p ? p.full_name : '') : 'الموقع')}</b>` : ''}${file}${m.body ? `<div class="tx">${esc(m.body).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>')}</div>` : ''}<span class="tm">${d.toLocaleTimeString('ar-EG-u-nu-latn', {hour:'numeric', minute:'2-digit'})}</span></div></div>`;
+  }).join('') || `<div class="empty">${S.room === 'general' ? 'ابدأ الكلام مع التيم' : SITE_ROOMS[S.room] ? 'لسه مفيش طلبات هنا. أول ما عميل يطلب من الموقع هيظهر هنا.' : 'مفيش رسايل لسه. قول أهلاً 👋'}</div>`;
   $$('[data-mf]', box).forEach(async el => {
     const m = S.msgs.find(x => x.id === el.dataset.mf);
     if (el.tagName === 'IMG') { try { el.src = await S.api.msgFileUrl(m); el.onload = () => { if (atBottom || !keepBottom) box.scrollTop = box.scrollHeight; }; el.onclick = () => window.open(el.src, '_blank', 'noopener'); } catch (e) {} }
@@ -1680,7 +1686,7 @@ async function priceGuide() {
 async function paintOrders(box, pkgs) {
   let list = null;
   try { list = await S.api.packageOrders(); } catch (e) {}
-  if (!list) list = S.tasks.filter(t => /^طلب باقة .+?:/.test(t.title || '')).map(t => ({package:t.title.replace(/^طلب باقة (.+?):.*$/, '$1'), created_at:t.created_at}));
+  if (!list) list = S.tasks.filter(t => /^طلب (باقة|خطة) .+?:/.test(t.title || '')).map(t => ({package:t.title.replace(/^طلب (?:باقة|خطة) (.+?):.*$/, '$1'), created_at:t.created_at}));
   const mon = new Date(); mon.setDate(1); mon.setHours(0, 0, 0, 0);
   const names = [...new Set([...pkgs.map(p => p.name), ...list.map(o => o.package)])];
   const row = n => { const os = list.filter(o => o.package === n), mo = os.filter(o => new Date(o.created_at) >= mon).length;
