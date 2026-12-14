@@ -139,8 +139,10 @@ section.s{padding:70px 0}
 .th span{display:block;font:700 13px var(--body);padding:6px 8px 9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .th i{position:absolute;bottom:0;inset-inline-start:0;height:4px;width:0;background:var(--mag)}
 .th.on i{width:calc(var(--p,0) * 100%)}
+.sl.wide .sl-imgs img{max-width:calc((100% - 14px) / 2)}.sl.wide .sl-imgs img:nth-child(3){display:none}
 @media (max-width:900px){.sl-in{grid-template-columns:1fr;gap:18px}.sl-no{font-size:44px}.sl-imgs{height:380px}}
 @media (max-width:560px){.sl{padding:18px}.sl-in{gap:12px}.sl-no{font-size:36px}.sl-info{gap:5px}.sl-info .cat{display:none}.sl-info h3{font-size:24px}.sl-imgs{height:250px;gap:10px}.sl-imgs img{max-width:calc((100% - 10px) / 2)}.sl-imgs img:nth-child(3){display:none}.sl-info p{display:none}.ctl .hint{display:none}.ctl button{width:42px;height:42px}}
+@media (max-width:560px){.sl.wide .sl-imgs img{max-width:100%}.sl.wide .sl-imgs img:nth-child(2){display:none}}
 @media (prefers-reduced-motion:reduce){.trk{transition:none}.sl.on .sl-imgs img{animation:none}}
 
 /* prices */
@@ -479,6 +481,7 @@ function paint() {
       <span class="hint">اسحب يمين أو شمال للتقليب</span>
     </div>
     <div class="thumbs" id="thumbs">${list.map((p, i) => { const c = cover(p); return `<button class="th" data-i="${i}" aria-label="${esc(p.title)}"><div class="ti">${c ? `<img src="${esc(pub(c))}" alt="" loading="lazy">` : ''}</div><span>${esc(p.title)}</span><i></i></button>`; }).join('')}</div>`;
+  document.querySelectorAll('.sl-imgs img').forEach(im => { const f = () => { if (im.naturalWidth > im.naturalHeight * 1.3) im.closest('.sl').classList.add('wide'); }; im.complete ? f() : im.addEventListener('load', f); });
   const sv = $('#sv'), trk = $('#trk');
   $('#shPrev').onclick = () => shGo(SH.i - 1, true);
   $('#shNext').onclick = () => shGo(SH.i + 1, true);
