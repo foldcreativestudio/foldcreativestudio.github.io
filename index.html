@@ -87,7 +87,7 @@ section.s{padding:70px 0}
 
 /* work */
 .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px}
-.svc{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:16px}
+.svc{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:16px}
 .svc button{position:relative;border:3px solid var(--ch);background:var(--card);border-radius:18px;padding:14px 10px 12px;font:400 19px/1.2 Lalezar,var(--body);cursor:pointer;box-shadow:4px 4px 0 var(--shc);display:flex;flex-direction:column;align-items:center;gap:4px;transition:transform .15s}
 .svc button em{font-style:normal;font-size:24px}
 .svc button small{font:700 12px var(--body);color:var(--ch50)}
@@ -109,7 +109,7 @@ section.s{padding:70px 0}
 [data-theme=dark] .ptn small{color:var(--lime)}
 .soonbox{border:3px dashed var(--ch);border-radius:24px;padding:40px 20px;text-align:center;background:var(--card);font-weight:700}
 .soonbox b{display:block;font:400 26px Lalezar,var(--body);margin-bottom:6px}
-@media (max-width:900px){.svc{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:900px){.svc{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}}
 @media (max-width:560px){.svc{display:flex;overflow-x:auto;scrollbar-width:none;margin-inline:-18px;padding:2px 18px 8px}.svc button{flex:0 0 auto;font-size:16px;padding:10px 14px;flex-direction:row;gap:6px}.svc button small{display:none}.svc button em{font-size:18px}}
 .filters button{border:2px solid var(--ch);background:var(--card);border-radius:999px;padding:7px 16px;font:700 14.5px var(--body);cursor:pointer}
 .filters button.on{background:var(--chd);color:var(--lime)}
@@ -506,6 +506,15 @@ const SERV = [['social', '📱', 'السوشيال ميديا', ['social']], ['a
 const TOOLS = {ps:['Ps','فوتوشوب','#31A8FF','#001E36'], ai:['Ai','إليستريتور','#FF9A00','#330000'], aigen:['✦','صور AI','#fff','linear-gradient(135deg,#5B00FF,#FF1E8A)'], ae:['Ae','أفتر إفكتس','#D291FF','#00005B'], pr:['Pr','بريمير','#9999FF','#00005B'], id:['Id','إن ديزاين','#FF3366','#49021F'], bl:['B','بلندر','#fff','#E87D0D']};
 const toolsHtml = (p, cls) => (p.tools || []).filter(k => TOOLS[k]).length ? `<div class="tools ${cls || ''}"><span class="tl">اتعمل بـ</span>${p.tools.filter(k => TOOLS[k]).map(k => { const [g, n, c, b] = TOOLS[k]; return `<span class="tool" title="${n}"><i style="color:${c};background:${b}">${g}</i>${n}</span>`; }).join('')}</div>` : '';
 const INDS = {fmcg:'مواد غذائية (FMCG)', clinic:'عيادات', realestate:'عقارات', fashion:'براندات ملابس', food:'مطاعم وكافيهات', tourism:'منتجعات وسياحة', sports:'محتوى رياضي وكرة قدم', creators:'كونتنت كريتورز ويوتيوب', other:'مجالات تانية'};
+// extra service types / client fields / tools the admin adds from the team app (site_content 'lists')
+function applyLists(v) {
+  if (!v) return;
+  const before = (obj, k, l) => { const o = obj.other; delete obj.other; obj[k] = l; if (o) obj.other = o; };
+  Object.entries(v.cats || {}).forEach(([k, x]) => { if (CATS[k] || !x || !x.l) return; before(CATS, k, x.l);
+    const at = SERV.findIndex(sv => sv[0] === 'print'); SERV.splice(at < 0 ? SERV.length : at, 0, [k, x.e || '✨', x.l, [k]]); });
+  Object.entries(v.inds || {}).forEach(([k, x]) => { if (!INDS[k] && x && x.l) before(INDS, k, x.l); });
+  Object.entries(v.tools || {}).forEach(([k, x]) => { if (!TOOLS[k] && x && x.l) TOOLS[k] = [x.g || x.l.slice(0, 2), x.l, '#1A1A1A', '#E7FF00']; });
+}
 $('#yr').textContent = new Date().getFullYear();
 $('#tick').innerHTML = (Array(2).fill(['تغليف وعبوات','لوجو وهوية','سوشيال ميديا','ريلز وموشن','إعلانات AI','صور منتج 3D','مطبوعات'].map(x => `${x}<i>✦</i>`).join('')).join(''));
 
@@ -829,6 +838,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape') { const o = $('#rqov'
       api('portfolio_items?select=*&published=eq.true&order=sort.asc,created_at.desc'),
       api('site_content?key=eq.profile&select=value').catch(() => []),
       api('site_content?key=eq.partners&select=value').then(r => { PTN = ((r[0] || {}).value || {}).list || []; }).catch(() => {}),
+      api('site_content?key=eq.lists&select=value').then(r => applyLists((r[0] || {}).value)).catch(() => {}),
     ]);
     api('site_content?key=eq.pricing&select=value').then(r => { PR = (r[0] || {}).value || DEF_PRICES; paintPrices(); }).catch(() => { $('#prices').hidden = true; });
     ALL = items;

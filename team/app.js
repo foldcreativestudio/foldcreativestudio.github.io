@@ -474,6 +474,7 @@ async function loadAll() {
     const [p, c, t, f] = await Promise.all([S.api.profiles(), S.api.clients(), S.api.tasks(), isMgr() ? S.api.finance() : Promise.resolve([])]);
     S.profiles = p; S.clients = c; S.tasks = t; S.finance = Object.fromEntries(f.map(x => [x.task_id, x]));
   } catch (e) { toast(errMsg(e), true); }
+  await loadLists();
   await loadNotifs();
   render();
 }
@@ -1256,6 +1257,94 @@ const WORK_TOOLS = {ps:'فوتوشوب', ai:'إليستريتور', aigen:'صو�
 const WORK_INDS = {fmcg:'مواد غذائية (FMCG)', clinic:'عيادات', realestate:'عقارات', fashion:'براندات ملابس', food:'مطاعم وكافيهات', tourism:'منتجعات وسياحة', sports:'محتوى رياضي وكرة قدم', creators:'كونتنت كريتورز ويوتيوب', other:'مجالات تانية'};
 const WORK_CATS = {packaging:'تغليف وعبوات', identity:'لوجو وهوية', social:'سوشيال ميديا', motion:'ريلز وموشن', aiad:'إعلانات AI', mockup:'صور منتج و3D', print:'مطبوعات', cards:'كروت (مناسبات وبيزنس)', other:'حاجات تانية'};
 const isVideo = p => /\.(mp4|webm|mov|m4v)$/i.test(p || '') || /^data:video/.test(p || '');
+// ---- lists the admin can extend (service types, client fields, tools). Stored in site_content 'lists':
+// {cats:{key:{l,e}}, inds:{key:{l}}, tools:{key:{l,g}}}. Built-in items stay; 'other' is always last.
+const LIST_BASE = {cats:{...WORK_CATS}, inds:{...WORK_INDS}, tools:{...WORK_TOOLS}};
+const LIST_TARGET = {cats:WORK_CATS, inds:WORK_INDS, tools:WORK_TOOLS};
+const LIST_NAMES = {cats:'نوع الشغل (خدمة)', inds:'مجال العميل', tools:'البرامج'};
+S.lists = {cats:{}, inds:{}, tools:{}};
+function applyLists(v) {
+  v = v || {};
+  S.lists = {cats:v.cats || {}, inds:v.inds || {}, tools:v.tools || {}};
+  for (const n of ['cats', 'inds', 'tools']) {
+    const base = LIST_BASE[n], t = LIST_TARGET[n];
+    Object.keys(t).forEach(k => delete t[k]);
+    Object.keys(base).filter(k => k !== 'other').forEach(k => { t[k] = base[k]; });
+    Object.entries(S.lists[n]).forEach(([k, x]) => { if (!base[k] && x && x.l) t[k] = x.l; });
+    if (base.other) t.other = base.other;
+  }
+}
+async function loadLists() { try { applyLists(await S.api.siteContent('lists')); } catch (e) {} }
+async function addListItem(kind, label, extra) {
+  label = String(label || '').trim().slice(0, 60);
+  if (!label) throw new Error('اكتب اسم البند');
+  if (Object.values(LIST_TARGET[kind]).some(v => v.trim() === label)) throw new Error('البند ده موجود بالفعل');
+  let v = {}; try { v = await S.api.siteContent('lists'); } catch (e) {}
+  v = {cats:{}, inds:{}, tools:{}, ...v}; v[kind] = {...(v[kind] || {})};
+  const key = 'x' + Date.now().toString(36);
+  v[kind][key] = {l:label, ...(extra || {})};
+  await S.api.saveSiteContent('lists', v);
+  applyLists(v);
+  return key;
+}
+async function removeListItem(kind, key) {
+  let v = {}; try { v = await S.api.siteContent('lists'); } catch (e) {}
+  v = {cats:{}, inds:{}, tools:{}, ...v}; v[kind] = {...(v[kind] || {})}; delete v[kind][key];
+  await S.api.saveSiteContent('lists', v);
+  applyLists(v);
+}
+// admin: a "+ new item" choice at the end of a <select>; picking it opens a small inline box under the select
+function listAdder(sel, kind) {
+  if (!isAdmin()) return;
+  const opt = document.createElement('option'); opt.value = '__add'; opt.textContent = '➕ ضيف بند جديد…'; sel.appendChild(opt);
+  let prev = sel.value === '__add' ? '' : sel.value;
+  sel.addEventListener('focus', () => { if (sel.value !== '__add') prev = sel.value; });
+  sel.addEventListener('change', () => {
+    if (sel.value !== '__add') { prev = sel.value; return; }
+    sel.value = prev;
+    if (sel.nextElementSibling && sel.nextElementSibling.classList.contains('ladd')) { $('input', sel.nextElementSibling).focus(); return; }
+    const box = document.createElement('div'); box.className = 'ladd';
+    box.innerHTML = `${kind === 'cats' ? '<input class="inp" data-e maxlength="4" placeholder="😀" title="إيموجي للتاب في الموقع" style="width:56px;text-align:center">' : ''}<input class="inp" data-l placeholder="اسم البند الجديد"><button class="btn sm lime" type="button">ضيف</button><button class="btn sm" type="button" data-x>إلغاء</button>`;
+    sel.after(box); $('[data-l]', box).focus();
+    const done = () => box.remove();
+    $('[data-x]', box).onclick = done;
+    const save = async () => {
+      const b = $('.lime', box); b.disabled = true;
+      try {
+        const e = $('[data-e]', box), key = await addListItem(kind, $('[data-l]', box).value, e && e.value.trim() ? {e:e.value.trim()} : null);
+        const o = document.createElement('option'); o.value = key; o.textContent = LIST_TARGET[kind][key];
+        sel.insertBefore(o, sel.querySelector('option[value="other"]') || sel.querySelector('option[value="__add"]'));
+        sel.value = key; prev = key; done(); toast('اتضاف ✓ وبقى موجود في الموقع كمان');
+      } catch (x) { b.disabled = false; toast(errMsg(x), true); }
+    };
+    $('.lime', box).onclick = save;
+    $('[data-l]', box).onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); save(); } };
+  });
+}
+// admin panel: see / add / remove the extra items
+async function listsModal() {
+  await loadLists();
+  const m = modal(`<h2>🧩 البنود</h2><p class="muted small" style="margin-top:-4px">زوّد خدمات أو مجالات أو برامج جديدة. البنود الأساسية ثابتة، واللي بتضيفه بيظهر في الفورم وفي الموقع على طول. ده ليك إنت بس.</p><div id="lsts"></div>`, 'narrow');
+  const paint = () => {
+    $('#lsts', m).innerHTML = ['cats', 'inds', 'tools'].map(n => `<div class="pg-cat"><h3>${LIST_NAMES[n]}</h3>
+      <div class="lchips">${Object.entries(LIST_TARGET[n]).map(([k, l]) => { const mine = S.lists[n][k]; return `<span class="chip ${mine ? 'mine' : ''}">${mine && mine.e ? esc(mine.e) + ' ' : ''}${esc(l)}${mine ? `<button type="button" data-rm="${n}:${k}" title="امسح" aria-label="امسح ${esc(l)}">×</button>` : ''}</span>`; }).join('')}</div>
+      <div class="ladd">${n === 'cats' ? '<input class="inp" data-e maxlength="4" placeholder="😀" title="إيموجي للتاب في الموقع" style="width:56px;text-align:center">' : ''}${n === 'tools' ? '<input class="inp" data-g maxlength="3" dir="ltr" placeholder="Dt" title="حرفين بيظهروا في الأيقونة" style="width:62px;text-align:center">' : ''}<input class="inp" data-l placeholder="${n === 'cats' ? 'مثال: تصميمات DTF للملابس' : n === 'inds' ? 'مثال: صيدليات' : 'مثال: كانفا'}"><button class="btn sm lime" type="button" data-add="${n}">ضيف</button></div></div>`).join('');
+    m.querySelectorAll('[data-add]').forEach(b => b.onclick = async () => {
+      const box = b.parentElement, n = b.dataset.add, e = $('[data-e]', box), g = $('[data-g]', box);
+      const extra = {}; if (e && e.value.trim()) extra.e = e.value.trim(); if (g && g.value.trim()) extra.g = g.value.trim();
+      b.disabled = true;
+      try { await addListItem(n, $('[data-l]', box).value, extra); toast('اتضاف ✓'); paint(); if (S.view === 'work') paintWork(); } catch (x) { b.disabled = false; toast(errMsg(x), true); }
+    });
+    m.querySelectorAll('[data-rm]').forEach(b => b.onclick = async () => {
+      const [n, k] = b.dataset.rm.split(':');
+      const used = n === 'cats' ? (S.work || []).filter(p => p.category === k).length : n === 'inds' ? (S.work || []).filter(p => p.industry === k).length : (S.work || []).filter(p => (p.tools || []).includes(k)).length;
+      if (!confirm(used ? `فيه ${used} مشروع على البند ده. لو مسحته هيتشال من عليهم. تمسحه؟` : 'تمسح البند ده؟')) return;
+      try { await removeListItem(n, k); paint(); if (S.view === 'work') paintWork(); } catch (x) { toast(errMsg(x), true); }
+    });
+  };
+  paint();
+}
+
 async function loadWork(force) {
   if (S.work && !force) return S.work;
   try { S.work = await S.api.portfolio(); } catch (e) { S.work = []; toast(errMsg(e), true); }
@@ -1265,7 +1354,7 @@ async function renderWork() {
   const mgr = isMgr();
   $('#main').innerHTML = `<div class="head"><h1>أعمالنا</h1><span class="muted">البورتفوليو اللي العميل بيشوفه</span><span class="sp"></span>
       <button class="btn vio" id="wshare">${ICON.share.replace('<svg', '<svg width="18" height="18"')} ابعت للعميل</button>
-      ${isAdmin() ? '<button class="btn vio" id="worders">📊 طلبات الباقات</button>' : ''}${mgr ? '<button class="btn" id="wprice">الباقات والعروض</button><button class="btn" id="wabout">تعريف الاستوديو</button><button class="btn" id="wptn">🤝 شركات بنشتغل معاها</button><button class="btn lime" id="wnew">+ مشروع جديد</button>' : ''}</div>
+      ${isAdmin() ? '<button class="btn vio" id="worders">📊 طلبات الباقات</button><button class="btn" id="wlists">🧩 البنود</button>' : ''}${mgr ? '<button class="btn" id="wprice">الباقات والعروض</button><button class="btn" id="wabout">تعريف الاستوديو</button><button class="btn" id="wptn">🤝 شركات بنشتغل معاها</button><button class="btn lime" id="wnew">+ مشروع جديد</button>' : ''}</div>
     <div class="wk-tip">${shareRow('work', 'لينك صفحة أعمالنا', 'ده اللي تبعته لأي عميل: تعريف بينا + الخدمات + كل المشاريع المنشورة')}</div>
     <div class="pick" id="wcats" style="margin:14px 0"></div>
     <div id="wgrid" class="wk-grid"><div class="empty">بيحمّل…</div></div>`;
@@ -1273,6 +1362,7 @@ async function renderWork() {
   $('#wshare').onclick = shareModal;
   if (mgr) { $('#wnew').onclick = () => workForm(null); $('#wabout').onclick = aboutForm; $('#wptn').onclick = partnersForm; $('#wprice').onclick = () => packagesForm(); }
   if ($('#worders')) $('#worders').onclick = ordersModal;
+  if ($('#wlists')) $('#wlists').onclick = listsModal;
   await loadWork(true);
   paintWork();
 }
@@ -1348,6 +1438,7 @@ function workForm(p) {
       <label class="ck"><input type="checkbox" id="wfeat" ${p.featured ? 'checked' : ''}> مشروع مميز (يظهر كبير في الأول)</label></div>
     <div class="actions"><button class="btn lime big" id="wsave">حفظ</button>${!isNew ? `<a class="btn ghost" target="_blank" rel="noopener" href="${esc(LINKS.work() + '?p=' + p.id)}">شوفه زي العميل</a><span class="sp"></span><button class="btn ghost" id="wdel">مسح المشروع</button>` : ''}</div>
     <div class="small muted" id="wprog" style="margin-top:8px"></div>`, 'wide');
+  listAdder($('#wcat', m), 'cats'); listAdder($('#wind', m), 'inds');
   let coverFile = null;
   const pending = []; // {file, url}
   const paintCover = () => {
