@@ -188,6 +188,8 @@ section.s{padding:70px 0}
 .rqok .big{font-size:60px;line-height:1}
 .rqok h3{font-size:30px;margin:10px 0 6px}
 .rqok p{margin:0 0 18px;color:var(--ch70);font-weight:600}
+.tk{margin:0 auto 16px;max-width:720px;min-height:80px;display:grid;place-items:center;border-radius:16px;background:var(--ch08);color:var(--ch50);font-weight:700}
+.tk img{width:100%;display:block;border-radius:12px}
 @media (max-width:520px){.rqb .two{grid-template-columns:1fr}}
 
 /* about */
@@ -393,7 +395,7 @@ function paint() {
 }
 
 const DEF_PRICES = {packages:[]};
-let PR = DEF_PRICES, WA = '201144158832';
+let PR = DEF_PRICES, WA = '201144158832', MAIL = '', FB = 'https://www.facebook.com/profile.php?id=61597621763678', IG = 'https://www.instagram.com/foldcreativestudio10/';
 const GROUPS = {full:['باقات السوشيال الكاملة','تصميم + ريلز + محتوى، كل شهر'], design:['باقات التصاميم بس','تصميمات سوشيال شهرية من غير فيديو']};
 function paintPrices() {
   const pk = PR.packages || [];
@@ -499,8 +501,26 @@ function reqForm(name, price) {
       const r = await fetch(`${CFG.url}/rest/v1/rpc/request_package`, {method:'POST', headers:{apikey:CFG.key, Authorization:'Bearer ' + CFG.key, 'Content-Type':'application/json'},
         body:JSON.stringify({p:{...v, industry:ind, package:name, price, summary}})});
       if (!r.ok) throw new Error(await r.text());
+      let res = null; try { res = await r.json(); } catch (e) {}
+      const no = res && res.no ? 'FOLD-' + String(res.no).padStart(4, '0') : 'FOLD-' + String((res && res.task) || res || Date.now().toString(36)).replace(/-/g, '').slice(0, 6).toUpperCase();
+      const pk = (PR.packages || []).find(x => x.name === name) || {};
+      const end = PR.offer_until ? new Date(PR.offer_until + 'T23:59:59+02:00') : null, live = !!end && end > new Date();
+      const tk = {no, pkg:name, price, old:live && pk.old_price && +pk.old_price > +price ? pk.old_price : (pk.value && +pk.value > +price ? pk.value : ''),
+        tag:!(live && pk.old_price && +pk.old_price > +price) && pk.value && +pk.value > +price ? 'بتوفّر $' + (pk.value - price) : '', inc:String(pk.inc || '').split('\n').filter(Boolean).join(' · '), name:v.name, brand:v.company, phone:v.phone,
+        date:new Date().toLocaleDateString('ar-EG-u-nu-latn', {day:'numeric', month:'long', year:'numeric', timeZone:'Africa/Cairo'}),
+        wa:WA, waLocal:WA.startsWith('20') ? '0' + WA.slice(2) : '+' + WA, email:MAIL, ig:IG, fb:FB};
       ov.querySelector('.pv').innerHTML = `<button class="pv-x" aria-label="إغلاق">×</button><div class="rqok"><div class="big">🎉</div><h3>طلبك وصل!</h3><p>طلب باقة ${esc(name)} وصل لتيم FOLD، وحد مننا هيكلمك على ${esc(v.phone)} خلال 24 ساعة.</p>
-        <div class="cta" style="justify-content:center"><button class="btn lime" id="rqd">تمام</button><a class="btn" href="https://wa.me/${WA}?text=${encodeURIComponent('أهلاً FOLD، لسه طالب باقة ' + name + ' من الموقع باسم ' + v.name)}" target="_blank" rel="noopener">كلمنا واتساب</a></div></div>`;
+        <div class="tk" id="tkBox"><span>بنجهّز تذكرة طلبك…</span></div>
+        <div class="cta" style="justify-content:center"><button class="btn vio" id="tkPdf" disabled>نزّل التذكرة PDF</button><button class="btn" id="tkPng" disabled>نزّلها صورة</button></div>
+        <div class="cta" style="justify-content:center;margin-top:10px"><button class="btn lime" id="rqd">تمام</button><a class="btn" href="https://wa.me/${WA}?text=${encodeURIComponent('أهلاً FOLD، لسه طالب باقة ' + name + ' من الموقع باسم ' + v.name + ' · رقم الطلب ' + no)}" target="_blank" rel="noopener">كلمنا واتساب</a></div></div>`;
+      const fname = no + '-' + name.replace(/[^\w؀-ۿ-]+/g, '-');
+      FoldTicket.draw(tk).then(cv => {
+        const im = new Image(); im.src = cv.toDataURL('image/jpeg', 0.85); im.alt = 'تذكرة طلب ' + no;
+        $('#tkBox').innerHTML = ''; $('#tkBox').appendChild(im);
+        $('#tkPdf').disabled = $('#tkPng').disabled = false;
+        $('#tkPdf').onclick = () => FoldTicket.pdf(cv, fname);
+        $('#tkPng').onclick = () => FoldTicket.png(cv, fname);
+      }).catch(() => { $('#tkBox').hidden = true; $('#tkPdf').hidden = $('#tkPng').hidden = true; });
       $('#rqd').onclick = close; ov.querySelector('.pv-x').onclick = close;
     } catch (err) {
       btn.disabled = false; btn.textContent = 'ابعت الطلب';
@@ -558,8 +578,9 @@ addEventListener('keydown', e => { if (e.key === 'Escape') { const o = $('#rqov'
     const brands = new Set([...cl, ...ALL.map(p => (p.client || '').trim()).filter(Boolean)]);
     if (cl.length) { $('#clients').innerHTML = cl.map(c => `<span>${esc(c)}</span>`).join(''); $('#clientsWrap').hidden = false; }
     if (v.whatsapp) { WA = v.whatsapp.replace(/\D/g, ''); ['#heroWa', '#endWa'].forEach(s => $(s).href = 'https://wa.me/' + WA); paintPrices(); }
-    if (v.facebook) $('#endFb').href = v.facebook;
-    if (v.instagram) $('#endIg').href = v.instagram;
+    if (v.facebook) { FB = v.facebook; $('#endFb').href = v.facebook; }
+    if (v.instagram) { IG = v.instagram; $('#endIg').href = v.instagram; }
+    if (v.email) MAIL = v.email.trim();
     $('#stN').textContent = ALL.length ? ALL.length + '+' : '–';
     $('#stC').textContent = brands.size ? brands.size + '+' : '–';
     paint();
@@ -569,5 +590,6 @@ addEventListener('keydown', e => { if (e.key === 'Escape') { const o = $('#rqov'
   }
 })();
 </script>
+<script src="ticket.js" defer></script>
 </body>
 </html>

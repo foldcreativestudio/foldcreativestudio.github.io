@@ -204,6 +204,7 @@ function SupaAPI(url, key) {
     pubUrl(path) { return !path ? '' : /^(data:|https?:)/.test(path) ? path : `${url}/storage/v1/object/public/portfolio/${path.split('/').map(encodeURIComponent).join('/')}`; },
     async siteContent(key) { const d = ok(await sb.from('site_content').select('value').eq('key', key).maybeSingle()); return d ? d.value : {}; },
     async saveSiteContent(key, value) { ok(await sb.from('site_content').upsert({key, value, updated_at: nowIso()})); },
+    async packageOrders() { const r = await sb.from('package_orders').select('no,package,price,country,created_at').order('created_at', {ascending:false}); if (r.error) return null; return r.data; },
     subscribe(me, onNotif, onChange, onMessage) {
       if (channel) sb.removeChannel(channel);
       channel = sb.channel('fold-' + me.id)
@@ -387,6 +388,7 @@ function DemoAPI() {
     pubUrl(path) { return path || ''; },
     async siteContent(key) { return clone((db.site || {})[key] || {}); },
     async saveSiteContent(key, value) { db.site = db.site || {}; db.site[key] = value; save(); },
+    async packageOrders() { return null; },
     subscribe(_me, onNotif, onChange, onMessage) { subs = {onNotif, onChange, onMessage}; },
   };
 }
@@ -1227,13 +1229,14 @@ async function renderWork() {
   const mgr = isMgr();
   $('#main').innerHTML = `<div class="head"><h1>أعمالنا</h1><span class="muted">البورتفوليو اللي العميل بيشوفه</span><span class="sp"></span>
       <button class="btn vio" id="wshare">${ICON.share.replace('<svg', '<svg width="18" height="18"')} ابعت للعميل</button>
-      ${mgr ? '<button class="btn" id="wprice">الباقات والعروض</button><button class="btn" id="wabout">تعريف الاستوديو</button><button class="btn lime" id="wnew">+ مشروع جديد</button>' : ''}</div>
+      ${isAdmin() ? '<button class="btn vio" id="worders">📊 طلبات الباقات</button>' : ''}${mgr ? '<button class="btn" id="wprice">الباقات والعروض</button><button class="btn" id="wabout">تعريف الاستوديو</button><button class="btn lime" id="wnew">+ مشروع جديد</button>' : ''}</div>
     <div class="wk-tip">${shareRow('work', 'لينك صفحة أعمالنا', 'ده اللي تبعته لأي عميل: تعريف بينا + الخدمات + كل المشاريع المنشورة')}</div>
     <div class="pick" id="wcats" style="margin:14px 0"></div>
     <div id="wgrid" class="wk-grid"><div class="empty">بيحمّل…</div></div>`;
   bindShare($('.wk-tip'));
   $('#wshare').onclick = shareModal;
   if (mgr) { $('#wnew').onclick = () => workForm(null); $('#wabout').onclick = aboutForm; $('#wprice').onclick = () => packagesForm(); }
+  if ($('#worders')) $('#worders').onclick = ordersModal;
   await loadWork(true);
   paintWork();
 }
@@ -1365,6 +1368,24 @@ async function priceGuide() {
     <div class="small muted" style="margin-top:10px">الأسعار بالدولار. للعملاء في مصر حوّلها بسعر اليوم أو استخدم أسعارك بالجنيه.</div>
     ${isAdmin() ? '<div class="actions"><button class="btn lime" id="pgEdit">عدّل الأسعار</button><button class="btn" id="pgPk">عدّل الباقات والعرض</button></div>' : ''}`, 'narrow');
   if ($('#pgEdit', m)) { $('#pgEdit', m).onclick = () => guideForm(g); $('#pgPk', m).onclick = () => packagesForm(pk); }
+  if (isAdmin()) { const box = document.createElement('div'); box.className = 'pg-cat'; $('.pg-note', m).after(box); paintOrders(box, pk.packages || []); }
+}
+// admin-only: how many clients ordered each package from the site
+async function paintOrders(box, pkgs) {
+  let list = null;
+  try { list = await S.api.packageOrders(); } catch (e) {}
+  if (!list) list = S.tasks.filter(t => /^طلب باقة .+?:/.test(t.title || '')).map(t => ({package:t.title.replace(/^طلب باقة (.+?):.*$/, '$1'), created_at:t.created_at}));
+  const mon = new Date(); mon.setDate(1); mon.setHours(0, 0, 0, 0);
+  const names = [...new Set([...pkgs.map(p => p.name), ...list.map(o => o.package)])];
+  const row = n => { const os = list.filter(o => o.package === n), mo = os.filter(o => new Date(o.created_at) >= mon).length;
+    return `<div class="oc"><b>${esc(n)}</b><span class="oc-n">${os.length}</span><small>${mo ? `${mo} الشهر ده` : 'مفيش الشهر ده'}${os[0] ? ` · آخر طلب ${new Date(os[0].created_at).toLocaleDateString('ar-EG-u-nu-latn', {day:'numeric', month:'short'})}` : ''}</small></div>`; };
+  box.innerHTML = `<h3>طلبات الباقات من الموقع <span class="muted small">(ليك إنت بس)</span></h3>
+    <div class="ocs">${names.map(row).join('')}</div><div class="small muted" style="margin-top:6px">الإجمالي: ${list.length} طلب</div>`;
+}
+async function ordersModal() {
+  let pk = {}; try { pk = await S.api.siteContent('pricing'); } catch (e) {}
+  const m = modal('<h2>عدّاد طلبات الباقات</h2><div id="ocBox"><div class="muted">بيحمّل…</div></div>', 'narrow');
+  paintOrders($('#ocBox', m), pk.packages || []);
 }
 function guideForm(v) {
   const items = (v.items || []).map(x => ({...x}));
@@ -1425,10 +1446,10 @@ async function aboutForm() {
     <label class="f">مين إحنا</label><textarea class="inp" id="aa" style="min-height:120px">${esc(v.about)}</textarea>
     <label class="f">براندات اشتغلنا معاها (افصل بينهم بفاصلة)</label><input class="inp" id="ac" value="${esc(v.clients)}" placeholder="Egy Food، ...">
     <div class="grid2"><div><label class="f">واتساب (بكود الدولة)</label><input class="inp" id="aw" dir="ltr" value="${esc(v.whatsapp)}"></div><div><label class="f">إنستجرام</label><input class="inp" id="ai" dir="ltr" value="${esc(v.instagram)}" placeholder="https://instagram.com/..."></div></div>
-    <label class="f">فيسبوك</label><input class="inp" id="af" dir="ltr" value="${esc(v.facebook)}">
+    <div class="grid2"><div><label class="f">فيسبوك</label><input class="inp" id="af" dir="ltr" value="${esc(v.facebook)}"></div><div><label class="f">إيميل الاستوديو (بيظهر في تذكرة الطلب)</label><input class="inp" id="ae" type="email" dir="ltr" value="${esc(v.email)}" placeholder="hello@..."></div></div>
     <div class="actions"><button class="btn lime big" id="asave">حفظ</button><a class="btn ghost" target="_blank" rel="noopener" href="${esc(LINKS.work())}">افتح الصفحة</a></div>`, 'narrow');
   $('#asave', m).onclick = async () => {
-    const val = {...v, tagline:$('#at', m).value.trim(), about:$('#aa', m).value.trim(), clients:$('#ac', m).value.trim(), whatsapp:$('#aw', m).value.replace(/\D/g, ''), instagram:$('#ai', m).value.trim(), facebook:$('#af', m).value.trim()};
+    const val = {...v, tagline:$('#at', m).value.trim(), about:$('#aa', m).value.trim(), clients:$('#ac', m).value.trim(), whatsapp:$('#aw', m).value.replace(/\D/g, ''), instagram:$('#ai', m).value.trim(), facebook:$('#af', m).value.trim(), email:$('#ae', m).value.trim()};
     try { await S.api.saveSiteContent('profile', val); closeModal(); toast('اتحفظ'); } catch (e) { toast(errMsg(e), true); }
   };
 }
