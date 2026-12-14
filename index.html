@@ -375,6 +375,14 @@ section.s{padding:70px 0}
   section.s{padding:52px 0}
   .brand b{font-size:17px}
 }
+@media (max-width:560px){
+  .top .wrap{gap:8px}
+  .top .btn{margin-inline-start:0}
+  .top [data-theme-slot]{margin-inline-start:auto}
+  .top .btn.acct .tx{display:none}
+  .top .btn{padding:7px 12px}
+}
+@media (max-width:420px){.top .brand b{display:none}}
 @media (max-width:520px){
   .grid{grid-template-columns:1fr}
   .svcs{grid-template-columns:1fr}
@@ -403,7 +411,7 @@ section.s{padding:70px 0}
 <header class="top"><div class="wrap">
   <a class="brand" href="#top"><img src="team/logo.png" alt="FOLD"><b>FOLD <span>STUDIO</span></b></a>
   <nav><a href="#work">شغلنا</a><a href="#about">مين إحنا</a><a href="#services">خدماتنا</a><a href="#prices">الباقات</a><a href="#process">بنشتغل إزاي</a></nav>
-  <span data-theme-slot></span><a class="btn acct" href="account/" id="topAcct">👤 حسابي</a><a class="btn lime" href="brief/" id="topBrief">ابدأ مشروعك</a>
+  <span data-theme-slot></span><a class="btn acct" href="account/" id="topAcct">👤<span class="tx"> حسابي</span></a><a class="btn lime" href="brief/" id="topBrief">ابدأ مشروعك</a>
 </div></header>
 
 <div class="hero" id="top"><div class="wrap">
@@ -844,6 +852,6 @@ addEventListener('keydown', e => { if (e.key === 'Escape') { const o = $('#rqov'
 })();
 </script>
 <script src="ticket.js" defer></script>
-<script src="assets/track.js" defer></script>
+<script src="assets/track.js" defer></script><script src="assets/winter.js" defer></script>
 </body>
 </html>
