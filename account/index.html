@@ -103,9 +103,9 @@ main{padding:34px 0 70px}
 </head>
 <body>
 <header class="top"><div class="wrap">
-  <a class="brand" href="../work/"><img src="../team/logo.png" alt="FOLD"><b>FOLD <span>STUDIO</span></b></a>
+  <a class="brand" href="../"><img src="../team/logo.png" alt="FOLD"><b>FOLD <span>STUDIO</span></b></a>
   <span class="sp"></span>
-  <a class="btn" href="../work/#prices">الباقات</a>
+  <a class="btn" href="../#prices">الباقات</a>
   <button class="btn lime" id="outBtn" hidden>خروج</button>
 </div></header>
 <main><div class="wrap" id="app"><div class="empty">بيحمّل…</div></div></main>
@@ -218,12 +218,12 @@ async function dash(fresh) {
     <div class="hello"><div><span class="tier">${tier[2]} ${esc(tier[1])}</span>
       <h1 style="margin-top:10px">${fresh ? 'أهلاً بيك في FOLD يا' : 'أهلاً يا'} <span>${esc(ME.full_name.split(' ')[0])}</span></h1>
       <div class="prog">${next ? `<div class="bar"><i style="width:${Math.round(n / next[0] * 100)}%"></i></div><small>${next[0] - n === 1 ? 'باقة كمان' : (next[0] - n) + ' باقات كمان'} وتبقى ${esc(next[1])} ${next[2]} وتفتحلك عروض أكبر</small>` : '<small>إنت في أعلى مستوى عضوية 👑 شكراً إنك معانا</small>'}</div></div>
-      <span class="sp"></span><a class="btn lime" href="../work/#prices">اطلب باقة</a></div>
+      <span class="sp"></span><a class="btn lime" href="../#prices">اطلب باقة</a></div>
     <div class="grid">
       <div>
         <div class="sec card" style="margin-bottom:24px"><h2>باقاتي ${n ? `<em>${n}</em>` : ''}</h2>
           ${(ordR.data || []).map(o => { const s = STATUS[o.status] || STATUS.new; return `<div class="ord"><div><b>${esc(o.package)}</b><div class="no">FOLD-${String(o.no).padStart(4, '0')} · ${day(o.created_at)}</div></div><span class="sp"></span>${o.price ? `<span class="hint">$${esc(o.price)}/شهر</span>` : ''}<span class="st ${s[1]}">${s[0]}</span></div>`; }).join('')
-            || `<div class="empty">لسه ما طلبتش باقات من حسابك.<br><a class="btn sm lime" style="margin-top:10px" href="../work/#prices">شوف الباقات</a></div>`}
+            || `<div class="empty">لسه ما طلبتش باقات من حسابك.<br><a class="btn sm lime" style="margin-top:10px" href="../#prices">شوف الباقات</a></div>`}
           <p class="hint" style="margin:6px 0 0">الطلبات اللي بتعملها وإنت داخل على حسابك بتظهر هنا.</p></div>
         <div class="sec card"><h2>عندك مشكلة أو سؤال؟</h2>
           <div id="tks">${tickets.map(t => { const last = (t.ticket_messages || []).filter(m => m.staff).map(m => m.created_at).sort().pop(); const unread = last && last > t.customer_seen;

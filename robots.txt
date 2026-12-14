@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+Disallow: /team/
+Sitemap: https://foldcreativestudio.github.io/sitemap.xml

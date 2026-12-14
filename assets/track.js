@@ -20,7 +20,7 @@
     var dev = /iPad|Tablet/.test(ua) ? 'tablet' : /Mobi|Android|iPhone/.test(ua) ? 'mobile' : 'desktop';
     var os = /Android/.test(ua) ? 'Android' : /iPhone|iPad|iPod/.test(ua) ? 'iOS' : /Windows/.test(ua) ? 'Windows' : /Mac OS/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : 'other';
     var path = location.pathname.replace(/\/index\.html$/, '/'), seg = path.split('/').filter(Boolean).filter(function (s) { return s !== 'fold-brief'; });
-    var page = seg[0] === 'work' ? 'work' : seg[0] === 'account' ? 'account' : !seg.length ? 'brief' : seg[0];
+    var page = !seg.length || seg[0] === 'work' ? 'work' : seg[0];
     if (q.get('p')) page += '?p=' + q.get('p').slice(0, 40);
     var id = null, vis = 0, since = document.visibilityState === 'visible' ? Date.now() : 0, buf = [], t0 = Date.now();
     var dur = function () { return Math.round((vis + (since ? Date.now() - since : 0)) / 1000); };

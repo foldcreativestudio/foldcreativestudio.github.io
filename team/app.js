@@ -1219,7 +1219,7 @@ function passwordModal() {
 // ================================================================= share links (brief + portfolio)
 const LINKS = {
   brief: () => new URL('../brief/', location.href).href,
-  work: () => new URL('../work/', location.href).href,
+  work: () => new URL('../', location.href).href,
 };
 const SHARE_MSG = {
   brief: 'أهلاً بحضرتك 👋\nعشان نفهم طلبك بالظبط، جاوب على البريف ده (دقيقتين بس، أغلبه ضغطات):\n',
@@ -1396,7 +1396,7 @@ function workForm(p) {
 async function renderSite() {
   const tab = S.siteTab || 'support';
   $('#main').innerHTML = `<div class="head"><h1>حسابات الموقع</h1><span class="muted">العملاء اللي عملوا حساب، مشاكلهم، وتعليقاتهم</span><span class="sp"></span>
-      ${isAdmin() ? '<button class="btn lime" id="moffers">🎁 عروض الأعضاء</button>' : ''}<a class="btn" href="${esc(LINKS.work().replace(/work\/?$/, 'account/'))}" target="_blank" rel="noopener">صفحة الحسابات</a></div>
+      ${isAdmin() ? '<button class="btn lime" id="moffers">🎁 عروض الأعضاء</button>' : ''}<a class="btn" href="${esc(new URL('../account/', location.href).href)}" target="_blank" rel="noopener">صفحة الحسابات</a></div>
     <div class="pick" id="stabs" style="margin:6px 0 16px">${[...(isAdmin() ? [['visits', '📈 الزوار']] : []), ['support', '🆘 المشاكل'], ['comments', '💬 التعليقات'], ['members', '👤 الأعضاء']].map(([k, l]) => `<button data-st="${k}" class="${k === tab ? 'on' : ''}">${l}<span class="nb" data-stb="${k}" hidden></span></button>`).join('')}</div>
     <div id="sbody"><div class="empty">بيحمّل…</div></div>`;
   $$('[data-st]').forEach(b => b.onclick = () => { S.siteTab = b.dataset.st; renderSite(); });

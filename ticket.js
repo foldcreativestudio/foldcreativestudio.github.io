@@ -6,7 +6,7 @@
   let qrLib = null;
   function loadQR() {
     if (window.qrcode) return Promise.resolve(window.qrcode);
-    if (!qrLib) qrLib = new Promise((res, rej) => { const s = document.createElement('script'); s.src = '../assets/vendor/qrcode.js'; s.onload = () => res(window.qrcode); s.onerror = rej; document.head.appendChild(s); });
+    if (!qrLib) qrLib = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'assets/vendor/qrcode.js'; s.onload = () => res(window.qrcode); s.onerror = rej; document.head.appendChild(s); });
     return qrLib;
   }
   function rr(x, y, w, h, r) { const p = new Path2D(); p.roundRect(x, y, w, h, r); return p; }
@@ -33,7 +33,7 @@
   async function draw(d) {
     const q = await loadQR();
     try { await Promise.all(['64px Lalezar', '64px Melons'].map(f => document.fonts.load(f))); } catch (e) {}
-    const logo = await Promise.all(['star', 'row0', 'row1', 'row2'].map(n => img('../assets/intro/' + n + '.webp')));
+    const logo = await Promise.all(['star', 'row0', 'row1', 'row2'].map(n => img('assets/intro/' + n + '.webp')));
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const ctx = cv.getContext('2d');
     // background: violet with lime stripes
