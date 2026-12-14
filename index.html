@@ -802,7 +802,7 @@ function consultForm() {
   const ch = (n, opts, type) => `<div class="ch">${opts.map(o => `<label><input type="${type || 'radio'}" name="${n}" value="${esc(o)}"><span>${esc(o)}</span></label>`).join('')}</div>`;
   const ov = document.createElement('div'); ov.className = 'ov'; ov.id = 'csov';
   ov.innerHTML = `<div class="pv rq cs" role="dialog" aria-modal="true" aria-label="استشارة مجانية"><button class="pv-x" aria-label="إغلاق">×</button>
-    <div class="pv-h"><h2>استشارة مجانية 🎁</h2><div class="meta"><span>ببلاش · من غير أي التزام</span></div><p style="font-size:15px">قبل ما تختار خطة أو تبعت بريف: قولنا وضعك، وإحنا نشوف صفحاتك ونحدد المشكلة الحقيقية، ونرجعلك خلال 24 ساعة بخطة على مقاسك.</p></div>
+    <div class="pv-h"><h2>استشارة مجانية 🎁</h2><div class="meta"><span>ببلاش · من غير أي التزام</span></div><p style="font-size:15px">قبل أي خطة أو بريف، فريقنا بيدرس نشاطك وصفحاتك بالتفصيل، ويحدد المشكلة الحقيقية اللي واقفة قدام نموّك، وكل معلومة هتشاركها معانا هتكون جزء من الحل. وخلال 24 ساعة هنرجعلك بخطة مصممة مخصوص ليك.</p></div>
     <form class="rqb" id="csf" novalidate>
       <div class="step"><b><i>1</i>عرّفنا بيك</b>
         <div class="two"><div><label class="l" for="csn">اسمك *</label><input type="text" id="csn" autocomplete="name"></div>
