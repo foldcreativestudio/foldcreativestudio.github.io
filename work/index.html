@@ -102,6 +102,47 @@ section.s{padding:70px 0}
 .empty{border:2.5px dashed var(--ch15);border-radius:22px;padding:50px 20px;text-align:center;color:var(--ch50);grid-column:1/-1}
 .more{text-align:center;margin-top:26px}
 
+/* campaign showcase (auto-sliding, pause, manual) */
+.show{position:relative}
+.csv{position:relative;overflow:hidden;border:2.5px solid var(--ch);border-radius:28px;background:var(--ch);box-shadow:var(--sh);touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.csv::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(-12deg,transparent 0 60px,rgba(231,255,0,.05) 60px 64px,transparent 64px 96px,rgba(255,30,138,.05) 96px 100px);pointer-events:none}
+.trk{display:flex;transition:transform .75s cubic-bezier(.7,0,.2,1);will-change:transform}
+.trk.drag{transition:none}
+.sl{flex:0 0 100%;min-width:0;padding:26px 30px;position:relative;box-sizing:border-box}
+.sl-in{display:grid;grid-template-columns:300px 1fr;gap:28px;align-items:center}
+.sl-info{color:#fff;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.sl-no{font:400 64px/1 Melons,Lalezar,var(--body);color:var(--lime);letter-spacing:1px}
+.sl-no small{font-size:22px;color:rgba(255,255,255,.45)}
+.sl-hero{background:var(--mag);color:#fff;border:2px solid #fff;border-radius:999px;padding:2px 12px;font:400 15px Lalezar,var(--body);transform:rotate(-3deg)}
+.sl-info .cat{display:inline-block;font-size:12.5px;font-weight:800;border:1.5px solid #fff;border-radius:999px;padding:1px 10px}
+.sl-info h3{font:400 clamp(28px,3vw,38px)/1.15 Lalezar,var(--body);margin:0;color:#fff}
+.sl-info .cl{color:var(--lime);font-weight:700;font-size:15px}
+.sl-info p{margin:0;color:rgba(255,255,255,.78);font-size:15px;line-height:1.7}
+.sl-info .btn{margin-top:6px}
+.sl-imgs{display:flex;gap:14px;height:520px;justify-content:center;align-items:center}
+.sl-imgs img{display:block;max-height:100%;max-width:calc((100% - 28px) / 3);width:auto;height:auto;border-radius:14px;border:2.5px solid #fff;box-shadow:6px 6px 0 var(--lime);cursor:zoom-in;-webkit-user-drag:none;background:#fff}
+.sl.on .sl-imgs img{animation:slUp .7s cubic-bezier(.2,.8,.2,1) both}
+.sl.on .sl-imgs img:nth-child(2){animation-delay:.12s}.sl.on .sl-imgs img:nth-child(3){animation-delay:.24s}
+@keyframes slUp{from{opacity:0;transform:translateY(34px) scale(.94)}to{opacity:1;transform:none}}
+.ctl{display:flex;align-items:center;gap:10px;margin:16px 0 12px}
+.ctl button{width:46px;height:46px;border-radius:50%;border:2.5px solid var(--ch);background:#fff;font:800 20px/1 var(--body);cursor:pointer;box-shadow:3px 3px 0 var(--ch);display:grid;place-items:center}
+.ctl button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ch)}
+.ctl #shPlay{background:var(--lime);font-size:13px;letter-spacing:-2px}
+.ctl .cnt{font:400 22px Lalezar,var(--body);margin-inline-start:6px}
+.ctl .cnt b{color:var(--mag)}
+.ctl .hint{color:var(--ch50);font-size:13.5px;margin-inline-start:auto}
+.thumbs{display:flex;gap:12px;overflow-x:auto;padding:4px 4px 12px;scrollbar-width:thin}
+.th{flex:0 0 150px;border:2.5px solid var(--ch);border-radius:16px;background:#fff;padding:0;cursor:pointer;overflow:hidden;text-align:start;font:inherit;position:relative;opacity:.6;transition:opacity .2s,transform .2s}
+.th.on{opacity:1;transform:translateY(-3px);box-shadow:4px 4px 0 var(--ch)}
+.th .ti{height:96px;background:var(--ch);display:grid;place-items:center}
+.th .ti img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.th span{display:block;font:700 13px var(--body);padding:6px 8px 9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.th i{position:absolute;bottom:0;inset-inline-start:0;height:4px;width:0;background:var(--mag)}
+.th.on i{width:calc(var(--p,0) * 100%)}
+@media (max-width:900px){.sl-in{grid-template-columns:1fr;gap:18px}.sl-no{font-size:44px}.sl-imgs{height:380px}}
+@media (max-width:560px){.sl{padding:18px}.sl-in{gap:12px}.sl-no{font-size:36px}.sl-info{gap:5px}.sl-info .cat{display:none}.sl-info h3{font-size:24px}.sl-imgs{height:250px;gap:10px}.sl-imgs img{max-width:calc((100% - 10px) / 2)}.sl-imgs img:nth-child(3){display:none}.sl-info p{display:none}.ctl .hint{display:none}.ctl button{width:42px;height:42px}}
+@media (prefers-reduced-motion:reduce){.trk{transition:none}.sl.on .sl-imgs img{animation:none}}
+
 /* prices */
 .prtabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
 .prtabs button{border:2px solid var(--ch);background:#fff;border-radius:999px;padding:7px 16px;font:700 14.5px var(--body);cursor:pointer}
@@ -330,9 +371,9 @@ section.s{padding:70px 0}
 <div class="ticker" aria-hidden="true"><div id="tick"></div></div>
 
 <section class="s" id="work"><div class="wrap">
-  <div class="sh"><span class="tag">البورتفوليو</span><h2>شغلنا</h2><p>اختار نوع الشغل، ودوس على أي مشروع تشوف تفاصيله وصوره.</p></div>
+  <div class="sh"><span class="tag">البورتفوليو</span><h2>شغلنا</h2><p>الحملات بتعدّي قدامك لوحدها. وقّفها أو اسحب يمين وشمال، ودوس على أي تصميم تشوف الحملة كاملة.</p></div>
   <div class="filters" id="filters"></div>
-  <div class="grid" id="grid"><div class="empty">بيحمّل الشغل…</div></div>
+  <div class="show" id="show"><div class="empty">بيحمّل الشغل…</div></div>
 </div></section>
 
 <section class="s about" id="about"><div class="wrap">
@@ -398,29 +439,88 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const pub = p => !p ? '' : /^https?:/.test(p) ? p : `${CFG.url}/storage/v1/object/public/portfolio/${p.split('/').map(encodeURIComponent).join('/')}`;
 const isVid = p => /\.(mp4|webm|mov|m4v)$/i.test(p || '');
 const api = path => fetch(`${CFG.url}/rest/v1/${path}`, {headers:{apikey:CFG.key, Authorization:'Bearer ' + CFG.key}}).then(r => r.ok ? r.json() : Promise.reject(r.status));
-let ALL = [], CAT = 'all', SHOWN = 9;
+let ALL = [], CAT = 'all';
 $('#yr').textContent = new Date().getFullYear();
 $('#tick').innerHTML = (Array(2).fill(['تغليف وعبوات','لوجو وهوية','سوشيال ميديا','ريلز وموشن','إعلانات AI','صور منتج 3D','مطبوعات'].map(x => `${x}<i>✦</i>`).join('')).join(''));
 
 function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2200); }
 function cover(p) { return p.cover_path || ((p.gallery || []).find(g => !isVid(g.path)) || {}).path; }
 
+let SH = {i:0, list:[], t0:0, el:0, paused:false, hover:false, vis:true, raf:0};
+const SH_DUR = 5500;
 function paint() {
   const cats = Object.keys(CATS).filter(k => ALL.some(p => p.category === k));
   $('#filters').innerHTML = cats.length > 1 ? [['all', 'الكل'], ...cats.map(k => [k, CATS[k]])].map(([k, l]) => `<button class="${CAT === k ? 'on' : ''}" data-c="${k}">${esc(l)}</button>`).join('') : '';
-  document.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { CAT = b.dataset.c; SHOWN = 9; paint(); });
+  document.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { CAT = b.dataset.c; paint(); });
   const list = ALL.filter(p => CAT === 'all' || p.category === CAT);
-  const firstBig = CAT === 'all' ? list.findIndex(p => p.featured) : -1;
-  $('#grid').innerHTML = list.slice(0, SHOWN).map((p, i) => {
-    const c = cover(p);
-    return `<button class="pj c-${esc(p.category)}${p.featured && i === firstBig ? ' big' : ''}" data-p="${p.id}">
-      <div class="im">${c ? `<img src="${esc(pub(c))}" alt="${esc(p.title)}" loading="lazy">` : `<span class="ph">${esc(p.title)}</span>`}${p.video_url || (p.gallery || []).some(g => isVid(g.path)) ? '<span class="play">▶ فيديو</span>' : ''}</div>
-      <div class="bd"><span class="cat">${esc(CATS[p.category] || p.category)}</span><h3>${esc(p.title)}</h3><div class="cl">${esc([p.client, p.year].filter(Boolean).join(' · '))}</div></div></button>`;
-  }).join('') || '<div class="empty">قريب جداً هنا هتلاقي شغلنا. لحد ما نرفعه، <a href="../">ابعتلنا البريف</a> ونوريك أمثلة على الواتساب.</div>';
-  if ($('#more')) $('#more').remove();
-  if (list.length > SHOWN) { $('#grid').insertAdjacentHTML('afterend', '<div class="more" id="more"><button class="btn">شوف أكتر</button></div>'); $('#more').onclick = () => { SHOWN += 9; paint(); }; }
-  document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => openP(b.dataset.p));
+  SH.list = list; SH.i = 0; SH.el = 0;
+  if (!list.length) { $('#show').innerHTML = '<div class="empty">قريب جداً هنا هتلاقي شغلنا. لحد ما نرفعه، <a href="../">ابعتلنا البريف</a> ونوريك أمثلة على الواتساب.</div>'; return; }
+  const imgsOf = p => [p.cover_path, ...(p.gallery || []).map(g => g.path)].filter(m => m && !isVid(m));
+  const pad = n => String(n).padStart(2, '0');
+  $('#show').innerHTML = `<div class="csv" id="sv"><div class="trk" id="trk">${list.map((p, i) => {
+      const im = imgsOf(p);
+      return `<article class="sl c-${esc(p.category)}" aria-roledescription="slide" aria-label="${i + 1} / ${list.length}">
+        <div class="sl-in"><div class="sl-info">
+          <span class="sl-no">${pad(i + 1)}<small> / ${pad(list.length)}</small></span>
+          ${p.featured && i === 0 ? '<span class="sl-hero">⭐ الحملة الأقوى</span>' : ''}
+          <span class="cat">${esc(CATS[p.category] || p.category)}</span>
+          <h3>${esc(p.title)}</h3>
+          <div class="cl">${esc([p.client, p.year].filter(Boolean).join(' · '))}</div>
+          ${p.summary ? `<p>${esc(p.summary)}</p>` : ''}
+          <button class="btn lime sm" data-p="${p.id}">شوف الحملة كاملة${im.length > 1 ? ` · ${im.length} تصميم` : ''}</button>
+        </div>
+        <div class="sl-imgs">${im.slice(0, 3).map(m => `<img src="${esc(pub(m))}" alt="${esc(p.title)}" loading="${i < 2 ? 'eager' : 'lazy'}" draggable="false" data-p="${p.id}">`).join('') || `<span class="ph">${esc(p.title)}</span>`}</div></div>
+      </article>`; }).join('')}</div></div>
+    <div class="ctl">
+      <button id="shPrev" aria-label="اللي قبله">→</button>
+      <button id="shPlay" aria-label="إيقاف">&#10074;&#10074;</button>
+      <button id="shNext" aria-label="اللي بعده">←</button>
+      <span class="cnt"><b id="shN">1</b> / ${list.length}</span>
+      <span class="hint">اسحب يمين أو شمال للتقليب</span>
+    </div>
+    <div class="thumbs" id="thumbs">${list.map((p, i) => { const c = cover(p); return `<button class="th" data-i="${i}" aria-label="${esc(p.title)}"><div class="ti">${c ? `<img src="${esc(pub(c))}" alt="" loading="lazy">` : ''}</div><span>${esc(p.title)}</span><i></i></button>`; }).join('')}</div>`;
+  const sv = $('#sv'), trk = $('#trk');
+  $('#shPrev').onclick = () => shGo(SH.i - 1, true);
+  $('#shNext').onclick = () => shGo(SH.i + 1, true);
+  $('#shPlay').onclick = () => { SH.paused = !SH.paused; shPlayBtn(); };
+  document.querySelectorAll('.th').forEach(b => b.onclick = () => shGo(+b.dataset.i, true));
+  sv.onmouseenter = () => SH.hover = true; sv.onmouseleave = () => SH.hover = false;
+  // drag / swipe
+  let sx = 0, sy = 0, dx = 0, drag = false, moved = false;
+  sv.addEventListener('pointerdown', e => { if (e.button) return; sx = e.clientX; sy = e.clientY; dx = 0; drag = true; moved = false; });
+  addEventListener('pointermove', e => {
+    if (!drag) return; dx = e.clientX - sx;
+    if (!moved && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(e.clientY - sy)) { moved = true; trk.classList.add('drag'); }
+    if (moved) trk.style.transform = `translateX(calc(${SH.i * 100}% + ${dx}px))`;
+  });
+  const end = () => { if (!drag) return; drag = false; trk.classList.remove('drag');
+    if (moved && Math.abs(dx) > 50) shGo(SH.i + (dx > 0 ? 1 : -1), true); else shGo(SH.i);
+    if (moved) { sv.dataset.moved = 1; setTimeout(() => delete sv.dataset.moved, 50); } };
+  addEventListener('pointerup', end); addEventListener('pointercancel', end);
+  document.querySelectorAll('#show [data-p]').forEach(b => b.onclick = () => { if (!sv.dataset.moved) openP(b.dataset.p); });
+  if ('IntersectionObserver' in window) new IntersectionObserver(es => SH.vis = es[0].isIntersecting, {threshold:.25}).observe(sv);
+  shGo(0); shPlayBtn();
+  if (!SH.raf) { let last = performance.now(); const tick = t => { const dt = t - last; last = t;
+      const run = SH.list.length > 1 && !SH.paused && !SH.hover && SH.vis && !document.hidden && !$('#ov') && !$('#rqov');
+      if (run) { SH.el += dt; if (SH.el >= SH_DUR) shGo(SH.i + 1); }
+      const th = document.querySelector('.th.on'); if (th) th.style.setProperty('--p', Math.min(1, SH.el / SH_DUR));
+      SH.raf = requestAnimationFrame(tick); };
+    SH.raf = requestAnimationFrame(tick); }
 }
+function shPlayBtn() { const b = $('#shPlay'); if (!b) return; b.innerHTML = SH.paused ? '&#9654;' : '&#10074;&#10074;'; b.setAttribute('aria-label', SH.paused ? 'تشغيل' : 'إيقاف'); }
+function shGo(i, user) {
+  const n = SH.list.length; if (!n) return;
+  SH.i = (i % n + n) % n; SH.el = 0;
+  const trk = $('#trk'); if (!trk) return;
+  trk.style.transform = `translateX(${SH.i * 100}%)`;
+  document.querySelectorAll('.sl').forEach((s, k) => { s.classList.toggle('on', k === SH.i); s.setAttribute('aria-hidden', k !== SH.i); });
+  document.querySelectorAll('.th').forEach((t, k) => { t.classList.toggle('on', k === SH.i); if (k !== SH.i) t.style.setProperty('--p', 0); });
+  $('#shN').textContent = SH.i + 1;
+  const th = document.querySelector('.th.on'), box = $('#thumbs');
+  if (th && box) box.scrollTo({left: th.offsetLeft - box.clientWidth / 2 + th.clientWidth / 2, behavior:'smooth'});
+}
+addEventListener('keydown', e => { if ($('#ov') || $('#rqov') || !SH.vis || /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName)) return;
+  if (e.key === 'ArrowLeft') shGo(SH.i + 1, true); else if (e.key === 'ArrowRight') shGo(SH.i - 1, true); });
 
 const DEF_PRICES = {packages:[]};
 let PR = DEF_PRICES, WA = '201144158832', MAIL = '', FB = 'https://www.facebook.com/profile.php?id=61597621763678', IG = 'https://www.instagram.com/foldcreativestudio10/';
@@ -665,7 +765,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape') { const o = $('#rqov'
     paint();
     const id = new URLSearchParams(location.search).get('p'); if (id) openP(id, true);
   } catch (e) {
-    $('#grid').innerHTML = '<div class="empty">مقدرناش نحمّل الشغل دلوقتي. جرّب تعمل ريفريش.</div>';
+    $('#show').innerHTML = '<div class="empty">مقدرناش نحمّل الشغل دلوقتي. جرّب تعمل ريفريش.</div>';
   }
 })();
 </script>
