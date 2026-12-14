@@ -199,13 +199,13 @@ section.s{padding:70px 0}
 .pk .was{display:flex;align-items:center;gap:8px;font-weight:800}
 .pk .was s{opacity:.6;font-size:18px}
 .pk .was em{font-style:normal;background:var(--mag);color:#fff;border:2px solid var(--ch);border-radius:999px;padding:0 10px;font-size:13px}
-.pk.pop .was em{background:var(--lime);color:var(--ch)}
+.pk.pop .was em{background:var(--lime);color:#1A1A1A}
 .pkfoot{text-align:center;margin:34px 0 0;font-weight:700;color:var(--ch70)}
 .perks{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0 4px}
 .perks div{border:2.5px solid var(--ch);border-radius:16px;padding:10px 12px;font-weight:800;font-size:14.5px;background:var(--lime);display:flex;gap:8px;align-items:center;box-shadow:3px 3px 0 var(--shc);color:#1A1A1A}
 .perks div:nth-child(2){background:var(--card)}.perks div:nth-child(3){background:var(--vio);color:#fff}.perks div:nth-child(4){background:var(--mag);color:#fff}
 .perks i{font-style:normal;font-size:20px}
-.pk .save{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;background:var(--lime);color:var(--ch);border:2px solid var(--ch);border-radius:999px;padding:2px 12px;font-weight:800;font-size:13.5px}
+.pk .save{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;background:var(--lime);color:#1A1A1A;border:2px solid var(--ch);border-radius:999px;padding:2px 12px;font-weight:800;font-size:13.5px}
 .pk .save s{opacity:.6}
 .pk.pop .save{background:var(--card)}
 .cdn{display:flex;gap:6px}
@@ -222,7 +222,7 @@ section.s{padding:70px 0}
 .tip p{margin:4px 0 0;font-weight:600;opacity:.9;max-width:760px}
 .tipn{display:flex;gap:6px;flex:none}
 .tipn span{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font:400 22px Lalezar,var(--body);border:2.5px solid #fff;color:#fff}
-.tipn span:nth-child(1){background:var(--vio)}.tipn span:nth-child(2){background:var(--mag)}.tipn span:nth-child(3){background:var(--lime);color:var(--ch);transform:scale(1.12)}
+.tipn span:nth-child(1){background:var(--vio)}.tipn span:nth-child(2){background:var(--mag)}.tipn span:nth-child(3){background:var(--lime);color:#1A1A1A;transform:scale(1.12)}
 @media (max-width:600px){.tip{flex-direction:column;align-items:flex-start}}
 .terms{text-align:center;font-size:13.5px;color:var(--ch50);font-weight:700;margin:22px 0 0}
 @media (max-width:900px){.perks{grid-template-columns:1fr 1fr}}
@@ -237,15 +237,15 @@ section.s{padding:70px 0}
 .pk.pop .amt b{color:var(--lime)}
 .pk ul{margin:0;padding:0;list-style:none;display:grid;gap:6px;flex:1}
 .pk li{font-weight:600;padding-inline-start:26px;position:relative}
-.pk li::before{content:"✓";position:absolute;inset-inline-start:0;top:0;width:19px;height:19px;border-radius:50%;background:var(--lime);color:var(--ch);border:2px solid var(--ch);font-size:11px;font-weight:900;display:grid;place-items:center;margin-top:3px}
+.pk li::before{content:"✓";position:absolute;inset-inline-start:0;top:0;width:19px;height:19px;border-radius:50%;background:var(--lime);color:#1A1A1A;border:2px solid var(--ch);font-size:11px;font-weight:900;display:grid;place-items:center;margin-top:3px}
 .pk .btn{align-self:stretch}
-.pk.pop .btn{background:var(--lime);color:var(--ch)}
+.pk.pop .btn{background:var(--lime);color:#1A1A1A}
 
 /* package request */
 .rq{width:520px}
 .rq .pv-h{background:var(--vio);color:#fff}
 .rq .pv-h h2{color:#fff}
-.rq .pv-h .meta span{background:var(--lime);color:var(--ch)}
+.rq .pv-h .meta span{background:var(--lime);color:#1A1A1A}
 .rqb{padding:18px 22px 22px;display:grid;gap:12px}
 .rqb label.l{font-weight:800;font-size:14.5px;display:block;margin-bottom:4px}
 .rqb input[type=text],.rqb input[type=tel],.rqb textarea{width:100%;border:2.5px solid var(--ch);border-radius:12px;padding:10px 12px;font:600 16px var(--body);background:var(--card)}
@@ -390,6 +390,9 @@ section.s{padding:70px 0}
 [data-theme=dark] .top{border-bottom-color:#000}
 [data-theme=dark] :is(.perks div:nth-child(2),.pk.pop .save,.why div:nth-child(1),.why div:nth-child(3)){color:var(--ch)}
 [data-theme=dark] .inds button.on{color:#1A1A1A}
+
+/* night: big lime panels turn magenta (the star behind the logo), white text */
+[data-theme=dark] .pv-h,[data-theme=dark] .why div:nth-child(2),[data-theme=dark] .cm.staff{background:var(--mag);color:#fff;--ch:#fff;--ch70:rgba(255,255,255,.92);--ch50:rgba(255,255,255,.85);--ch15:rgba(255,255,255,.35);--ch08:rgba(0,0,0,.22);--mut:rgba(255,255,255,.85)}
 </style>
 </head>
 <body>

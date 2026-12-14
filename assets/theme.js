@@ -19,8 +19,7 @@
     for (var i = 0; i < bs.length; i++) { bs[i].setAttribute('aria-pressed', t === 'dark'); bs[i].title = t === 'dark' ? 'الوضع النهاري' : 'الوضع الليلي'; bs[i].setAttribute('aria-label', bs[i].title); }
     try { window.dispatchEvent(new CustomEvent('fold-theme', {detail: t})); } catch (e) {}
   };
-  apply(saved === 'dark' || saved === 'light' ? saved : (mq && mq.matches ? 'dark' : 'light'));
-  if (mq && mq.addEventListener) mq.addEventListener('change', function (e) { var s = null; try { s = localStorage.getItem(KEY); } catch (x) {} if (!s) apply(e.matches ? 'dark' : 'light'); });
+  apply(saved === 'dark' ? 'dark' : 'light'); // default = day mode (sun) unless the visitor picked night
 
   var css = '' +
     '.fx-theme{--tb:#fff;--ti:#1A1A1A;position:relative;width:62px;height:34px;flex:none;border-radius:999px;border:2.5px solid #1A1A1A;background:#fff;box-shadow:2px 2px 0 #1A1A1A;cursor:pointer;padding:0;overflow:hidden;transition:background .5s,box-shadow .2s,transform .1s;-webkit-tap-highlight-color:transparent}' +

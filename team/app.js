@@ -913,7 +913,7 @@ function renderClients() {
     <div class="panels">${list.map(c => {
       const ts = S.tasks.filter(t => t.client_id === c.id), act = ts.filter(t => !['delivered','cancelled'].includes(t.status));
       const money = isMgr() ? ts.reduce((a, t) => { const f = S.finance[t.id]; if (f && f.currency === 'EGP') { a.p += +f.price; a.d += +f.paid; } return a; }, {p:0, d:0}) : null;
-      return `<div class="panel"><div class="pm"><span class="av lg" style="background:var(--lime);color:var(--ch)">${esc(initials(c.company || c.name))}</span><div><h3>${esc(c.company || c.name)}</h3><div class="small muted">${esc(c.company ? c.name : '')} ${c.industry ? '· ' + esc(c.industry) : ''} ${c.country ? '· ' + esc(c.country) : ''}</div></div></div>
+      return `<div class="panel"><div class="pm"><span class="av lg" style="background:var(--lime);color:#1A1A1A">${esc(initials(c.company || c.name))}</span><div><h3>${esc(c.company || c.name)}</h3><div class="small muted">${esc(c.company ? c.name : '')} ${c.industry ? '· ' + esc(c.industry) : ''} ${c.country ? '· ' + esc(c.country) : ''}</div></div></div>
         <dl class="kv"><dt>المهام</dt><dd>${act.length} شغالة من ${ts.length}</dd>${c.phone && isMgr() ? `<dt>واتساب</dt><dd><a href="https://wa.me/${esc(c.phone.replace(/\D/g, '').replace(/^0/, '20'))}" target="_blank" rel="noopener" dir="ltr">${esc(c.phone)}</a></dd>` : ''}${money && money.p ? `<dt>الحساب</dt><dd>${fmtNum(money.d)} من ${fmtNum(money.p)} ج.م</dd>` : ''}${c.source === 'brief' ? '<dt>جه من</dt><dd>فورم البريف</dd>' : ''}</dl>
         ${c.notes ? `<p class="small" style="white-space:pre-wrap">${esc(c.notes)}</p>` : ''}
         <div class="actions"><button class="btn sm vio" data-ct="${c.id}">مهامه</button>${isMgr() ? `<button class="btn sm" data-ce="${c.id}">تعديل</button><button class="btn sm lime" data-cn="${c.id}">+ مهمة له</button>` : ''}</div></div>`;
@@ -1113,7 +1113,7 @@ function paintRooms() {
   const box = $('#roomList'); if (!box) return;
   const people = S.profiles.filter(p => p.active && p.id !== S.me.id);
   const item = (room, av, name, sub) => { const n = S.unread[room] || 0; return `<button class="ritem ${room === S.room ? 'on' : ''}" data-room="${esc(room)}">${av}<span class="rn"><b>${esc(name)}</b><span class="small muted">${esc(sub)}</span></span>${n ? `<span class="nb">${n}</span>` : ''}</button>`; };
-  box.innerHTML = item('general', `<span class="av" style="background:var(--lime);color:var(--ch)">${ICON.team.replace('<svg', '<svg width="18" height="18"')}</span>`, 'شات التيم كله', `${S.profiles.filter(p => p.active).length} أشخاص`)
+  box.innerHTML = item('general', `<span class="av" style="background:var(--lime);color:#1A1A1A">${ICON.team.replace('<svg', '<svg width="18" height="18"')}</span>`, 'شات التيم كله', `${S.profiles.filter(p => p.active).length} أشخاص`)
     + '<div class="small muted" style="padding:12px 8px 4px;font-weight:700">رسايل خاصة</div>'
     + people.map(p => item(dmRoom(p.id), avHtml(p), p.full_name, p.job_title)).join('');
   $$('[data-room]', box).forEach(b => b.onclick = () => { S.chatOpen = true; $('#chat').classList.add('inroom'); openRoom(b.dataset.room); });
@@ -1124,7 +1124,7 @@ async function openRoom(room, silent) {
   if ($('#roomTitle')) {
     $('#roomTitle').textContent = roomName(room);
     $('#roomSub').textContent = room === 'general' ? 'كل التيم بيشوف الرسايل هنا' : (other ? other.job_title + ' · محدش غيركم بيشوفها' : '');
-    $('#roomAv').innerHTML = room === 'general' ? `<span class="av" style="background:var(--lime);color:var(--ch)">${ICON.team.replace('<svg', '<svg width="18" height="18"')}</span>` : avHtml(other);
+    $('#roomAv').innerHTML = room === 'general' ? `<span class="av" style="background:var(--lime);color:#1A1A1A">${ICON.team.replace('<svg', '<svg width="18" height="18"')}</span>` : avHtml(other);
   }
   try { const ms = await S.api.messages(room); if (S.room !== room) return; S.msgs = ms; } catch (e) { if (!silent) toast(errMsg(e), true); S.msgs = []; }
   paintMsgs(false);

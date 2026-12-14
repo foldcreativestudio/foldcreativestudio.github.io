@@ -65,7 +65,7 @@ main{padding:34px 0 70px}
   background-image:repeating-linear-gradient(-45deg,transparent 0 22px,rgba(231,255,0,.06) 22px 26px)}
 .hello h1{font-size:clamp(30px,4.4vw,44px)}
 .hello h1 span{color:var(--lime)}
-.tier{display:inline-flex;align-items:center;gap:8px;background:var(--lime);color:var(--ch);border:2px solid var(--ch);border-radius:999px;padding:3px 14px;font:400 17px Lalezar,var(--body);transform:rotate(-2deg)}
+.tier{display:inline-flex;align-items:center;gap:8px;background:var(--lime);color:#1A1A1A;border:2px solid var(--ch);border-radius:999px;padding:3px 14px;font:400 17px Lalezar,var(--body);transform:rotate(-2deg)}
 .prog{margin-top:10px;max-width:460px}
 .prog .bar{height:12px;background:rgba(255,255,255,.18);border-radius:99px;overflow:hidden;border:2px solid rgba(255,255,255,.3)}
 .prog .bar i{display:block;height:100%;background:var(--mag)}
@@ -110,6 +110,9 @@ main{padding:34px 0 70px}
 [data-theme=dark] .top{border-bottom-color:#000}
 [data-theme=dark] :is(.perks div:nth-child(2),.pk.pop .save,.why div:nth-child(1),.why div:nth-child(3)){color:var(--ch)}
 [data-theme=dark] .inds button.on{color:#1A1A1A}
+
+/* night: big lime panels turn magenta (the star behind the logo), white text */
+[data-theme=dark] .why,[data-theme=dark] .tier,[data-theme=dark] .offer.open,[data-theme=dark] .msg.staff{background:var(--mag);color:#fff;--ch:#fff;--ch70:rgba(255,255,255,.92);--ch50:rgba(255,255,255,.85);--ch15:rgba(255,255,255,.35);--ch08:rgba(0,0,0,.22);--mut:rgba(255,255,255,.85)}
 </style>
 </head>
 <body>
