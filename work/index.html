@@ -178,6 +178,11 @@ section.s{padding:70px 0}
 .ch span{display:inline-block;border:2px solid var(--ch);border-radius:999px;padding:5px 13px;font-weight:700;font-size:14px;background:#fff}
 .ch input:checked+span{background:var(--lime);box-shadow:2px 2px 0 var(--ch)}
 .ch input:focus-visible+span{outline:3px solid var(--mag);outline-offset:2px}
+.tel{display:flex;gap:6px;direction:ltr}
+.tel select{flex:none;width:auto;max-width:48%;border:2.5px solid var(--ch);border-radius:12px;padding:8px;font:700 15px var(--body);background:#fff;direction:rtl}
+.tel input{flex:1}
+.rqb input[type=email]{width:100%;border:2.5px solid var(--ch);border-radius:12px;padding:10px 12px;font:600 16px var(--body);background:#fff}
+.rqb .hint{display:block;color:var(--ch50);font-weight:700;font-size:12.5px;margin-top:4px}
 .rqerr{color:var(--mag);font-weight:800;min-height:1.4em;margin:0}
 .rqok{text-align:center;padding:30px 24px 34px}
 .rqok .big{font-size:60px;line-height:1}
@@ -425,6 +430,17 @@ function paintPrices() {
   setTimeout(() => document.querySelectorAll('[data-req]').forEach(b => b.onclick = () => reqForm(b.dataset.req, b.dataset.price)));
   $('#pkGroups').innerHTML = groups.map(g => `<h3 class="pkh">${esc((GROUPS[g] || [g])[0])}</h3>${GROUPS[g] ? `<p class="pksub">${esc(GROUPS[g][1])}</p>` : ''}<div class="pkgrid">${pk.filter(p => (p.group || 'full') === g).map(card).join('')}</div>`).join('');
 }
+const COUNTRIES = [
+  {n:'مصر', f:'🇪🇬', cc:'20', re:/^1[0125]\d{8}$/, len:10, ph:'1012345678', hint:'رقم مصري 11 رقم يبدأ بـ 01'},
+  {n:'السعودية', f:'🇸🇦', cc:'966', re:/^5\d{8}$/, len:9, ph:'5XXXXXXXX', hint:'رقم سعودي 9 أرقام يبدأ بـ 5'},
+  {n:'الإمارات', f:'🇦🇪', cc:'971', re:/^5\d{8}$/, len:9, ph:'5XXXXXXXX', hint:'رقم إماراتي 9 أرقام يبدأ بـ 5'},
+  {n:'الكويت', f:'🇰🇼', cc:'965', re:/^[569]\d{7}$/, len:8, ph:'5XXXXXXX', hint:'رقم كويتي 8 أرقام'},
+  {n:'قطر', f:'🇶🇦', cc:'974', re:/^[3567]\d{7}$/, len:8, ph:'3XXXXXXX', hint:'رقم قطري 8 أرقام'},
+  {n:'البحرين', f:'🇧🇭', cc:'973', re:/^3\d{7}$/, len:8, ph:'3XXXXXXX', hint:'رقم بحريني 8 أرقام يبدأ بـ 3'},
+  {n:'عمان', f:'🇴🇲', cc:'968', re:/^[79]\d{7}$/, len:8, ph:'9XXXXXXX', hint:'رقم عماني 8 أرقام'},
+  {n:'الأردن', f:'🇯🇴', cc:'962', re:/^7\d{8}$/, len:9, ph:'7XXXXXXXX', hint:'رقم أردني 9 أرقام يبدأ بـ 7'},
+  {n:'دولة تانية', f:'🌍', cc:'', ph:'رقم الموبايل', hint:''},
+];
 function reqForm(name, price) {
   const ch = (n, opts, type) => `<div class="ch">${opts.map(o => `<label><input type="${type || 'radio'}" name="${n}" value="${esc(o)}"><span>${esc(o)}</span></label>`).join('')}</div>`;
   const ov = document.createElement('div'); ov.className = 'ov'; ov.id = 'rqov';
@@ -433,11 +449,16 @@ function reqForm(name, price) {
     <form class="rqb" id="rqf" novalidate>
       <div class="two"><div><label class="l" for="rqn">اسمك *</label><input type="text" id="rqn" autocomplete="name"></div>
         <div><label class="l" for="rqc">اسم البراند *</label><input type="text" id="rqc" autocomplete="organization"></div></div>
-      <div><label class="l" for="rqp">رقم الموبايل أو الواتساب *</label><input type="tel" id="rqp" dir="ltr" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx"></div>
+      <div><label class="l" for="rqp">رقم الموبايل أو الواتساب *</label>
+        <div class="tel"><select id="rqcc" aria-label="الدولة">${COUNTRIES.map((c, i) => `<option value="${i}">${c.f} ${esc(c.n)} ${c.cc ? '+' + c.cc : ''}</option>`).join('')}</select>
+        <input type="tel" id="rqp" dir="ltr" inputmode="tel" autocomplete="tel-national"></div>
+        <input type="text" id="rqcc2" dir="ltr" inputmode="numeric" placeholder="كود الدولة، مثال: 44" hidden style="margin-top:6px">
+        <small class="hint" id="rqph"></small></div>
+      <div><label class="l" for="rqm">الإيميل (اختياري)</label><input type="email" id="rqm" dir="ltr" autocomplete="email" placeholder="name@example.com"></div>
       <div><label class="l">مجال الشغل</label>${ch('ind', ['أغذية ومشروبات','مطعم أو كافيه','ملابس','عقارات','طبي وتجميل','متجر أونلاين','كونتنت كريتور','حاجة تانية'])}</div>
       <div><label class="l">المنصات</label>${ch('plat', ['فيسبوك','إنستجرام','تيك توك','لينكدإن'], 'checkbox')}</div>
       <div class="two"><div><label class="l">تحب نبدأ إمتى؟</label>${ch('start', ['على طول','الشهر الجاي'])}</div>
-        <div><label class="l">نكلمك إزاي؟</label>${ch('how', ['اتصال هاتفي','واتساب'])}</div></div>
+        <div><label class="l">نكلمك إزاي؟</label><div id="howBox">${ch('how', ['اتصال هاتفي','واتساب'])}</div><small class="hint" id="howNote" hidden>برّه مصر بنتواصل على واتساب</small></div></div>
       <div><label class="l" for="rqx">لينك صفحتك أو أي ملاحظة (اختياري)</label><textarea id="rqx"></textarea></div>
       <p class="rqerr" id="rqe" role="alert"></p>
       <button class="btn vio" type="submit" id="rqs">ابعت الطلب</button>
@@ -447,15 +468,31 @@ function reqForm(name, price) {
   ov.querySelector('.pv-x').onclick = close;
   ov.addEventListener('mousedown', e => { if (e.target === ov) close(); });
   setTimeout(() => $('#rqn').focus(), 50);
+  const cc = () => COUNTRIES[+$('#rqcc').value];
+  const onCountry = () => {
+    const c = cc();
+    $('#rqp').placeholder = c.ph; $('#rqph').textContent = c.cc ? c.hint : 'اكتب كود الدولة والرقم';
+    $('#rqcc2').hidden = !!c.cc;
+    const eg = c.cc === '20';
+    ov.querySelectorAll('input[name="how"]').forEach(i => { i.closest('label').hidden = !eg && i.value !== 'واتساب'; if (!eg) i.checked = i.value === 'واتساب'; });
+    $('#howNote').hidden = eg;
+  };
+  $('#rqcc').onchange = onCountry; onCountry();
   const pick = n => [...ov.querySelectorAll(`input[name="${n}"]:checked`)].map(i => i.value).join('، ');
   $('#rqf').onsubmit = async e => {
     e.preventDefault();
-    const v = {name:$('#rqn').value.trim(), company:$('#rqc').value.trim(), phone:$('#rqp').value.trim()};
-    if (!v.name || !v.company || v.phone.replace(/\D/g, '').length < 8) { $('#rqe').textContent = 'اكتب اسمك واسم البراند ورقم موبايل صح'; return; }
+    const c = cc(), code = c.cc || $('#rqcc2').value.replace(/\D/g, '');
+    let num = $('#rqp').value.replace(/[^\d]/g, '').replace(/^0+/, '');
+    if (num.startsWith(code) && num.length > (c.len || 0)) num = num.slice(code.length);
+    const email = $('#rqm').value.trim();
+    const v = {name:$('#rqn').value.trim(), company:$('#rqc').value.trim(), phone:'+' + code + num, email, country:c.cc ? c.n : 'دولة تانية (+' + code + ')'};
+    if (!v.name || !v.company) { $('#rqe').textContent = 'اكتب اسمك واسم البراند'; return; }
+    if (!code || (c.cc ? !c.re.test(num) : !/^\d{6,14}$/.test(num))) { $('#rqe').textContent = 'رقم الموبايل مش مظبوط. ' + (c.cc ? c.hint : 'اكتب كود الدولة والرقم'); $('#rqp').focus(); return; }
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { $('#rqe').textContent = 'الإيميل مش مظبوط، أو سيبه فاضي'; $('#rqm').focus(); return; }
     const ind = pick('ind'), plat = pick('plat'), start = pick('start'), how = pick('how'), notes = $('#rqx').value.trim();
     const sec = (h, rows) => '▪️ ' + h + '\n' + rows.filter(r => r[1]).map(r => r[0] + ': ' + r[1]).join('\n');
     const summary = [sec('الباقة المطلوبة', [['الباقة', name], ['السعر', '$' + price + ' شهرياً'], ['البداية', start]]),
-      sec('عرّفنا بيك', [['الاسم', v.name], ['البراند', v.company], ['الموبايل', v.phone], ['المجال', ind]]),
+      sec('عرّفنا بيك', [['الاسم', v.name], ['البراند', v.company], ['الموبايل', v.phone], ['الإيميل', email], ['البلد', v.country], ['المجال', ind]]),
       sec('التفاصيل', [['المنصات', plat], ['التواصل', how], ['ملاحظات', notes]])].join('\n\n');
     const btn = $('#rqs'); btn.disabled = true; btn.textContent = 'بيبعت…'; $('#rqe').textContent = '';
     try {
