@@ -462,7 +462,7 @@ const isVid = p => /\.(mp4|webm|mov|m4v)$/i.test(p || '');
 const api = path => fetch(`${CFG.url}/rest/v1/${path}`, {headers:{apikey:CFG.key, Authorization:'Bearer ' + CFG.key}}).then(r => r.ok ? r.json() : Promise.reject(r.status));
 let ALL = [], CAT = 'all', SV = null, IND = 'all';
 const SERV = [['social', '📱', 'السوشيال ميديا', ['social']], ['aiad', '🎬', 'إعلانات AI كوميرشال', ['aiad']], ['brand', '📦', 'البراندنج والباكيجنج', ['packaging', 'identity', 'mockup']], ['motion', '✨', 'موشن جرافيك وريلز', ['motion']], ['print', '🖨️', 'المطبوعات', ['print', 'other']]];
-const INDS = {fmcg:'مواد غذائية (FMCG)', clinic:'عيادات', realestate:'عقارات', fashion:'براندات ملابس', food:'مطاعم وكافيهات', sports:'محتوى رياضي وكرة قدم', other:'مجالات تانية'};
+const INDS = {fmcg:'مواد غذائية (FMCG)', clinic:'عيادات', realestate:'عقارات', fashion:'براندات ملابس', food:'مطاعم وكافيهات', sports:'محتوى رياضي وكرة قدم', creators:'كونتنت كريتورز ويوتيوب', other:'مجالات تانية'};
 $('#yr').textContent = new Date().getFullYear();
 $('#tick').innerHTML = (Array(2).fill(['تغليف وعبوات','لوجو وهوية','سوشيال ميديا','ريلز وموشن','إعلانات AI','صور منتج 3D','مطبوعات'].map(x => `${x}<i>✦</i>`).join('')).join(''));
 
