@@ -75,6 +75,7 @@ main{padding:34px 0 70px}
 .grid{display:grid;grid-template-columns:1.1fr .9fr;gap:24px;align-items:start}
 .sec h2{font-size:30px;margin-bottom:12px;display:flex;align-items:center;gap:10px}
 .sec h2 em{font-style:normal;font-size:14px;background:var(--mag);color:#fff;border-radius:999px;padding:0 10px}
+.ofr{display:inline-block;margin-top:4px;background:var(--mag);color:#fff;border-radius:999px;padding:1px 10px;font-size:13px;font-weight:700}
 .ord{display:flex;align-items:center;gap:12px;border:2.5px solid var(--ch);border-radius:16px;padding:12px 14px;margin-bottom:10px;background:var(--card)}
 .ord b{font:400 24px Melons,Lalezar,sans-serif;color:var(--vio)}
 .ord .no{font:400 14px Melons,sans-serif;color:var(--ch50)}
@@ -240,7 +241,7 @@ async function dash(fresh) {
     <div class="grid">
       <div>
         <div class="sec card" style="margin-bottom:24px"><h2>خططي ${n ? `<em>${n}</em>` : ''}</h2>
-          ${(ordR.data || []).map(o => { const s = STATUS[o.status] || STATUS.new; return `<div class="ord"><div><b>${esc(o.package)}</b><div class="no">FOLD-${String(o.no).padStart(4, '0')} · ${day(o.created_at)}</div></div><span class="sp"></span>${o.price ? `<span class="hint">$${esc(o.price)}/شهر</span>` : ''}<span class="st ${s[1]}">${s[0]}</span></div>`; }).join('')
+          ${(ordR.data || []).map(o => { const s = STATUS[o.status] || STATUS.new; return `<div class="ord"><div><b>${esc(o.package)}</b><div class="no">FOLD-${String(o.no).padStart(4, '0')} · ${day(o.created_at)}</div>${o.offer ? `<div class="ofr">🎁 اتطبق عليها: ${esc(o.offer)}</div>` : ''}</div><span class="sp"></span>${o.price ? `<span class="hint">$${esc(o.price)}/شهر</span>` : ''}<span class="st ${s[1]}">${s[0]}</span></div>`; }).join('')
             || `<div class="empty">لسه ما طلبتش خطط من حسابك.<br><a class="btn sm lime" style="margin-top:10px" href="../#prices">شوف الخطط</a></div>`}
           <p class="hint" style="margin:6px 0 0">الطلبات اللي بتعملها وإنت داخل على حسابك بتظهر هنا.</p></div>
         <div class="sec card"><h2>عندك مشكلة أو سؤال؟</h2>

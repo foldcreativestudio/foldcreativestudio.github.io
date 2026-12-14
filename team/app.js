@@ -207,7 +207,12 @@ function SupaAPI(url, key) {
     async saveSiteContent(key, value) { ok(await sb.from('site_content').upsert({key, value, updated_at: nowIso()})); },
     async siteVisits(since) { return ok(await sb.from('site_visits').select('*').gte('started_at', since).order('started_at', {ascending:false}).limit(5000)); },
     async siteMembers() { return ok(await sb.from('customers').select('*').order('created_at', {ascending:false})); },
-    async memberOrders() { const r = await sb.from('package_orders').select('no,package,price,customer_id,created_at').not('customer_id', 'is', null); return r.error ? [] : r.data; },
+    async memberOrders() {
+      let r = await sb.from('package_orders').select('no,package,price,customer_id,created_at,offer,offer_state,offer_note,tasks(status)').not('customer_id', 'is', null);
+      if (r.error) r = await sb.from('package_orders').select('no,package,price,customer_id,created_at').not('customer_id', 'is', null);
+      return r.error ? [] : r.data;
+    },
+    async setOrderOffer(no, v) { ok(await sb.from('package_orders').update({...v, offer_at: nowIso()}).eq('no', no)); },
     async tickets() { return ok(await sb.from('support_tickets').select('*, ticket_messages(id, staff, body, created_at)').order('updated_at', {ascending:false})); },
     async ticketMsgs(id) { return ok(await sb.from('ticket_messages').select('*').eq('ticket_id', id).order('created_at')); },
     async replyTicket(id, body) { ok(await sb.from('ticket_messages').insert({ticket_id:id, staff:true, body})); },
@@ -408,7 +413,8 @@ function DemoAPI() {
     async packageOrders() { return null; },
     async siteVisits() { return []; },
     async siteMembers() { return clone(db.members || []); },
-    async memberOrders() { return []; },
+    async memberOrders() { return clone(db.memberOrders || []); },
+    async setOrderOffer(no, v) { const o = (db.memberOrders || []).find(x => x.no === no); if (o) { Object.assign(o, v, {offer_at: nowIso()}); save(); } },
     async tickets() { return clone(db.tickets || []); },
     async ticketMsgs(id) { return clone(((db.tickets || []).find(t => t.id === id) || {}).ticket_messages || []); },
     async replyTicket(id, body) { const t = (db.tickets || []).find(x => x.id === id); if (t) { t.ticket_messages.push({id:uid(), staff:true, body, created_at:nowIso()}); t.updated_at = nowIso(); save(); } },
@@ -1517,15 +1523,64 @@ async function renderSite() {
       $('#crs', m).onclick = async () => { const v = $('#crb', m).value.trim(); if (!v) return; try { await S.api.staffComment(b.dataset.cr, v); closeModal(); toast('الرد اتنشر'); renderSite(); } catch (e) { toast(errMsg(e), true); } };
     });
   } else {
-    const cnt = id => orders.filter(o => o.customer_id === id).length;
-    box.innerHTML = `<div class="small muted" style="margin-bottom:8px">${members.length} عضو</div>` + (members.map(m => { const ph = (m.phone || '').replace(/\D/g, ''), n = cnt(m.id);
-      return `<div class="st-row"><div><b>${esc(m.full_name)}</b>${m.company ? ` <span class="muted">· ${esc(m.company)}</span>` : ''}<div class="small muted" dir="ltr" style="text-align:right">${esc([m.phone, m.email].filter(Boolean).join(' · '))}</div>
-        <div class="small muted">سجّل ${day(m.created_at)}${m.country ? ' · ' + esc(m.country) : ''}${isAdmin() ? ` · ${n ? n + ' باقة' : 'لسه ما طلبش'}` : ''}</div></div><span class="sp"></span>
-        <div class="actions" style="margin:0;flex:none">${ph ? `<a class="btn sm lime" target="_blank" rel="noopener" href="https://wa.me/${ph}">واتساب</a>` : ''}${m.email ? `<a class="btn sm vio" href="mailto:${esc(m.email)}?subject=${encodeURIComponent('من FOLD Creative Studio')}">إيميل</a>` : ''}${isAdmin() ? `<button class="btn sm ghost" data-mp="${m.id}">باسورد</button><button class="btn sm ghost" data-md="${m.id}">مسح</button>` : ''}</div></div>`; }).join('') || '<div class="empty">لسه محدش عمل حساب على الموقع</div>');
-    $$('[data-md]', box).forEach(b => b.onclick = async () => { if (!confirm('تمسح حساب العميل ده؟ طلباته هتفضل في المهام.')) return; try { await S.api.customerFn({action:'delete_customer', user_id:b.dataset.md}); toast('اتمسح'); renderSite(); } catch (e) { toast(errMsg(e), true); } });
-    $$('[data-mp]', box).forEach(b => b.onclick = async () => { const pw = prompt('الباسورد الجديد للعميل (6 حروف أو أرقام على الأقل):'); if (!pw) return; if (pw.length < 6) { toast('قصير', true); return; }
-      try { await S.api.customerFn({action:'set_password', user_id:b.dataset.mp, password:pw}); toast('اتغيّر، ابعتهوله واتساب'); } catch (e) { toast(errMsg(e), true); } });
+    await renderMembers(box, members, orders, day);
   }
+}
+// ---------- members + discounts (admin sees which client got which member offer)
+const MTIERS = [[0, 'عضو', '✨'], [1, 'عميل', '🔥'], [2, 'عميل دائم', '💎'], [3, 'VIP', '👑']];
+async function renderMembers(box, members, orders, day) {
+  const adm = isAdmin();
+  let offers = [];
+  if (adm) { try { offers = ((await S.api.siteContent('member_offers')) || {}).items || []; } catch (e) {} }
+  const live = o => !(o.tasks && o.tasks.status === 'cancelled');
+  const dueAt = prev => offers.filter(x => prev >= (+x.min || 0)).sort((a, b) => (+b.min || 0) - (+a.min || 0))[0] || null;
+  const info = members.map(m => {
+    let k = 0;
+    const rows = orders.filter(o => o.customer_id === m.id).sort((a, b) => a.created_at < b.created_at ? -1 : 1)
+      .map(o => { const prev = k, ok = live(o); if (ok) k++; return {...o, prev, live: ok, due: ok ? dueAt(prev) : null}; });
+    return {m, rows, n: k, pend: rows.filter(r => r.due && !r.offer_state).length, got: rows.filter(r => r.offer_state === 'applied').length};
+  });
+  const F = S.memF || 'all';
+  const flt = {all: () => true, pend: x => x.pend > 0, got: x => x.got > 0, none: x => !x.rows.length};
+  const cnt = k => info.filter(flt[k]).length;
+  const list = info.filter(flt[F] || flt.all).sort((a, b) => (b.pend - a.pend) || (a.m.created_at < b.m.created_at ? 1 : -1));
+  const ono = no => 'FOLD-' + String(no).padStart(4, '0');
+  const badge = r => !adm ? '' : !r.live ? '<span class="ofs no">ملغية</span>'
+    : r.offer_state === 'applied' ? `<span class="ofs ok">✅ أخد: ${esc(r.offer || 'خصم')}</span>`
+    : r.offer_state === 'skipped' ? '<span class="ofs no">من غير خصم</span>'
+    : r.due ? `<span class="ofs wait">⚠️ يستحق: ${esc(r.due.title)}</span>` : '<span class="ofs no">مفيش عرض</span>';
+  box.innerHTML = (adm ? `<div class="mhelp">كل طلب عمله العميل وهو داخل على حسابه بيظهر تحت اسمه. <b>⚠️ يستحق</b> يعني العميل له عرض على الطلب ده ولسه محدش سجّل اتطبق ولا لأ: لما تطبّقه أو تقرر متطبّقوش، دوس <b>سجّل الخصم</b>.</div>
+    <div class="pick" id="memf" style="margin:0 0 12px">${[['all', 'الكل'], ['pend', '⚠️ مستني يتسجل خصمه'], ['got', '✅ أخدوا خصم'], ['none', 'لسه ما طلبوش']].map(([k, l]) => `<button data-mf="${k}" class="${k === F ? 'on' : ''}">${l} <span class="muted">${cnt(k)}</span></button>`).join('')}</div>`
+    : `<div class="small muted" style="margin-bottom:8px">${members.length} عضو</div>`)
+    + (list.map(({m, rows, n, pend}) => { const ph = (m.phone || '').replace(/\D/g, ''), t = [...MTIERS].reverse().find(x => n >= x[0]), first = dueAt(0);
+      return `<div class="mcard ${pend ? 'pend' : ''}"><div class="mh"><div><b>${esc(m.full_name)}</b>${m.company ? ` <span class="muted">· ${esc(m.company)}</span>` : ''}${adm ? ` <span class="tierc">${t[2]} ${t[1]}</span>` : ''}
+          <div class="small muted" dir="ltr" style="text-align:right">${esc([m.phone, m.email].filter(Boolean).join(' · '))}</div>
+          <div class="small muted">سجّل ${day(m.created_at)}${m.country ? ' · ' + esc(m.country) : ''}${adm ? ` · ${n ? n + (n === 1 ? ' خطة' : ' خطط') : 'لسه ما طلبش'}` : ''}</div></div><span class="sp"></span>
+        <div class="actions" style="margin:0;flex:none">${ph ? `<a class="btn sm lime" target="_blank" rel="noopener" href="https://wa.me/${ph}">واتساب</a>` : ''}${m.email ? `<a class="btn sm vio" href="mailto:${esc(m.email)}?subject=${encodeURIComponent('من FOLD Creative Studio')}">إيميل</a>` : ''}${adm ? `<button class="btn sm ghost" data-mp="${m.id}">باسورد</button><button class="btn sm ghost" data-md="${m.id}">مسح</button>` : ''}</div></div>
+        ${adm ? (rows.length ? rows.map(r => `<div class="mo"><b dir="ltr">${ono(r.no)}</b><span>${esc(r.package)}</span>${r.price ? `<span class="muted">${esc(r.price)}</span>` : ''}<span class="muted small">${day(r.created_at)}</span><span class="sp"></span>${badge(r)}${r.offer_note ? `<span class="small muted">(${esc(r.offer_note)})</span>` : ''}${r.live ? `<button class="btn sm" data-of="${r.no}">${r.offer_state ? 'تعديل' : 'سجّل الخصم'}</button>` : ''}</div>`).join('')
+          : `<div class="mo muted small">لسه ما طلبش خطط${first ? ` · أول خطة هياخد معاها: <b>${esc(first.title)}</b>` : ''}</div>`) : ''}</div>`; }).join('')
+      || `<div class="empty">${members.length ? 'مفيش أعضاء في الفلتر ده' : 'لسه محدش عمل حساب على الموقع'}</div>`);
+  $$('[data-md]', box).forEach(b => b.onclick = async () => { if (!confirm('تمسح حساب العميل ده؟ طلباته هتفضل في المهام.')) return; try { await S.api.customerFn({action:'delete_customer', user_id:b.dataset.md}); toast('اتمسح'); renderSite(); } catch (e) { toast(errMsg(e), true); } });
+  $$('[data-mp]', box).forEach(b => b.onclick = async () => { const pw = prompt('الباسورد الجديد للعميل (6 حروف أو أرقام على الأقل):'); if (!pw) return; if (pw.length < 6) { toast('قصير', true); return; }
+    try { await S.api.customerFn({action:'set_password', user_id:b.dataset.mp, password:pw}); toast('اتغيّر، ابعتهوله واتساب'); } catch (e) { toast(errMsg(e), true); } });
+  $$('[data-mf]', box).forEach(b => b.onclick = () => { S.memF = b.dataset.mf; renderMembers(box, members, orders, day); });
+  $$('[data-of]', box).forEach(b => b.onclick = () => {
+    const r = info.flatMap(x => x.rows).find(x => String(x.no) === b.dataset.of), who = info.find(x => x.rows.includes(r)).m;
+    const open = offers.filter(x => r.prev >= (+x.min || 0));
+    let sel = r.offer || (r.due && r.due.title) || '';
+    const md = modal(`<h2>خصم الطلب <span dir="ltr">${ono(r.no)}</span></h2><div class="muted" style="margin-top:-6px">${esc(who.full_name)} · ${esc(r.package)}${r.price ? ' · ' + esc(r.price) : ''}</div>
+      <p style="margin:12px 0 6px">${r.prev ? `العميل كان طالب ${r.prev} ${r.prev === 1 ? 'خطة' : 'خطط'} قبل الطلب ده، فالعروض المفتوحة ليه:` : 'ده أول طلب للعميل، فالعروض المفتوحة ليه:'}</p>
+      <div class="pick" id="ofp" style="flex-wrap:wrap">${open.map(x => `<button data-o="${esc(x.title)}" class="${x.title === sel ? 'on' : ''}">${esc(x.title)}</button>`).join('') || '<span class="muted">مفيش عروض مفتوحة</span>'}</div>
+      <input class="inp" id="ofx" style="margin-top:10px" placeholder="أو اكتب خصم تاني اتطبق (اختياري)" value="${esc(open.some(x => x.title === sel) ? '' : sel)}">
+      <input class="inp" id="ofn" style="margin-top:8px" placeholder="ملاحظة (اختياري): مثلاً اتخصم 22$ من السعر" value="${esc(r.offer_note || '')}">
+      <div class="actions"><button class="btn lime big" id="ofa">✅ الخصم اتطبق</button><button class="btn" id="ofs">مش هياخد خصم</button><span class="sp"></span>${r.offer_state ? '<button class="btn ghost" id="ofr">رجّعها مستنية</button>' : ''}</div>`, 'narrow');
+    $$('[data-o]', md).forEach(x => x.onclick = () => { sel = x.dataset.o; $$('[data-o]', md).forEach(y => y.classList.toggle('on', y === x)); $('#ofx', md).value = ''; });
+    const put = async v => { try { await S.api.setOrderOffer(r.no, v); closeModal(); toast('اتسجل'); renderSite(); } catch (e) { toast(errMsg(e), true); } };
+    const note = () => $('#ofn', md).value.trim().slice(0, 200) || null;
+    $('#ofa', md).onclick = () => { const o = $('#ofx', md).value.trim() || sel; if (!o) { toast('اختار العرض اللي اتطبق', true); return; } put({offer: o.slice(0, 120), offer_state: 'applied', offer_note: note()}); };
+    $('#ofs', md).onclick = () => put({offer: null, offer_state: 'skipped', offer_note: note()});
+    if ($('#ofr', md)) $('#ofr', md).onclick = () => put({offer: null, offer_state: null, offer_note: null});
+  });
 }
 async function ticketModal(t, name) {
   let msgs = []; try { msgs = await S.api.ticketMsgs(t.id); } catch (e) {}
