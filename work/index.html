@@ -662,7 +662,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape') { const o = $('#rqov'
     if (v.instagram) { IG = v.instagram; $('#endIg').href = v.instagram; }
     if (v.email) MAIL = v.email.trim();
     const stat = (id, n, alt, altL) => { if (n) $(id).textContent = n + '+'; else { $(id).textContent = alt; $(id).nextElementSibling.textContent = altL; } };
-    stat('#stN', ALL.length, '24h', 'أول رد'); stat('#stC', brands.size, '+2', 'سنين خبرة');
+    stat('#stN', ALL.length, '24h', 'أول رد'); stat('#stC', brands.size, 'AI', 'إعلانات كوميرشال');
     paint();
     const id = new URLSearchParams(location.search).get('p'); if (id) openP(id, true);
   } catch (e) {
