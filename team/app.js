@@ -191,7 +191,7 @@ function SupaAPI(url, key) {
       return ok(await sb.from('portfolio_items').insert(row).select().single());
     },
     async deletePortfolio(p) {
-      const paths = [p.cover_path, ...(p.gallery || []).map(g => g.path)].filter(Boolean);
+      const paths = [p.cover_path, ...(p.gallery || []).map(g => g.path)].filter(x => x && !/^https?:/.test(x));
       if (paths.length) await sb.storage.from('portfolio').remove(paths);
       ok(await sb.from('portfolio_items').delete().eq('id', p.id));
     },
@@ -201,7 +201,7 @@ function SupaAPI(url, key) {
       ok(await sb.storage.from('portfolio').upload(path, file, {upsert:false, contentType:file.type || undefined, cacheControl:'31536000'}));
       return path;
     },
-    async removePortfolioFiles(paths) { if (paths.length) await sb.storage.from('portfolio').remove(paths); },
+    async removePortfolioFiles(paths) { paths = paths.filter(x => x && !/^https?:/.test(x)); if (paths.length) await sb.storage.from('portfolio').remove(paths); },
     pubUrl(path) { return !path ? '' : /^(data:|https?:)/.test(path) ? path : `${url}/storage/v1/object/public/portfolio/${path.split('/').map(encodeURIComponent).join('/')}`; },
     async siteContent(key) { const d = ok(await sb.from('site_content').select('value').eq('key', key).maybeSingle()); return d ? d.value : {}; },
     async saveSiteContent(key, value) { ok(await sb.from('site_content').upsert({key, value, updated_at: nowIso()})); },

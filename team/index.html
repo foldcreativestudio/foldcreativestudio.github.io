@@ -207,7 +207,7 @@ table.t td{padding:9px 10px;border-bottom:1px solid var(--ch15)}
 .wk:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--ch)}
 .wk.off{opacity:.6;border-style:dashed}
 .wk-img{position:relative;aspect-ratio:4/3;background:var(--vio);display:grid;place-items:center;border-bottom:2px solid var(--ch);overflow:hidden}
-.wk-img img{width:100%;height:100%;object-fit:cover;display:block}
+.wk-img img{width:100%;height:100%;object-fit:contain;display:block;background:#1A1A1A}
 .wk-img .disp{color:var(--lime);font-size:26px;padding:12px;text-align:center}
 .wk-badges{position:absolute;top:8px;right:8px;display:flex;gap:5px;flex-wrap:wrap}
 .wk-b{padding:10px 12px 12px;display:flex;flex-direction:column;gap:4px;flex:1}
@@ -215,10 +215,10 @@ table.t td{padding:9px 10px;border-bottom:1px solid var(--ch15)}
 .wk-b .t{font-weight:800;font-size:16px;line-height:1.3}
 .wk-ord{display:flex;gap:6px;margin-top:auto;padding-top:8px;align-items:center}
 .wk-cover{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.wk-cover img,.wk-ph{width:160px;aspect-ratio:4/3;object-fit:cover;border:2px solid var(--ch);border-radius:12px;display:grid;place-items:center;background:var(--ch08);color:var(--ch50);font-size:13px}
+.wk-cover img,.wk-ph{width:160px;aspect-ratio:4/3;object-fit:contain;border:2px solid var(--ch);border-radius:12px;display:grid;place-items:center;background:var(--ch08);color:var(--ch50);font-size:13px}
 .wk-gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
 .wk-gal figure{position:relative;margin:0;aspect-ratio:1;border:2px solid var(--ch);border-radius:12px;overflow:hidden;background:var(--ch08)}
-.wk-gal img,.wk-gal video{width:100%;height:100%;object-fit:cover;display:block}
+.wk-gal img,.wk-gal video{width:100%;height:100%;object-fit:contain;display:block}
 .wk-gal .vb{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:26px;text-shadow:0 2px 6px rgba(0,0,0,.6);pointer-events:none}
 .wk-gal .gb{position:absolute;top:4px;left:4px;display:flex;gap:4px}
 .wk-gal .gb button{width:26px;height:26px;border-radius:50%;border:2px solid var(--ch);background:var(--lime);cursor:pointer;font-weight:900;line-height:1;padding:0}
