@@ -37,7 +37,7 @@ img{max-width:100%}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:2.5px solid var(--ch);background:var(--card);color:var(--ch);border-radius:999px;padding:11px 22px;font:400 18px Lalezar,var(--body);text-decoration:none;box-shadow:3px 3px 0 var(--shc);cursor:pointer;transition:transform .1s,box-shadow .1s;white-space:nowrap}
 .btn:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--shc)}
 .btn:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--shc)}
-.btn.lime{background:var(--lime);color:#1A1A1A}.btn.vio{background:var(--vio);color:#fff}.btn.mag{background:var(--mag);color:#fff}.btn.ch{background:var(--chd);color:var(--lime)}
+.btn.lime{background:var(--lime);color:#1A1A1A}.cta .btn.hc{font-size:21px;padding:13px 28px;box-shadow:4px 4px 0 var(--mag)}.btn.vio{background:var(--vio);color:#fff}.btn.mag{background:var(--mag);color:#fff}.btn.ch{background:var(--chd);color:var(--lime)}
 .btn.sm{padding:6px 14px;font-size:15px}
 
 /* top bar */
@@ -344,6 +344,7 @@ section.s{padding:70px 0}
 .pv-media iframe{width:100%;aspect-ratio:16/9;border:2.5px solid var(--ch);border-radius:16px;background:#000}
 .pv-f{display:flex;gap:10px;flex-wrap:wrap;padding:18px 26px 24px;align-items:center;border-top:3px solid var(--ch)}
 .pv-f .sp{flex:1}
+.top .btn.hbrief{background:transparent;color:#fff;border-color:#fff;box-shadow:none}
 .top .btn.acct{background:transparent;color:#fff;border-color:#fff;box-shadow:none}
 .cmts{padding:18px 26px 24px;border-top:3px solid var(--ch);background:var(--card)ef0}
 .cmts h3{font-size:24px;margin-bottom:10px}
@@ -380,6 +381,7 @@ section.s{padding:70px 0}
   .top .btn{margin-inline-start:0}
   .top [data-theme-slot]{margin-inline-start:auto}
   .top .btn.acct .tx{display:none}
+  .top .btn.hbrief{display:none}
   .top .btn{padding:7px 12px}
 }
 @media (max-width:420px){.top .brand b{display:none}}
@@ -445,7 +447,7 @@ section.s{padding:70px 0}
 <header class="top"><div class="wrap">
   <a class="brand" href="#top"><img src="team/logo.png" alt="FOLD"><b>FOLD <span>STUDIO</span></b></a>
   <nav><a href="#work">شغلنا</a><a href="#about">مين إحنا</a><a href="#services">خدماتنا</a><a href="#prices">الخطط</a><a href="#process">بنشتغل إزاي</a></nav>
-  <span data-theme-slot></span><a class="btn acct" href="account/" id="topAcct">👤<span class="tx"> حسابي</span></a><a class="btn lime" href="#consult" id="topBrief" data-consult>استشارة مجانية</a>
+  <span data-theme-slot></span><a class="btn acct" href="account/" id="topAcct">👤<span class="tx"> حسابي</span></a><a class="btn hbrief" href="brief/">ابعت البريف</a><a class="btn lime" href="#consult" id="topBrief" data-consult>استشارة مجانية</a>
 </div></header>
 
 <div class="hero" id="top"><div class="wrap">
@@ -453,7 +455,7 @@ section.s{padding:70px 0}
     <span class="kick">FOLD Creative Studio · مصر والخليج</span>
     <h1 id="tagline">بنطبّق فكرتك.. ونطلّعها <em>براند يتباع</em></h1>
     <p>تغليف وعبوات، هوية بصرية، سوشيال ميديا، ريلز وموشن، وإعلانات فيديو بالـ AI. لأي بيزنس عايز يبان أحسن ويبيع أكتر.</p>
-    <div class="cta"><button class="btn lime" type="button" data-consult>🎁 استشارة مجانية</button><a class="btn vio" href="#work">شوف شغلنا</a><a class="btn mag" id="heroWa" href="https://wa.me/201144158832" target="_blank" rel="noopener">كلمنا واتساب</a></div>
+    <div class="cta"><button class="btn ch hc" type="button" data-consult>🎁 استشارة مجانية</button><a class="btn" href="brief/">ابعت البريف</a><a class="btn vio" href="#work">شوف شغلنا</a><a class="btn mag" id="heroWa" href="https://wa.me/201144158832" target="_blank" rel="noopener">كلمنا واتساب</a></div>
     <div class="cnote"><b>ببلاش</b>مش عارف تبدأ منين؟ قولنا مشكلتك، نشوف صفحاتك ونحددها معاك قبل ما تختار أي خطة.</div>
   </div>
   <div class="hero-card">
