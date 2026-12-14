@@ -1248,7 +1248,7 @@ function shareModal() {
 
 // ================================================================= portfolio
 const WORK_INDS = {fmcg:'مواد غذائية (FMCG)', clinic:'عيادات', realestate:'عقارات', fashion:'براندات ملابس', food:'مطاعم وكافيهات', sports:'محتوى رياضي وكرة قدم', creators:'كونتنت كريتورز ويوتيوب', other:'مجالات تانية'};
-const WORK_CATS = {packaging:'تغليف وعبوات', identity:'لوجو وهوية', social:'سوشيال ميديا', motion:'ريلز وموشن', aiad:'إعلانات AI', mockup:'صور منتج و3D', print:'مطبوعات', other:'حاجات تانية'};
+const WORK_CATS = {packaging:'تغليف وعبوات', identity:'لوجو وهوية', social:'سوشيال ميديا', motion:'ريلز وموشن', aiad:'إعلانات AI', mockup:'صور منتج و3D', print:'مطبوعات', cards:'كروت (مناسبات وبيزنس)', other:'حاجات تانية'};
 const isVideo = p => /\.(mp4|webm|mov|m4v)$/i.test(p || '') || /^data:video/.test(p || '');
 async function loadWork(force) {
   if (S.work && !force) return S.work;

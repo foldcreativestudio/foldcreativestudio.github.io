@@ -82,7 +82,7 @@ section.s{padding:70px 0}
 
 /* work */
 .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px}
-.svc{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:16px}
+.svc{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:16px}
 .svc button{position:relative;border:3px solid var(--ch);background:#fff;border-radius:18px;padding:14px 10px 12px;font:400 19px/1.2 Lalezar,var(--body);cursor:pointer;box-shadow:4px 4px 0 var(--ch);display:flex;flex-direction:column;align-items:center;gap:4px;transition:transform .15s}
 .svc button em{font-style:normal;font-size:24px}
 .svc button small{font:700 12px var(--body);color:var(--ch50)}
@@ -461,14 +461,14 @@ section.s{padding:70px 0}
 <script>
 'use strict';
 const CFG = window.FOLD_CONFIG;
-const CATS = {packaging:'تغليف وعبوات', identity:'لوجو وهوية', social:'سوشيال ميديا', motion:'ريلز وموشن', aiad:'إعلانات AI', mockup:'صور منتج و3D', print:'مطبوعات', other:'حاجات تانية'};
+const CATS = {packaging:'تغليف وعبوات', identity:'لوجو وهوية', social:'سوشيال ميديا', motion:'ريلز وموشن', aiad:'إعلانات AI', mockup:'صور منتج و3D', print:'مطبوعات', cards:'كروت (مناسبات وبيزنس)', other:'حاجات تانية'};
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pub = p => !p ? '' : /^https?:/.test(p) ? p : `${CFG.url}/storage/v1/object/public/portfolio/${p.split('/').map(encodeURIComponent).join('/')}`;
 const isVid = p => /\.(mp4|webm|mov|m4v)$/i.test(p || '');
 const api = path => fetch(`${CFG.url}/rest/v1/${path}`, {headers:{apikey:CFG.key, Authorization:'Bearer ' + CFG.key}}).then(r => r.ok ? r.json() : Promise.reject(r.status));
 let ALL = [], CAT = 'all', SV = null, IND = 'all', PTN = [];
-const SERV = [['social', '📱', 'السوشيال ميديا', ['social']], ['aiad', '🎬', 'إعلانات AI كوميرشال', ['aiad']], ['brand', '📦', 'البراندنج والباكيجنج', ['packaging', 'identity', 'mockup']], ['motion', '✨', 'موشن جرافيك وريلز', ['motion']], ['print', '🖨️', 'المطبوعات', ['print', 'other']]];
+const SERV = [['social', '📱', 'السوشيال ميديا', ['social']], ['aiad', '🎬', 'إعلانات AI كوميرشال', ['aiad']], ['brand', '📦', 'البراندنج والباكيجنج', ['packaging', 'identity', 'mockup']], ['motion', '✨', 'موشن جرافيك وريلز', ['motion']], ['cards', '💌', 'الكروت', ['cards']], ['print', '🖨️', 'المطبوعات', ['print', 'other']]];
 const INDS = {fmcg:'مواد غذائية (FMCG)', clinic:'عيادات', realestate:'عقارات', fashion:'براندات ملابس', food:'مطاعم وكافيهات', sports:'محتوى رياضي وكرة قدم', creators:'كونتنت كريتورز ويوتيوب', other:'مجالات تانية'};
 $('#yr').textContent = new Date().getFullYear();
 $('#tick').innerHTML = (Array(2).fill(['تغليف وعبوات','لوجو وهوية','سوشيال ميديا','ريلز وموشن','إعلانات AI','صور منتج 3D','مطبوعات'].map(x => `${x}<i>✦</i>`).join('')).join(''));
