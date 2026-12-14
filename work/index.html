@@ -462,7 +462,7 @@ function paint() {
       return `<article class="sl c-${esc(p.category)}" aria-roledescription="slide" aria-label="${i + 1} / ${list.length}">
         <div class="sl-in"><div class="sl-info">
           <span class="sl-no">${pad(i + 1)}<small> / ${pad(list.length)}</small></span>
-          ${p.featured && i === 0 ? '<span class="sl-hero">⭐ الحملة الأقوى</span>' : ''}
+          ${p.featured ? '<span class="sl-hero">⭐ من أقوى حملاتنا</span>' : ''}
           <span class="cat">${esc(CATS[p.category] || p.category)}</span>
           <h3>${esc(p.title)}</h3>
           <div class="cl">${esc([p.client, p.year].filter(Boolean).join(' · '))}</div>
