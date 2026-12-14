@@ -434,7 +434,7 @@ const isMgr = () => S.me && ['admin','finance'].includes(S.me.role);
 const prof = id => S.profiles.find(p => p.id === id);
 const client = id => S.clients.find(c => c.id === id);
 function avHtml(p, cls = '') {
-  if (!p) return `<span class="av ${cls}" style="background:#fff;color:var(--ch50);border-style:dashed">؟</span>`;
+  if (!p) return `<span class="av ${cls}" style="background:var(--card);color:var(--ch50);border-style:dashed">؟</span>`;
   const lime = (p.color || '').toUpperCase() === '#E7FF00' ? ' lime' : '';
   return `<span class="av ${cls}${lime}" style="background:${esc(p.color || '#5B00FF')}" title="${esc(p.full_name)}">${esc(initials(p.full_name))}</span>`;
 }
@@ -587,12 +587,14 @@ function renderShell() {
       <a class="brand" href="#" id="home"><img src="logo.png" alt=""><b>FOLD <span>TEAM</span></b></a>
       <nav class="nav">${tabs.map(t => `<button data-v="${t[0]}">${t[1]}${t[0] === 'chat' ? '<span class="nb" data-chatbadge hidden></span>' : ''}</button>`).join('')}</nav>
       <span class="sp"></span>
+      <span data-theme-slot></span>
       <button class="iconbtn" id="bell" aria-label="الإشعارات">${ICON.bell}<span class="badge" id="bellBadge" hidden>0</span></button>
       <button class="iconbtn" id="meBtn" aria-label="حسابي" style="background:none;padding:0">${avHtml(S.me)}</button>
     </header>
     <main id="main"></main>
     ${isMgr() ? '<button class="fab" id="priceFab" title="دليل الأسعار" aria-label="دليل الأسعار">$</button>' : ''}
     <nav class="bnav">${tabs.map(t => `<button data-v="${t[0]}">${t[2]}<span>${t[1]}</span>${t[0] === 'chat' ? '<span class="nb" data-chatbadge hidden></span>' : ''}</button>`).join('')}</nav>`;
+  if (window.FoldTheme) FoldTheme.mount();
   $$('[data-v]').forEach(b => b.onclick = () => go(b.dataset.v));
   $('#home').onclick = e => { e.preventDefault(); go('tasks'); };
   $('#bell').onclick = toggleNotifPanel;
@@ -956,7 +958,7 @@ function renderTeam() {
         <div class="actions">${isAdmin() ? `<button class="btn sm" data-pe="${p.id}">تعديل</button>` : ''}<button class="btn sm vio" data-pt="${p.id}">كل مهامه</button>${p.id !== S.me.id && p.active ? `<button class="btn sm lime" data-pm="${p.id}">ابعتله رسالة</button>` : ''}</div>
       </div>`;
     }).join('')}
-    ${unassigned.length ? `<div class="panel" style="border-color:var(--mag);box-shadow:4px 4px 0 var(--mag)"><div class="pm"><span class="av lg" style="background:#fff;color:var(--mag);border-color:var(--mag)">؟</span><div><h3>مش متوزعة</h3><div class="small muted">مهام مستنية حد ياخدها</div></div></div>
+    ${unassigned.length ? `<div class="panel" style="border-color:var(--mag);box-shadow:4px 4px 0 var(--mag)"><div class="pm"><span class="av lg" style="background:var(--card);color:var(--mag);border-color:var(--mag)">؟</span><div><h3>مش متوزعة</h3><div class="small muted">مهام مستنية حد ياخدها</div></div></div>
       <div style="margin-top:8px">${unassigned.map(t => `<div class="mini" data-task="${t.id}"><span class="tt">${esc(t.title)}</span><span class="chip st-${t.status}">${STATUS[t.status]}</span></div>`).join('')}</div></div>` : ''}
     </div>`;
   $$('[data-task]').forEach(el => el.onclick = () => openTask(el.dataset.task));
