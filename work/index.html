@@ -188,6 +188,18 @@ section.s{padding:70px 0}
 .rqok .big{font-size:60px;line-height:1}
 .rqok h3{font-size:30px;margin:10px 0 6px}
 .rqok p{margin:0 0 18px;color:var(--ch70);font-weight:600}
+.win{position:relative;overflow:hidden}
+.win .burst{width:120px;height:120px;margin:0 auto 6px;display:grid;place-items:center;position:relative;animation:pop .6s cubic-bezier(.2,1.6,.4,1) both}
+.win .burst::before{content:"";position:absolute;inset:0;background:var(--mag);clip-path:polygon(50% 0,61% 20%,82% 9%,80% 32%,100% 38%,85% 54%,97% 75%,74% 76%,67% 98%,50% 84%,33% 98%,26% 76%,3% 75%,15% 54%,0 38%,20% 32%,18% 9%,39% 20%);animation:spin 9s linear infinite}
+.win .burst span{position:relative;font-size:54px;filter:drop-shadow(3px 3px 0 var(--ch))}
+.win .ribbon{display:inline-block;background:var(--lime);border:2.5px solid var(--ch);box-shadow:4px 4px 0 var(--ch);padding:4px 22px;font:400 22px Lalezar,var(--body);transform:rotate(-2deg);animation:pop .5s .15s cubic-bezier(.2,1.6,.4,1) both}
+.win h3{font-size:34px;margin:14px 0 6px;animation:up .5s .25s both}
+.win .gain{display:inline-block;background:var(--vio);color:#fff;border-radius:999px;padding:5px 18px;font:400 19px Lalezar,var(--body);margin-bottom:10px;animation:up .5s .35s both}
+.win p{animation:up .5s .4s both}.win .tk{animation:up .6s .5s both}
+@keyframes pop{from{transform:scale(0) rotate(-20deg);opacity:0}}
+@keyframes up{from{transform:translateY(18px);opacity:0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.win *,.win *::before{animation:none!important}}
 .tk{margin:0 auto 16px;max-width:720px;min-height:80px;display:grid;place-items:center;border-radius:16px;background:var(--ch08);color:var(--ch50);font-weight:700}
 .tk img{width:100%;display:block;border-radius:12px}
 @media (max-width:520px){.rqb .two{grid-template-columns:1fr}}
@@ -457,7 +469,7 @@ function reqForm(name, price) {
         <input type="text" id="rqcc2" dir="ltr" inputmode="numeric" placeholder="كود الدولة، مثال: 44" hidden style="margin-top:6px">
         <small class="hint" id="rqph"></small></div>
       <div><label class="l" for="rqm">الإيميل (اختياري)</label><input type="email" id="rqm" dir="ltr" autocomplete="email" placeholder="name@example.com"></div>
-      <div><label class="l">مجال الشغل</label>${ch('ind', ['أغذية ومشروبات','مطعم أو كافيه','ملابس','عقارات','طبي وتجميل','متجر أونلاين','كونتنت كريتور','حاجة تانية'])}</div>
+      <div><label class="l">مجال الشغل</label>${ch('ind', ['مواد غذائية ومشروبات (FMCG)','مطعم أو كافيه','ملابس','عقارات','طبي وتجميل','متجر أونلاين','كونتنت كريتور','حاجة تانية'])}<input type="text" id="rqi" placeholder="اكتب مجال شغلك، مثال: مكتب سياحة" hidden style="margin-top:8px"></div>
       <div><label class="l">المنصات</label>${ch('plat', ['فيسبوك','إنستجرام','تيك توك','لينكدإن'], 'checkbox')}</div>
       <div class="two"><div><label class="l">تحب نبدأ إمتى؟</label>${ch('start', ['على طول','الشهر الجاي'])}</div>
         <div><label class="l">نكلمك إزاي؟</label><div id="howBox">${ch('how', ['اتصال هاتفي','واتساب'])}</div><small class="hint" id="howNote" hidden>برّه مصر بنتواصل على واتساب</small></div></div>
@@ -480,6 +492,7 @@ function reqForm(name, price) {
     $('#howNote').hidden = eg;
   };
   $('#rqcc').onchange = onCountry; onCountry();
+  ov.querySelectorAll('input[name="ind"]').forEach(i => i.onchange = () => { const o = pick('ind') === 'حاجة تانية'; $('#rqi').hidden = !o; if (o) $('#rqi').focus(); });
   const pick = n => [...ov.querySelectorAll(`input[name="${n}"]:checked`)].map(i => i.value).join('، ');
   $('#rqf').onsubmit = async e => {
     e.preventDefault();
@@ -490,8 +503,9 @@ function reqForm(name, price) {
     const v = {name:$('#rqn').value.trim(), company:$('#rqc').value.trim(), phone:'+' + code + num, email, country:c.cc ? c.n : 'دولة تانية (+' + code + ')'};
     if (!v.name || !v.company) { $('#rqe').textContent = 'اكتب اسمك واسم البراند'; return; }
     if (!code || (c.cc ? !c.re.test(num) : !/^\d{6,14}$/.test(num))) { $('#rqe').textContent = 'رقم الموبايل مش مظبوط. ' + (c.cc ? c.hint : 'اكتب كود الدولة والرقم'); $('#rqp').focus(); return; }
+    if (pick('ind') === 'حاجة تانية' && !$('#rqi').value.trim()) { $('#rqe').textContent = 'اكتب مجال شغلك'; $('#rqi').focus(); return; }
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { $('#rqe').textContent = 'الإيميل مش مظبوط، أو سيبه فاضي'; $('#rqm').focus(); return; }
-    const ind = pick('ind'), plat = pick('plat'), start = pick('start'), how = pick('how'), notes = $('#rqx').value.trim();
+    const ind0 = pick('ind'), ind = ind0 === 'حاجة تانية' ? ($('#rqi').value.trim() || 'حاجة تانية') : ind0, plat = pick('plat'), start = pick('start'), how = pick('how'), notes = $('#rqx').value.trim();
     const sec = (h, rows) => '▪️ ' + h + '\n' + rows.filter(r => r[1]).map(r => r[0] + ': ' + r[1]).join('\n');
     const summary = [sec('الباقة المطلوبة', [['الباقة', name], ['السعر', '$' + price + ' شهرياً'], ['البداية', start]]),
       sec('عرّفنا بيك', [['الاسم', v.name], ['البراند', v.company], ['الموبايل', v.phone], ['الإيميل', email], ['البلد', v.country], ['المجال', ind]]),
@@ -509,10 +523,13 @@ function reqForm(name, price) {
         tag:!(live && pk.old_price && +pk.old_price > +price) && pk.value && +pk.value > +price ? 'بتوفّر $' + (pk.value - price) : '', inc:String(pk.inc || '').split('\n').filter(Boolean).join(' · '), name:v.name, brand:v.company, phone:v.phone,
         date:new Date().toLocaleDateString('ar-EG-u-nu-latn', {day:'numeric', month:'long', year:'numeric', timeZone:'Africa/Cairo'}),
         wa:WA, waLocal:WA.startsWith('20') ? '0' + WA.slice(2) : '+' + WA, email:MAIL, ig:IG, fb:FB};
-      ov.querySelector('.pv').innerHTML = `<button class="pv-x" aria-label="إغلاق">×</button><div class="rqok"><div class="big">🎉</div><h3>طلبك وصل!</h3><p>طلب باقة ${esc(name)} وصل لتيم FOLD، وحد مننا هيكلمك على ${esc(v.phone)} خلال 24 ساعة.</p>
+      ov.querySelector('.pv').innerHTML = `<button class="pv-x" aria-label="إغلاق">×</button><div class="rqok win"><div class="burst" aria-hidden="true"><span>🏆</span></div><div class="ribbon">مبروك يا ${esc(v.name.split(' ')[0])}!</div><h3>باقة ${esc(name)} بقت بتاعتك</h3>
+        ${tk.old ? `<div class="gain">${tk.tag ? esc(tk.tag) + ' كل شهر' : 'كسبت خصم ' + Math.round((1 - price / tk.old) * 100) + '% عن السعر الأصلي'}</div>` : ''}
+        <p>طلبك وصل لتيم FOLD برقم <b dir="ltr">${esc(no)}</b>، وحد مننا هيكلمك على <span dir="ltr">${esc(v.phone)}</span> خلال 24 ساعة. احتفظ بالتذكرة دي.</p>
         <div class="tk" id="tkBox"><span>بنجهّز تذكرة طلبك…</span></div>
         <div class="cta" style="justify-content:center"><button class="btn vio" id="tkPdf" disabled>نزّل التذكرة PDF</button><button class="btn" id="tkPng" disabled>نزّلها صورة</button></div>
         <div class="cta" style="justify-content:center;margin-top:10px"><button class="btn lime" id="rqd">تمام</button><a class="btn" href="https://wa.me/${WA}?text=${encodeURIComponent('أهلاً FOLD، لسه طالب باقة ' + name + ' من الموقع باسم ' + v.name + ' · رقم الطلب ' + no)}" target="_blank" rel="noopener">كلمنا واتساب</a></div></div>`;
+      confetti();
       const fname = no + '-' + name.replace(/[^\w؀-ۿ-]+/g, '-');
       FoldTicket.draw(tk).then(cv => {
         const im = new Image(); im.src = cv.toDataURL('image/jpeg', 0.85); im.alt = 'تذكرة طلب ' + no;
@@ -527,6 +544,25 @@ function reqForm(name, price) {
       $('#rqe').innerHTML = `حصلت مشكلة في الإرسال. جرّب تاني، أو <a href="https://wa.me/${WA}?text=${encodeURIComponent('أهلاً FOLD، عايز أشترك في باقة ' + name)}" target="_blank" rel="noopener">ابعتلنا واتساب</a>.`;
     }
   };
+}
+function confetti() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cv = document.createElement('canvas'), x = cv.getContext('2d'), dpr = Math.min(devicePixelRatio || 1, 2);
+  cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2147483600';
+  const w = innerWidth, h = innerHeight; cv.width = w * dpr; cv.height = h * dpr; x.scale(dpr, dpr); document.body.appendChild(cv);
+  const cols = ['#E7FF00', '#5B00FF', '#FF1E8A', '#1A1A1A', '#FFFFFF'];
+  const ps = Array.from({length:170}, (_, i) => { const side = i % 2;
+    return {x:side ? w + 10 : -10, y:h * (0.55 + Math.random() * 0.25), vx:(side ? -1 : 1) * (6 + Math.random() * 10), vy:-(10 + Math.random() * 12),
+      r:Math.random() * 6.3, vr:(Math.random() - .5) * .35, s:6 + Math.random() * 8, c:cols[i % 5], star:i % 7 === 0}; });
+  const t0 = performance.now();
+  (function f(t) {
+    const k = (t - t0) / 1000; x.clearRect(0, 0, w, h);
+    ps.forEach(p => { p.vy += 0.38; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+      x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.globalAlpha = Math.max(0, 1 - Math.max(0, k - 2.2)); x.fillStyle = p.c;
+      if (p.star) { x.font = p.s * 2 + 'px sans-serif'; x.fillText('✦', -p.s, p.s); } else x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2);
+      x.restore(); });
+    if (k < 3.2) requestAnimationFrame(f); else cv.remove();
+  })(t0);
 }
 function embed(u) {
   if (!u) return '';
