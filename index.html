@@ -312,5 +312,6 @@ show();
 (typeof claude!=="undefined"?claude.use("desktop"):Promise.resolve(null)).then(async d=>{try{if(d?.install&&await d.install.state()==="available"){const b=document.createElement("button");b.className="btn g";b.textContent="تثبيت على الكمبيوتر";b.onclick=()=>d.install.request();$(".hin").append(b)}}catch(e){}}).catch(()=>{});
 }
 </script>
+<script src="team/config.js"></script><script src="assets/track.js" defer></script>
 </body>
 </html>

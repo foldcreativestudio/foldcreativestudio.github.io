@@ -205,6 +205,7 @@ function SupaAPI(url, key) {
     pubUrl(path) { return !path ? '' : /^(data:|https?:)/.test(path) ? path : `${url}/storage/v1/object/public/portfolio/${path.split('/').map(encodeURIComponent).join('/')}`; },
     async siteContent(key) { const d = ok(await sb.from('site_content').select('value').eq('key', key).maybeSingle()); return d ? d.value : {}; },
     async saveSiteContent(key, value) { ok(await sb.from('site_content').upsert({key, value, updated_at: nowIso()})); },
+    async siteVisits(since) { return ok(await sb.from('site_visits').select('*').gte('started_at', since).order('started_at', {ascending:false}).limit(5000)); },
     async siteMembers() { return ok(await sb.from('customers').select('*').order('created_at', {ascending:false})); },
     async memberOrders() { const r = await sb.from('package_orders').select('no,package,price,customer_id,created_at').not('customer_id', 'is', null); return r.error ? [] : r.data; },
     async tickets() { return ok(await sb.from('support_tickets').select('*, ticket_messages(id, staff, body, created_at)').order('updated_at', {ascending:false})); },
@@ -405,6 +406,7 @@ function DemoAPI() {
     async siteContent(key) { return clone((db.site || {})[key] || {}); },
     async saveSiteContent(key, value) { db.site = db.site || {}; db.site[key] = value; save(); },
     async packageOrders() { return null; },
+    async siteVisits() { return []; },
     async siteMembers() { return clone(db.members || []); },
     async memberOrders() { return []; },
     async tickets() { return clone(db.tickets || []); },
@@ -455,6 +457,7 @@ async function boot() {
 async function enter() {
   try { S.me = await S.api.me(); } catch (e) { toast(errMsg(e), true); }
   if (!S.me) return renderLogin();
+  try { localStorage.setItem('fold-notrack', '1'); } catch (e) {}
   if (!S.me.active) return renderPending();
   renderShell();
   await loadAll();
@@ -1394,10 +1397,11 @@ async function renderSite() {
   const tab = S.siteTab || 'support';
   $('#main').innerHTML = `<div class="head"><h1>حسابات الموقع</h1><span class="muted">العملاء اللي عملوا حساب، مشاكلهم، وتعليقاتهم</span><span class="sp"></span>
       ${isAdmin() ? '<button class="btn lime" id="moffers">🎁 عروض الأعضاء</button>' : ''}<a class="btn" href="${esc(LINKS.work().replace(/work\/?$/, 'account/'))}" target="_blank" rel="noopener">صفحة الحسابات</a></div>
-    <div class="pick" id="stabs" style="margin:6px 0 16px">${[['support', '🆘 المشاكل'], ['comments', '💬 التعليقات'], ['members', '👤 الأعضاء']].map(([k, l]) => `<button data-st="${k}" class="${k === tab ? 'on' : ''}">${l}<span class="nb" data-stb="${k}" hidden></span></button>`).join('')}</div>
+    <div class="pick" id="stabs" style="margin:6px 0 16px">${[...(isAdmin() ? [['visits', '📈 الزوار']] : []), ['support', '🆘 المشاكل'], ['comments', '💬 التعليقات'], ['members', '👤 الأعضاء']].map(([k, l]) => `<button data-st="${k}" class="${k === tab ? 'on' : ''}">${l}<span class="nb" data-stb="${k}" hidden></span></button>`).join('')}</div>
     <div id="sbody"><div class="empty">بيحمّل…</div></div>`;
   $$('[data-st]').forEach(b => b.onclick = () => { S.siteTab = b.dataset.st; renderSite(); });
   if ($('#moffers')) $('#moffers').onclick = offersForm;
+  if (tab === 'visits') return renderVisits($('#sbody'));
   let members = [], tickets = [], comments = [], orders = [];
   try { [members, tickets, comments, orders] = await Promise.all([S.api.siteMembers(), S.api.tickets(), S.api.siteComments(), S.api.memberOrders()]); } catch (e) { toast(errMsg(e), true); }
   const name = id => (members.find(m => m.id === id) || {}).full_name || 'عميل';
@@ -1440,6 +1444,56 @@ async function ticketModal(t, name) {
   $('#tks', m).onclick = async () => { const v = $('#tkr', m).value.trim(); if (!v) return; try { await S.api.replyTicket(t.id, v); closeModal(); toast('الرد وصل للعميل'); renderSite(); } catch (e) { toast(errMsg(e), true); } };
   $('#tkc', m).onclick = async () => { try { await S.api.setTicket(t.id, t.status === 'open' ? 'closed' : 'open'); closeModal(); renderSite(); } catch (e) { toast(errMsg(e), true); } };
 }
+// ---------- site analytics (admin): table site_visits, filled by assets/track.js
+const CTRY = {EG:'مصر', SA:'السعودية', AE:'الإمارات', KW:'الكويت', QA:'قطر', BH:'البحرين', OM:'عُمان', JO:'الأردن', LB:'لبنان', IQ:'العراق', SY:'سوريا', LY:'ليبيا', TN:'تونس', DZ:'الجزائر', MA:'المغرب', SD:'السودان', YE:'اليمن', PS:'فلسطين', TR:'تركيا', GB:'بريطانيا', FR:'فرنسا', DE:'ألمانيا', IT:'إيطاليا', ES:'إسبانيا', NL:'هولندا', US:'أمريكا', CA:'كندا', RU:'روسيا', IN:'الهند', PK:'باكستان', CN:'الصين', AU:'أستراليا', BR:'البرازيل'};
+const SRCN = {facebook:'فيسبوك', instagram:'إنستجرام', whatsapp:'واتساب', google:'جوجل', search:'محركات بحث تانية', tiktok:'تيك توك', x:'X / تويتر', direct:'دخل باللينك مباشرة', internal:'من صفحة تانية في الموقع'};
+const PAGEN = {brief:'البريف (الصفحة الرئيسية)', work:'شغلنا والباقات', account:'حسابات العملاء'};
+const flag = c => c && c.length === 2 ? String.fromCodePoint(...[...c.toUpperCase()].map(x => 127397 + x.charCodeAt(0))) : '🌍';
+const fmtDur = s => !s ? '0ث' : s < 60 ? s + 'ث' : s < 3600 ? Math.floor(s / 60) + 'د' + (s % 60 ? ' ' + (s % 60) + 'ث' : '') : Math.floor(s / 3600) + 'س ' + Math.floor(s % 3600 / 60) + 'د';
+async function renderVisits(box) {
+  const days = S.visDays || 7;
+  box.innerHTML = `<div class="pick" id="vdays" style="margin-bottom:14px">${[[1, 'النهارده'], [7, 'آخر 7 أيام'], [30, 'آخر 30 يوم'], [90, '3 شهور']].map(([d, l]) => `<button data-vd="${d}" class="${d === days ? 'on' : ''}">${l}</button>`).join('')}</div><div id="vbody"><div class="empty">بيحمّل…</div></div>`;
+  $$('[data-vd]', box).forEach(b => b.onclick = () => { S.visDays = +b.dataset.vd; renderVisits(box); });
+  const since = days === 1 ? new Date(new Date().setHours(0, 0, 0, 0)) : new Date(Date.now() - days * 864e5);
+  let V = [];
+  try { V = await S.api.siteVisits(since.toISOString()); } catch (e) { $('#vbody', box).innerHTML = `<div class="empty">${esc(errMsg(e))}</div>`; return; }
+  if (!S.work) { try { S.work = await S.api.portfolio(); } catch (e) {} }
+  const ctry = v => v.country_hdr || v.country || '';
+  const uniq = new Set(V.map(v => v.vid)).size, avg = V.length ? Math.round(V.reduce((a, v) => a + (v.dur || 0), 0) / V.length) : 0;
+  const byVid = {}; V.forEach(v => byVid[v.vid] = (byVid[v.vid] || 0) + 1);
+  const back = Object.values(byVid).filter(n => n > 1).length;
+  const clicks = V.flatMap(v => v.clicks || []), wa = clicks.filter(c => /واتساب/.test(c.l || '')).length;
+  const count = (arr, key) => { const m = {}; arr.forEach(x => { const k = key(x); if (k) m[k] = (m[k] || 0) + 1; }); return Object.entries(m).sort((a, b) => b[1] - a[1]); };
+  const bars = (title, rows, lab, max = 8) => { const top = rows.slice(0, max), mx = Math.max(1, ...top.map(r => r[1]));
+    return `<div class="panel vb"><h3>${title}</h3>${top.map(([k, n]) => `<div class="vrow"><span class="vl">${lab(k)}</span><span class="vbar"><i style="width:${Math.max(4, n / mx * 100)}%"></i></span><b>${n}</b></div>`).join('') || '<div class="small muted">لسه مفيش</div>'}</div>`; };
+  const pageName = k => { const [b, id] = String(k).split('?p='); return id ? '🖼️ مشروع: ' + esc(((S.work || []).find(w => w.id === id) || {}).title || id.slice(0, 8)) : esc(PAGEN[b] || b); };
+  const hours = Array(24).fill(0); V.forEach(v => hours[new Date(v.started_at).getHours()]++); const hm = Math.max(1, ...hours);
+  const durBucket = v => { const d = v.dur || 0; return d < 10 ? '1|أقل من 10 ثواني' : d < 30 ? '2|10 – 30 ثانية' : d < 60 ? '3|30 ثانية – دقيقة' : d < 180 ? '4|1 – 3 دقايق' : '5|أكتر من 3 دقايق'; };
+  $('#vbody', box).innerHTML = !V.length ? `<div class="empty">لسه مفيش زيارات في الفترة دي. التسجيل شغال من النهارده، وزيارات الفريق نفسه مش بتتحسب.</div>` : `
+    <div class="vk">
+      <div class="panel"><small>زوار</small><b>${uniq}</b><span class="small muted">شخص مختلف</span></div>
+      <div class="panel"><small>زيارات</small><b>${V.length}</b><span class="small muted">مرة فتحوا صفحة</span></div>
+      <div class="panel"><small>متوسط القعدة</small><b>${fmtDur(avg)}</b><span class="small muted">في الصفحة</span></div>
+      <div class="panel"><small>رجعوا تاني</small><b>${back}</b><span class="small muted">زائر دخل أكتر من مرة</span></div>
+      <div class="panel"><small>ضغطوا واتساب</small><b>${wa}</b><span class="small muted">من ${clicks.length} ضغطة</span></div>
+    </div>
+    <div class="vg">
+      ${bars('🌍 من أنهي بلد', count(V, ctry), k => `${flag(k)} ${esc(CTRY[k] || k)}`)}
+      ${bars('🔗 جم منين', count(V, v => v.src || 'direct'), k => esc(SRCN[k] || k))}
+      ${bars('📄 الصفحات', count(V, v => v.page), pageName)}
+      ${bars('👆 أكتر حاجات اتضغطت', count(clicks, c => c.l), k => esc(k), 12)}
+      ${bars('📱 الأجهزة', count(V, v => (v.device === 'mobile' ? 'موبايل' : v.device === 'tablet' ? 'تابلت' : 'كمبيوتر') + ' · ' + (v.os || '')), k => esc(k))}
+      ${bars('⏱️ قعدوا قد إيه', count(V, durBucket).sort((a, b) => a[0] < b[0] ? -1 : 1), k => esc(k.split('|')[1]))}
+    </div>
+    <div class="panel vb"><h3>🕐 بيدخلوا إمتى (بتوقيتك)</h3><div class="vh">${hours.map((n, h) => `<span title="${h}:00 · ${n}"><i style="height:${n / hm * 100}%"></i><em>${h % 3 ? '' : h}</em></span>`).join('')}</div></div>
+    <div class="panel vb"><h3>آخر الزيارات <span class="small muted">(دوس على أي زيارة تشوف ضغط على إيه بالترتيب)</span></h3>
+      ${V.slice(0, 60).map(v => `<div class="st-row" data-vi="${v.id}" style="cursor:pointer"><span style="font-size:20px">${flag(ctry(v))}</span><div style="flex:1"><b>${pageName(v.page)}</b><div class="small muted">${esc(CTRY[ctry(v)] || ctry(v) || v.tz || '')} · ${esc(SRCN[v.src] || v.src || '')} · ${v.device === 'mobile' ? '📱' : '💻'} ${esc(v.os || '')} · ${new Date(v.started_at).toLocaleString('ar-EG-u-nu-latn', {day:'numeric', month:'short', hour:'numeric', minute:'2-digit'})}${byVid[v.vid] > 1 ? ' · زائر راجع' : ''}</div></div><span class="chip">${fmtDur(v.dur)}</span><span class="chip ${(v.clicks || []).length ? 'mag' : ''}">${(v.clicks || []).length} ضغطة</span></div>`).join('')}
+    </div>`;
+  $$('[data-vi]', box).forEach(r => r.onclick = () => { const v = V.find(x => x.id === r.dataset.vi), cs = v.clicks || [];
+    modal(`<h2>${flag(ctry(v))} زيارة من ${esc(CTRY[ctry(v)] || ctry(v) || 'مكان مش معروف')}</h2><p class="small muted">${pageName(v.page)} · قعد ${fmtDur(v.dur)} · ${esc(SRCN[v.src] || v.src || '')} · ${esc(v.lang || '')}</p>
+      ${cs.length ? cs.map(c => `<div class="st-row"><span class="chip">بعد ${fmtDur(c.t)}</span><div style="flex:1">${esc(c.l || '—')}${c.s ? ` <span class="small muted">· ${esc(c.s)}</span>` : ''}</div></div>`).join('') : '<div class="empty">ماضغطش على حاجة، اتفرج وبس</div>'}`, 'narrow'); });
+}
+
 async function offersForm() {
   let v = {}; try { v = await S.api.siteContent('member_offers'); } catch (e) {}
   const items = (v.items || []).map(x => ({...x}));

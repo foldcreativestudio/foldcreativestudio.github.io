@@ -277,5 +277,6 @@ $('#outBtn').onclick = async () => { await FoldAccount.signOut(); ME = null; aut
   if (ME) dash(); else authView(new URLSearchParams(location.search).get('m') === 'in' ? 'in' : 'up');
 })();
 </script>
+<script src="../assets/track.js" defer></script>
 </body>
 </html>
