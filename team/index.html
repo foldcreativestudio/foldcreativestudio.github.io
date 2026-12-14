@@ -236,6 +236,16 @@ label.ck input{width:18px;height:18px;accent-color:var(--vio)}
 .fab:hover{background:var(--vio);color:#fff}
 .pg-note{background:var(--lime);border:2px solid var(--ch);border-radius:14px;padding:10px 14px;margin:8px 0 6px;font-size:14.5px}
 .pg-cat{margin-top:14px}
+.st-row{display:flex;gap:12px;align-items:center;border:2px solid var(--ch);border-radius:14px;padding:10px 14px;margin-bottom:8px;background:#fff;cursor:default;flex-wrap:wrap}
+.st-row[data-tk]{cursor:pointer}.st-row[data-tk]:hover{background:var(--ch08)}
+.st-row.closed{opacity:.6}
+.st-row .sp{flex:1}
+.chip{border:2px solid var(--ch);border-radius:999px;padding:1px 10px;font-weight:800;font-size:13px;background:#fff}.chip.mag{background:var(--mag);color:#fff}
+.tk-thread{display:grid;gap:8px;max-height:46vh;overflow-y:auto;margin:12px 0;padding:4px}
+.tk-msg{max-width:85%;border:2px solid var(--ch);border-radius:14px;padding:8px 12px;white-space:pre-wrap;background:#fff;justify-self:start}
+.tk-msg.staff{background:var(--lime);justify-self:end}
+.tk-msg small{display:block;color:var(--ch50);font-size:11.5px;font-weight:800}
+#stabs .nb{position:static;display:inline-grid;margin-inline-start:6px}
 .ocs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .oc{border:2px solid var(--ch);border-radius:14px;padding:10px 12px;background:#fff;display:flex;flex-direction:column;gap:2px}
 .oc b{font-size:15px}.oc-n{font:400 34px/1 Melons,Lalezar,sans-serif;color:var(--vio)}.oc small{color:var(--ch70, #555);font-size:12px}

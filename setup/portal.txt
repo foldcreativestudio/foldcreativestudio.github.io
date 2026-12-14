@@ -152,6 +152,9 @@ begin
     raise exception 'unknown package';
   end if;
   select id into cid from public.customers where id = auth.uid();
+  -- submit_brief stamps tasks.created_by with auth.uid(), which must be a team profile: act as the site from here on
+  perform set_config('request.jwt.claim.sub', '', true);
+  perform set_config('request.jwt.claims', '{"role":"anon"}', true);
   v_price := left(coalesce(p->>'price',''), 20);
   tid := public.submit_brief(p || jsonb_build_object('service','social','title', left('طلب باقة ' || v_pkg || ': ' || coalesce(nullif(p->>'company',''), p->>'name', 'عميل'),160)));
   select count(*) into prev from public.package_orders where customer_id = cid and cid is not null;

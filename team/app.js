@@ -12,6 +12,7 @@ const COLORS = ['#5B00FF','#FF1E8A','#E7FF00','#1A1A1A'];
 const PRI = {1:'مستعجل', 2:'عادي', 3:'مش مستعجل'};
 
 const ICON = {
+  site:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
   bell:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>',
   tasks:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="7" height="16" rx="2"/><rect x="14" y="4" width="7" height="10" rx="2"/></svg>',
   clients:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V8l9-5 9 5v13"/><path d="M9 21v-6h6v6"/></svg>',
@@ -204,6 +205,21 @@ function SupaAPI(url, key) {
     pubUrl(path) { return !path ? '' : /^(data:|https?:)/.test(path) ? path : `${url}/storage/v1/object/public/portfolio/${path.split('/').map(encodeURIComponent).join('/')}`; },
     async siteContent(key) { const d = ok(await sb.from('site_content').select('value').eq('key', key).maybeSingle()); return d ? d.value : {}; },
     async saveSiteContent(key, value) { ok(await sb.from('site_content').upsert({key, value, updated_at: nowIso()})); },
+    async siteMembers() { return ok(await sb.from('customers').select('*').order('created_at', {ascending:false})); },
+    async memberOrders() { const r = await sb.from('package_orders').select('no,package,price,customer_id,created_at').not('customer_id', 'is', null); return r.error ? [] : r.data; },
+    async tickets() { return ok(await sb.from('support_tickets').select('*, ticket_messages(id, staff, body, created_at)').order('updated_at', {ascending:false})); },
+    async ticketMsgs(id) { return ok(await sb.from('ticket_messages').select('*').eq('ticket_id', id).order('created_at')); },
+    async replyTicket(id, body) { ok(await sb.from('ticket_messages').insert({ticket_id:id, staff:true, body})); },
+    async setTicket(id, status) { ok(await sb.from('support_tickets').update({status}).eq('id', id)); },
+    async siteComments() { return ok(await sb.from('portfolio_comments').select('*, portfolio_items(title)').order('created_at', {ascending:false}).limit(200)); },
+    async hideComment(id, hidden) { ok(await sb.from('portfolio_comments').update({hidden}).eq('id', id)); },
+    async deleteComment(id) { ok(await sb.from('portfolio_comments').delete().eq('id', id)); },
+    async staffComment(item_id, body) { ok(await sb.from('portfolio_comments').insert({item_id, staff:true, body})); },
+    async customerFn(body) {
+      const {data, error} = await sb.functions.invoke('fold-client', {body});
+      if (error) { let msg = error.message; try { const j = await error.context.json(); msg = j.error || msg; } catch (e) {} throw new Error(msg); }
+      return data;
+    },
     async packageOrders() { const r = await sb.from('package_orders').select('no,package,price,country,created_at').order('created_at', {ascending:false}); if (r.error) return null; return r.data; },
     subscribe(me, onNotif, onChange, onMessage) {
       if (channel) sb.removeChannel(channel);
@@ -389,6 +405,17 @@ function DemoAPI() {
     async siteContent(key) { return clone((db.site || {})[key] || {}); },
     async saveSiteContent(key, value) { db.site = db.site || {}; db.site[key] = value; save(); },
     async packageOrders() { return null; },
+    async siteMembers() { return clone(db.members || []); },
+    async memberOrders() { return []; },
+    async tickets() { return clone(db.tickets || []); },
+    async ticketMsgs(id) { return clone(((db.tickets || []).find(t => t.id === id) || {}).ticket_messages || []); },
+    async replyTicket(id, body) { const t = (db.tickets || []).find(x => x.id === id); if (t) { t.ticket_messages.push({id:uid(), staff:true, body, created_at:nowIso()}); t.updated_at = nowIso(); save(); } },
+    async setTicket(id, status) { const t = (db.tickets || []).find(x => x.id === id); if (t) { t.status = status; save(); } },
+    async siteComments() { return clone(db.comments || []); },
+    async hideComment(id, hidden) { const c = (db.comments || []).find(x => x.id === id); if (c) { c.hidden = hidden; save(); } },
+    async deleteComment(id) { db.comments = (db.comments || []).filter(x => x.id !== id); save(); },
+    async staffComment(item_id, body) { db.comments = db.comments || []; db.comments.unshift({id:uid(), item_id, staff:true, author_name:'FOLD Studio', body, created_at:nowIso(), portfolio_items:{title:''}}); save(); },
+    async customerFn(b) { if (b.action === 'delete_customer') { db.members = (db.members || []).filter(x => x.id !== b.user_id); save(); } return {ok:true}; },
     subscribe(_me, onNotif, onChange, onMessage) { subs = {onNotif, onChange, onMessage}; },
   };
 }
@@ -550,6 +577,7 @@ function renderPending() {
 // ================================================================= shell
 function renderShell() {
   const tabs = [['tasks','المهام',ICON.tasks],['chat','الشات',ICON.chat],['clients','العملاء',ICON.clients],['team','التيم',ICON.team],['work','أعمالنا',ICON.work],['reports','التقارير',ICON.reports]];
+  if (isMgr()) tabs.splice(3, 0, ['site', 'الموقع', ICON.site]);
   $('#app').innerHTML = `
     ${S.api.demo ? `<div class="demobar">نسخة تجريبية: البيانات متخزنة على الجهاز ده بس <button id="demoReset">رجّع البيانات</button><button id="demoOut">غيّر اليوزر</button></div>` : ''}
     <header class="top">
@@ -576,7 +604,7 @@ function go(v) { S.view = v; localStorage.setItem('fold-view', v); if (v !== 'ta
 function render() {
   if (!$('#main')) return;
   $$('[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === S.view));
-  ({tasks:renderTasks, chat:renderChat, clients:renderClients, team:renderTeam, work:renderWork, reports:renderReports}[S.view] || renderTasks)();
+  ({tasks:renderTasks, chat:renderChat, clients:renderClients, team:renderTeam, work:renderWork, reports:renderReports, site:isMgr() ? renderSite : renderTasks}[S.view] || renderTasks)();
   paintChatBadge();
 }
 
@@ -1159,6 +1187,7 @@ function renderNotifPanel() {
     const n = S.notifs.find(x => x.id === d.dataset.n); el.remove();
     if (!n.read) { await S.api.markRead([n.id]); loadNotifs(); }
     if (n.task_id) openTask(n.task_id);
+    else if (['comment', 'support', 'customer'].includes(n.kind) && isMgr()) { S.siteTab = {comment:'comments', support:'support', customer:'members'}[n.kind]; go('site'); }
   });
 }
 
@@ -1354,6 +1383,77 @@ function workForm(p) {
   if ($('#wdel', m)) $('#wdel', m).onclick = async () => {
     if (!confirm('تمسح المشروع وكل صوره؟')) return;
     try { await S.api.deletePortfolio(p); closeModal(); toast('اتمسح'); await loadWork(true); paintWork(); } catch (e) { toast(errMsg(e), true); }
+  };
+}
+// ---------- website accounts: members, support, comments (managers)
+async function renderSite() {
+  const tab = S.siteTab || 'support';
+  $('#main').innerHTML = `<div class="head"><h1>حسابات الموقع</h1><span class="muted">العملاء اللي عملوا حساب، مشاكلهم، وتعليقاتهم</span><span class="sp"></span>
+      ${isAdmin() ? '<button class="btn lime" id="moffers">🎁 عروض الأعضاء</button>' : ''}<a class="btn" href="${esc(LINKS.work().replace(/work\/?$/, 'account/'))}" target="_blank" rel="noopener">صفحة الحسابات</a></div>
+    <div class="pick" id="stabs" style="margin:6px 0 16px">${[['support', '🆘 المشاكل'], ['comments', '💬 التعليقات'], ['members', '👤 الأعضاء']].map(([k, l]) => `<button data-st="${k}" class="${k === tab ? 'on' : ''}">${l}<span class="nb" data-stb="${k}" hidden></span></button>`).join('')}</div>
+    <div id="sbody"><div class="empty">بيحمّل…</div></div>`;
+  $$('[data-st]').forEach(b => b.onclick = () => { S.siteTab = b.dataset.st; renderSite(); });
+  if ($('#moffers')) $('#moffers').onclick = offersForm;
+  let members = [], tickets = [], comments = [], orders = [];
+  try { [members, tickets, comments, orders] = await Promise.all([S.api.siteMembers(), S.api.tickets(), S.api.siteComments(), S.api.memberOrders()]); } catch (e) { toast(errMsg(e), true); }
+  const name = id => (members.find(m => m.id === id) || {}).full_name || 'عميل';
+  const open = tickets.filter(t => t.status === 'open').length;
+  if (open) { $('[data-stb="support"]').hidden = false; $('[data-stb="support"]').textContent = open; }
+  const box = $('#sbody'), day = d => new Date(d).toLocaleDateString('ar-EG-u-nu-latn', {day:'numeric', month:'short'});
+  if (tab === 'support') {
+    box.innerHTML = tickets.map(t => { const ms = (t.ticket_messages || []).sort((a, b) => a.created_at < b.created_at ? -1 : 1), last = ms[ms.length - 1];
+      return `<div class="st-row ${t.status}" data-tk="${t.id}"><div><b>${esc(t.subject)}</b><div class="small muted">${esc(name(t.customer_id))} · ${day(t.updated_at)}${last ? ' · ' + (last.staff ? 'آخر رد مننا' : '<b style="color:var(--mag)">مستني ردنا</b>') : ''}</div></div><span class="sp"></span><span class="chip ${t.status === 'open' ? 'mag' : ''}">${t.status === 'open' ? 'مفتوحة' : 'اتحلّت'}</span></div>`; }).join('')
+      || '<div class="empty">مفيش مشاكل من العملاء 🎉</div>';
+    $$('[data-tk]', box).forEach(r => r.onclick = () => ticketModal(tickets.find(t => t.id === r.dataset.tk), name));
+  } else if (tab === 'comments') {
+    box.innerHTML = comments.map(c => `<div class="st-row ${c.hidden ? 'closed' : ''}"><div style="flex:1"><b>${esc(c.author_name)}</b> <span class="small muted">على "${esc((c.portfolio_items || {}).title || '')}" · ${day(c.created_at)}${c.hidden ? ' · مخفي' : ''}</span><div style="white-space:pre-wrap">${esc(c.body)}</div></div>
+      <div class="actions" style="margin:0;flex:none">${c.staff ? '' : `<button class="btn sm" data-cr="${c.item_id}">رد</button>`}<button class="btn sm ghost" data-ch="${c.id}" data-hv="${c.hidden ? 0 : 1}">${c.hidden ? 'إظهار' : 'إخفاء'}</button><button class="btn sm ghost" data-cd="${c.id}">مسح</button></div></div>`).join('')
+      || '<div class="empty">لسه مفيش تعليقات على الشغل</div>';
+    $$('[data-ch]', box).forEach(b => b.onclick = async () => { try { await S.api.hideComment(b.dataset.ch, b.dataset.hv === '1'); renderSite(); } catch (e) { toast(errMsg(e), true); } });
+    $$('[data-cd]', box).forEach(b => b.onclick = async () => { if (!confirm('تمسح التعليق؟')) return; try { await S.api.deleteComment(b.dataset.cd); renderSite(); } catch (e) { toast(errMsg(e), true); } });
+    $$('[data-cr]', box).forEach(b => b.onclick = () => {
+      const m = modal(`<h2>رد باسم FOLD Studio</h2><textarea class="inp" id="crb" style="min-height:90px" placeholder="شكراً جداً على كلامك…"></textarea><div class="actions"><button class="btn lime big" id="crs">انشر الرد</button></div>`, 'narrow');
+      $('#crs', m).onclick = async () => { const v = $('#crb', m).value.trim(); if (!v) return; try { await S.api.staffComment(b.dataset.cr, v); closeModal(); toast('الرد اتنشر'); renderSite(); } catch (e) { toast(errMsg(e), true); } };
+    });
+  } else {
+    const cnt = id => orders.filter(o => o.customer_id === id).length;
+    box.innerHTML = `<div class="small muted" style="margin-bottom:8px">${members.length} عضو</div>` + (members.map(m => { const ph = (m.phone || '').replace(/\D/g, ''), n = cnt(m.id);
+      return `<div class="st-row"><div><b>${esc(m.full_name)}</b>${m.company ? ` <span class="muted">· ${esc(m.company)}</span>` : ''}<div class="small muted" dir="ltr" style="text-align:right">${esc([m.phone, m.email].filter(Boolean).join(' · '))}</div>
+        <div class="small muted">سجّل ${day(m.created_at)}${m.country ? ' · ' + esc(m.country) : ''}${isAdmin() ? ` · ${n ? n + ' باقة' : 'لسه ما طلبش'}` : ''}</div></div><span class="sp"></span>
+        <div class="actions" style="margin:0;flex:none">${ph ? `<a class="btn sm lime" target="_blank" rel="noopener" href="https://wa.me/${ph}">واتساب</a>` : ''}${m.email ? `<a class="btn sm vio" href="mailto:${esc(m.email)}?subject=${encodeURIComponent('من FOLD Creative Studio')}">إيميل</a>` : ''}${isAdmin() ? `<button class="btn sm ghost" data-mp="${m.id}">باسورد</button><button class="btn sm ghost" data-md="${m.id}">مسح</button>` : ''}</div></div>`; }).join('') || '<div class="empty">لسه محدش عمل حساب على الموقع</div>');
+    $$('[data-md]', box).forEach(b => b.onclick = async () => { if (!confirm('تمسح حساب العميل ده؟ طلباته هتفضل في المهام.')) return; try { await S.api.customerFn({action:'delete_customer', user_id:b.dataset.md}); toast('اتمسح'); renderSite(); } catch (e) { toast(errMsg(e), true); } });
+    $$('[data-mp]', box).forEach(b => b.onclick = async () => { const pw = prompt('الباسورد الجديد للعميل (6 حروف أو أرقام على الأقل):'); if (!pw) return; if (pw.length < 6) { toast('قصير', true); return; }
+      try { await S.api.customerFn({action:'set_password', user_id:b.dataset.mp, password:pw}); toast('اتغيّر، ابعتهوله واتساب'); } catch (e) { toast(errMsg(e), true); } });
+  }
+}
+async function ticketModal(t, name) {
+  let msgs = []; try { msgs = await S.api.ticketMsgs(t.id); } catch (e) {}
+  const m = modal(`<h2>${esc(t.subject)}</h2><div class="muted" style="margin-top:-6px">${esc(name(t.customer_id))}</div>
+    <div class="tk-thread">${msgs.map(x => `<div class="tk-msg ${x.staff ? 'staff' : ''}">${esc(x.body)}<small>${x.staff ? 'إحنا' : 'العميل'} · ${esc(fmtDate(x.created_at))}</small></div>`).join('')}</div>
+    <textarea class="inp" id="tkr" style="min-height:80px" placeholder="ردك للعميل، هيشوفه في حسابه على الموقع…"></textarea>
+    <div class="actions"><button class="btn lime big" id="tks">ابعت الرد</button><span class="sp"></span><button class="btn" id="tkc">${t.status === 'open' ? 'علّمها اتحلّت ✓' : 'افتحها تاني'}</button></div>`, 'narrow');
+  const th = $('.tk-thread', m); th.scrollTop = th.scrollHeight;
+  $('#tks', m).onclick = async () => { const v = $('#tkr', m).value.trim(); if (!v) return; try { await S.api.replyTicket(t.id, v); closeModal(); toast('الرد وصل للعميل'); renderSite(); } catch (e) { toast(errMsg(e), true); } };
+  $('#tkc', m).onclick = async () => { try { await S.api.setTicket(t.id, t.status === 'open' ? 'closed' : 'open'); closeModal(); renderSite(); } catch (e) { toast(errMsg(e), true); } };
+}
+async function offersForm() {
+  let v = {}; try { v = await S.api.siteContent('member_offers'); } catch (e) {}
+  const items = (v.items || []).map(x => ({...x}));
+  const m = modal(`<h2>عروض الأعضاء</h2><p class="muted" style="margin-top:0">بتظهر للعميل في حسابه. "يفتح بعد" = عدد الباقات اللي لازم يكون طلبها (0 = أول ما يسجّل).</p>
+    <label class="f">الجملة اللي فوق العروض</label><input class="inp" id="oi" value="${esc(v.intro)}">
+    <div id="oit"></div><button class="btn sm" id="oadd" style="margin-top:8px">+ عرض</button>
+    <div class="actions"><button class="btn lime big" id="osave">حفظ</button></div>`, 'wide');
+  const paint = () => {
+    $('#oit', m).innerHTML = items.map((x, i) => `<div class="prow" data-i="${i}"><input class="inp" data-f="tag" placeholder="الشارة" value="${esc(x.tag)}"><input class="inp" data-f="title" placeholder="العرض" value="${esc(x.title)}"><input class="inp" data-f="body" placeholder="التفاصيل" value="${esc(x.body)}">
+      <input class="inp" data-f="min" type="number" min="0" dir="ltr" title="يفتح بعد كام باقة" value="${esc(x.min)}"><button class="btn sm ghost" data-del="${i}">×</button></div>`).join('');
+    $$('[data-i] [data-f]', m).forEach(el => el.oninput = () => { items[+el.closest('[data-i]').dataset.i][el.dataset.f] = el.value; });
+    $$('[data-del]', m).forEach(b => b.onclick = () => { items.splice(+b.dataset.del, 1); paint(); });
+  };
+  paint();
+  $('#oadd', m).onclick = () => { items.push({tag:'', title:'', body:'', min:0}); paint(); };
+  $('#osave', m).onclick = async () => {
+    const val = {intro:$('#oi', m).value.trim(), items:items.filter(x => x.title).map(x => ({...x, min:Math.max(0, +x.min || 0)})).sort((a, b) => a.min - b.min)};
+    try { await S.api.saveSiteContent('member_offers', val); closeModal(); toast('العروض اتحفظت'); } catch (e) { toast(errMsg(e), true); }
   };
 }
 // ---------- internal price guide (managers only) + public packages editor
