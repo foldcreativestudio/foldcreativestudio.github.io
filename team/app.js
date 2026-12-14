@@ -1259,13 +1259,13 @@ async function renderWork() {
   const mgr = isMgr();
   $('#main').innerHTML = `<div class="head"><h1>أعمالنا</h1><span class="muted">البورتفوليو اللي العميل بيشوفه</span><span class="sp"></span>
       <button class="btn vio" id="wshare">${ICON.share.replace('<svg', '<svg width="18" height="18"')} ابعت للعميل</button>
-      ${isAdmin() ? '<button class="btn vio" id="worders">📊 طلبات الباقات</button>' : ''}${mgr ? '<button class="btn" id="wprice">الباقات والعروض</button><button class="btn" id="wabout">تعريف الاستوديو</button><button class="btn lime" id="wnew">+ مشروع جديد</button>' : ''}</div>
+      ${isAdmin() ? '<button class="btn vio" id="worders">📊 طلبات الباقات</button>' : ''}${mgr ? '<button class="btn" id="wprice">الباقات والعروض</button><button class="btn" id="wabout">تعريف الاستوديو</button><button class="btn" id="wptn">🤝 شركات بنشتغل معاها</button><button class="btn lime" id="wnew">+ مشروع جديد</button>' : ''}</div>
     <div class="wk-tip">${shareRow('work', 'لينك صفحة أعمالنا', 'ده اللي تبعته لأي عميل: تعريف بينا + الخدمات + كل المشاريع المنشورة')}</div>
     <div class="pick" id="wcats" style="margin:14px 0"></div>
     <div id="wgrid" class="wk-grid"><div class="empty">بيحمّل…</div></div>`;
   bindShare($('.wk-tip'));
   $('#wshare').onclick = shareModal;
-  if (mgr) { $('#wnew').onclick = () => workForm(null); $('#wabout').onclick = aboutForm; $('#wprice').onclick = () => packagesForm(); }
+  if (mgr) { $('#wnew').onclick = () => workForm(null); $('#wabout').onclick = aboutForm; $('#wptn').onclick = partnersForm; $('#wprice').onclick = () => packagesForm(); }
   if ($('#worders')) $('#worders').onclick = ordersModal;
   await loadWork(true);
   paintWork();
@@ -1538,6 +1538,30 @@ async function packagesForm(v) {
       packages:pk.filter(x => x.name && x.price !== '').map(x => { const o = {...x, price:+x.price}; if (x.old_price === '' || x.old_price == null) delete o.old_price; else o.old_price = +x.old_price; if (x.value === '' || x.value == null) delete o.value; else o.value = +x.value; return o; })};
     delete val.items;
     try { await S.api.saveSiteContent('pricing', val); closeModal(); toast('الباقات اتحفظت'); } catch (e) { toast(errMsg(e), true); }
+  };
+}
+async function partnersForm() {
+  let v = {};
+  try { v = await S.api.siteContent('partners'); } catch (e) {}
+  const list = (v.list || []).map(x => ({...x}));
+  const m = modal(`<h2>🤝 شركات بنشتغل معاها</h2><p class="muted" style="margin-top:0">بتظهر في صفحة أعمالنا فوق شغل نفس المجال، بلوجو الشركة ولينك صفحتهم.</p><div id="pl"></div>
+    <button class="btn" id="padd">+ شركة</button>
+    <div class="actions"><button class="btn lime big" id="psave">حفظ</button></div>`, 'narrow');
+  const paint = () => { $('#pl', m).innerHTML = list.map((x, i) => `<div class="card" style="padding:12px;margin-bottom:10px" data-i="${i}">
+      <div class="grid2"><div><label class="f">اسم الشركة</label><input class="inp" data-k="name" value="${esc(x.name)}"></div>
+      <div><label class="f">المجال</label><select class="inp" data-k="ind">${Object.entries(WORK_INDS).map(([k, l]) => `<option value="${k}" ${(x.ind || 'fmcg') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>
+      <label class="f">لينك صفحتهم</label><input class="inp" data-k="url" dir="ltr" value="${esc(x.url)}" placeholder="https://facebook.com/...">
+      <div style="display:flex;gap:10px;align-items:center;margin-top:8px">${x.logo ? `<img src="${esc(S.api.pubUrl(x.logo))}" style="height:44px;border-radius:8px;border:1px solid #ddd">` : ''}
+      <label class="btn sm">${x.logo ? 'غيّر اللوجو' : 'ارفع اللوجو'}<input type="file" accept="image/*" hidden data-logo></label><button class="btn sm ghost" data-del>مسح</button></div></div>`).join('') || '<p class="muted">لسه مفيش شركات.</p>';
+    m.querySelectorAll('[data-i]').forEach(row => { const x = list[+row.dataset.i];
+      row.querySelectorAll('[data-k]').forEach(inp => inp.oninput = inp.onchange = () => x[inp.dataset.k] = inp.value.trim());
+      row.querySelector('[data-del]').onclick = () => { list.splice(+row.dataset.i, 1); paint(); };
+      row.querySelector('[data-logo]').onchange = async e => { const f = e.target.files[0]; if (!f) return;
+        try { toast('بيرفع اللوجو…'); x.logo = await S.api.uploadPortfolio(await shrinkImage(f), 'partners'); paint(); } catch (er) { toast(errMsg(er), true); } }; }); };
+  paint();
+  $('#padd', m).onclick = () => { list.push({name:'', ind:'fmcg', url:'', logo:''}); paint(); };
+  $('#psave', m).onclick = async () => {
+    try { await S.api.saveSiteContent('partners', {list:list.filter(x => x.name)}); closeModal(); toast('اتحفظ'); } catch (e) { toast(errMsg(e), true); }
   };
 }
 async function aboutForm() {
