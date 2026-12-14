@@ -1218,7 +1218,7 @@ function passwordModal() {
 }
 // ================================================================= share links (brief + portfolio)
 const LINKS = {
-  brief: () => new URL('../', location.href).href.replace(/team\/?$/, ''),
+  brief: () => new URL('../brief/', location.href).href,
   work: () => new URL('../work/', location.href).href,
 };
 const SHARE_MSG = {
