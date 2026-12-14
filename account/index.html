@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<meta name="description" content="حسابك في FOLD Creative Studio: تابع باقاتك، عروض الأعضاء الحصرية، وكلّم التيم لو عندك أي مشكلة.">
+<meta name="description" content="حسابك في FOLD Creative Studio: تابع خططك، عروض الأعضاء الحصرية، وكلّم التيم لو عندك أي مشكلة.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#5B00FF">
 <script src="../assets/theme.js"></script>
@@ -123,7 +123,7 @@ main{padding:34px 0 70px}
   <a class="brand" href="../"><img src="../team/logo.png" alt="FOLD"><b>FOLD <span>STUDIO</span></b></a>
   <span class="sp"></span>
   <span data-theme-slot></span>
-  <a class="btn" href="../#prices">الباقات</a>
+  <a class="btn" href="../#prices">الخطط</a>
   <button class="btn lime" id="outBtn" hidden>خروج</button>
 </div></header>
 <main><div class="wrap" id="app"><div class="empty">بيحمّل…</div></div></main>
@@ -174,7 +174,7 @@ function authView(mode) {
   $('#app').innerHTML = `<div class="auth">
     <div class="why"><h1>اعمل حسابك في FOLD</h1>
       <ul><li><i>🎁</i><span>عروض وخصومات للأعضاء بس، بتكبر كل ما تكمّل معانا</span></li>
-      <li><i>📦</i><span>تابع باقاتك وطلباتك وحالة الشغل في مكان واحد</span></li>
+      <li><i>📦</i><span>تابع خططك وطلباتك وحالة الشغل في مكان واحد</span></li>
       <li><i>💬</i><span>علّق على شغلنا وقولّنا رأيك</span></li>
       <li><i>🛟</i><span>عندك مشكلة؟ ابعتلنا من حسابك والتيم يرد عليك</span></li></ul></div>
     <div class="card"><div class="tabs"><button data-m="up" class="${mode === 'up' ? 'on' : ''}">حساب جديد</button><button data-m="in" class="${mode === 'in' ? 'on' : ''}">عندي حساب</button></div>
@@ -235,13 +235,13 @@ async function dash(fresh) {
   $('#app').innerHTML = `
     <div class="hello"><div><span class="tier">${tier[2]} ${esc(tier[1])}</span>
       <h1 style="margin-top:10px">${fresh ? 'أهلاً بيك في FOLD يا' : 'أهلاً يا'} <span>${esc(ME.full_name.split(' ')[0])}</span></h1>
-      <div class="prog">${next ? `<div class="bar"><i style="width:${Math.round(n / next[0] * 100)}%"></i></div><small>${next[0] - n === 1 ? 'باقة كمان' : (next[0] - n) + ' باقات كمان'} وتبقى ${esc(next[1])} ${next[2]} وتفتحلك عروض أكبر</small>` : '<small>إنت في أعلى مستوى عضوية 👑 شكراً إنك معانا</small>'}</div></div>
-      <span class="sp"></span><a class="btn lime" href="../#prices">اطلب باقة</a></div>
+      <div class="prog">${next ? `<div class="bar"><i style="width:${Math.round(n / next[0] * 100)}%"></i></div><small>${next[0] - n === 1 ? 'خطة كمان' : (next[0] - n) + ' خطط كمان'} وتبقى ${esc(next[1])} ${next[2]} وتفتحلك عروض أكبر</small>` : '<small>إنت في أعلى مستوى عضوية 👑 شكراً إنك معانا</small>'}</div></div>
+      <span class="sp"></span><a class="btn lime" href="../#prices">اطلب خطة</a></div>
     <div class="grid">
       <div>
-        <div class="sec card" style="margin-bottom:24px"><h2>باقاتي ${n ? `<em>${n}</em>` : ''}</h2>
+        <div class="sec card" style="margin-bottom:24px"><h2>خططي ${n ? `<em>${n}</em>` : ''}</h2>
           ${(ordR.data || []).map(o => { const s = STATUS[o.status] || STATUS.new; return `<div class="ord"><div><b>${esc(o.package)}</b><div class="no">FOLD-${String(o.no).padStart(4, '0')} · ${day(o.created_at)}</div></div><span class="sp"></span>${o.price ? `<span class="hint">$${esc(o.price)}/شهر</span>` : ''}<span class="st ${s[1]}">${s[0]}</span></div>`; }).join('')
-            || `<div class="empty">لسه ما طلبتش باقات من حسابك.<br><a class="btn sm lime" style="margin-top:10px" href="../#prices">شوف الباقات</a></div>`}
+            || `<div class="empty">لسه ما طلبتش خطط من حسابك.<br><a class="btn sm lime" style="margin-top:10px" href="../#prices">شوف الخطط</a></div>`}
           <p class="hint" style="margin:6px 0 0">الطلبات اللي بتعملها وإنت داخل على حسابك بتظهر هنا.</p></div>
         <div class="sec card"><h2>عندك مشكلة أو سؤال؟</h2>
           <div id="tks">${tickets.map(t => { const last = (t.ticket_messages || []).filter(m => m.staff).map(m => m.created_at).sort().pop(); const unread = last && last > t.customer_seen;
@@ -249,8 +249,8 @@ async function dash(fresh) {
           <form class="f" id="tf" novalidate style="margin-top:8px"><input id="ts" placeholder="الموضوع، مثال: عايز أعدّل في التصميم"><textarea id="tb" placeholder="احكيلنا المشكلة بالتفصيل…"></textarea><p class="err" id="te"></p><button class="btn mag" type="submit">ابعت للتيم</button></form></div>
       </div>
       <div class="sec card" style="background:var(--card2)"><h2>عروض الأعضاء 🎁</h2>${intro ? `<p style="margin:-4px 0 14px;font-weight:700">${esc(intro)}</p>` : ''}
-        ${offers.map(o => { const open = n >= (+o.min || 0); return `<div class="offer ${open ? 'open' : 'lock'}">${open ? '' : `<span class="lk">🔒 بعد ${+o.min} ${+o.min === 1 ? 'باقة' : 'باقات'}</span>`}<span class="tg">${esc(o.tag || '')}</span><h3>${esc(o.title)}</h3><p>${esc(o.body)}</p></div>`; }).join('') || '<div class="empty">العروض جاية قريب</div>'}
-        <p class="hint" style="margin:4px 0 0">عشان تستخدم أي عرض مفتوح، قول للتيم وإنت بتطلب الباقة.</p></div>
+        ${offers.map(o => { const open = n >= (+o.min || 0); return `<div class="offer ${open ? 'open' : 'lock'}">${open ? '' : `<span class="lk">🔒 بعد ${+o.min} ${+o.min === 1 ? 'خطة' : 'خطط'}</span>`}<span class="tg">${esc(o.tag || '')}</span><h3>${esc(o.title)}</h3><p>${esc(o.body)}</p></div>`; }).join('') || '<div class="empty">العروض جاية قريب</div>'}
+        <p class="hint" style="margin:4px 0 0">عشان تستخدم أي عرض مفتوح، قول للتيم وإنت بتطلب الخطة.</p></div>
     </div>
     <div class="card" style="margin-top:24px"><h2 style="font-size:24px;margin-bottom:10px">بياناتي</h2>
       <form class="f" id="pf" style="grid-template-columns:1fr 1fr 1fr auto;align-items:end">

@@ -57,7 +57,7 @@
     // ---- main part (right, RTL)
     const R = X + TW - 50, L = SX + 50;
     logo.forEach(i => i && ctx.drawImage(i, L - 20, Y + 6, 230, 230));
-    txt(ctx, 'تذكرة طلب باقة', R, Y + 104, {size:72});
+    txt(ctx, 'تذكرة طلب خطة', R, Y + 104, {size:72});
     txt(ctx, 'FOLD CREATIVE STUDIO', R, Y + 150, {size:30, font:'Melons', dir:'ltr', color:C.vio});
     // order number pill
     ctx.save(); ctx.font = '40px Melons'; const nw = ctx.measureText(d.no).width; ctx.restore();
@@ -70,7 +70,7 @@
     // package panel
     const bx = L, by = Y + 268, bw = R - L, bh = 222;
     ctx.save(); ctx.fillStyle = C.ch; ctx.fill(rr(bx, by, bw, bh, 26)); ctx.restore();
-    txt(ctx, 'الباقة', R - 34, by + 50, {size:28, color:'rgba(255,255,255,.6)'});
+    txt(ctx, 'الخطة', R - 34, by + 50, {size:28, color:'rgba(255,255,255,.6)'});
     txt(ctx, d.pkg, R - 34, by + 140, {size:84, font:'Melons', dir:'ltr', color:C.lime, max:520});
     txt(ctx, '$' + d.price, bx + 34, by + 140, {size:84, font:'Melons', dir:'ltr', align:'left', color:C.w});
     ctx.save(); ctx.font = '84px Melons'; const prw = ctx.measureText('$' + d.price).width; ctx.restore();
