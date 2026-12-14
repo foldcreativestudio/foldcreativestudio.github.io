@@ -1247,6 +1247,7 @@ function shareModal() {
 }
 
 // ================================================================= portfolio
+const WORK_INDS = {fmcg:'مواد غذائية (FMCG)', clinic:'عيادات', realestate:'عقارات', fashion:'براندات ملابس', food:'مطاعم وكافيهات', other:'مجالات تانية'};
 const WORK_CATS = {packaging:'تغليف وعبوات', identity:'لوجو وهوية', social:'سوشيال ميديا', motion:'ريلز وموشن', aiad:'إعلانات AI', mockup:'صور منتج و3D', print:'مطبوعات', other:'حاجات تانية'};
 const isVideo = p => /\.(mp4|webm|mov|m4v)$/i.test(p || '') || /^data:video/.test(p || '');
 async function loadWork(force) {
@@ -1326,7 +1327,8 @@ function workForm(p) {
     <div class="grid2"><div><label class="f">اسم المشروع *</label><input class="inp" id="wt" value="${esc(p.title)}" placeholder="مثال: تغليف كيك حكاية"></div>
       <div><label class="f">العميل / البراند</label><input class="inp" id="wc" value="${esc(p.client)}" placeholder="مثال: Egy Food"></div></div>
     <div class="grid2"><div><label class="f">نوع الشغل</label><select class="inp" id="wcat">${Object.entries(WORK_CATS).map(([k, v]) => `<option value="${k}" ${p.category === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
-      <div><label class="f">السنة</label><input class="inp" id="wy" type="number" dir="ltr" value="${esc(p.year)}"></div></div>
+      <div><label class="f">مجال العميل</label><select class="inp" id="wind"><option value="">—</option>${Object.entries(WORK_INDS).map(([k, v]) => `<option value="${k}" ${p.industry === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div></div>
+    <div class="grid2"><div><label class="f">السنة</label><input class="inp" id="wy" type="number" dir="ltr" value="${esc(p.year)}"></div><div></div></div>
     <label class="f">وصف قصير (هيظهر للعميل)</label><textarea class="inp" id="ws" placeholder="المشكلة، الفكرة، والنتيجة في سطرين">${esc(p.summary)}</textarea>
     <label class="f">صورة الغلاف</label>
     <div class="wk-cover" id="wcov"></div>
@@ -1371,7 +1373,7 @@ function workForm(p) {
       const folder = p.id || uid();
       if (coverFile) { prog('بيرفع الغلاف…'); if (p.cover_path) removed.push(p.cover_path); p.cover_path = await S.api.uploadPortfolio(await shrinkImage(coverFile), folder); }
       for (let i = 0; i < pending.length; i++) { prog(`بيرفع ${i + 1} من ${pending.length}…`); const f = await shrinkImage(pending[i].file); p.gallery.push({path: await S.api.uploadPortfolio(f, folder), type: f.type}); }
-      const row = {id:p.id, title, client:$('#wc', m).value.trim() || null, category:$('#wcat', m).value, year:+$('#wy', m).value || null, summary:$('#ws', m).value.trim() || null,
+      const row = {id:p.id, title, client:$('#wc', m).value.trim() || null, category:$('#wcat', m).value, industry:$('#wind', m).value || null, year:+$('#wy', m).value || null, summary:$('#ws', m).value.trim() || null,
         video_url:$('#wv', m).value.trim() || null, cover_path:p.cover_path || null, gallery:p.gallery, published:$('#wpub', m).checked, featured:$('#wfeat', m).checked};
       if (isNew) row.sort = Math.min(0, ...(S.work || []).map(x => x.sort)) - 10;
       prog('بيحفظ…');

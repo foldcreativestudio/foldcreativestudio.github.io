@@ -41,7 +41,7 @@ img{max-width:100%}
 .top .wrap{display:flex;align-items:center;gap:14px;height:64px}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:#fff}
 .brand img{width:42px;height:42px;border-radius:10px;border:2px solid var(--ch);box-shadow:2px 2px 0 var(--ch)}
-.brand b{font-family:Melons,Lalezar,sans-serif;font-weight:400;font-size:22px;letter-spacing:.5px}
+.brand b{font-family:Melons,Lalezar,sans-serif;font-weight:400;font-size:22px;letter-spacing:.5px;white-space:nowrap}
 .brand b span{color:var(--lime)}
 .top nav{display:flex;gap:4px;margin-inline-start:auto}
 .top nav a{color:#fff;text-decoration:none;font:400 17px Lalezar,var(--body);padding:6px 12px;border-radius:999px;opacity:.9}
@@ -82,6 +82,23 @@ section.s{padding:70px 0}
 
 /* work */
 .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px}
+.svc{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:16px}
+.svc button{position:relative;border:3px solid var(--ch);background:#fff;border-radius:18px;padding:14px 10px 12px;font:400 19px/1.2 Lalezar,var(--body);cursor:pointer;box-shadow:4px 4px 0 var(--ch);display:flex;flex-direction:column;align-items:center;gap:4px;transition:transform .15s}
+.svc button em{font-style:normal;font-size:24px}
+.svc button small{font:700 12px var(--body);color:var(--ch50)}
+.svc button.on{background:var(--ch);color:var(--lime);box-shadow:4px 4px 0 var(--mag);transform:translateY(-2px)}
+.svc button.on small{color:#fff}
+.svc button.soon{opacity:.62}
+.inds{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:18px}
+.inds b{font:400 18px Lalezar,var(--body);margin-inline-end:4px}
+.inds button{border:2px solid var(--ch);background:#fff;border-radius:999px;padding:6px 15px;font:700 14px var(--body);cursor:pointer}
+.inds button.on{background:var(--lime);box-shadow:3px 3px 0 var(--ch)}
+.inds button[disabled]{opacity:.4;cursor:default}
+.wlabel{display:inline-flex;align-items:center;gap:8px;background:var(--vio);color:#fff;border-radius:999px;padding:6px 16px;font:400 18px Lalezar,var(--body);margin-bottom:14px}
+.soonbox{border:3px dashed var(--ch);border-radius:24px;padding:40px 20px;text-align:center;background:#fff;font-weight:700}
+.soonbox b{display:block;font:400 26px Lalezar,var(--body);margin-bottom:6px}
+@media (max-width:900px){.svc{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:560px){.svc{display:flex;overflow-x:auto;scrollbar-width:none;margin-inline:-18px;padding:2px 18px 8px}.svc button{flex:0 0 auto;font-size:16px;padding:10px 14px;flex-direction:row;gap:6px}.svc button small{display:none}.svc button em{font-size:18px}}
 .filters button{border:2px solid var(--ch);background:#fff;border-radius:999px;padding:7px 16px;font:700 14.5px var(--body);cursor:pointer}
 .filters button.on{background:var(--ch);color:var(--lime)}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;align-items:start}
@@ -141,7 +158,7 @@ section.s{padding:70px 0}
 .th.on i{width:calc(var(--p,0) * 100%)}
 .sl.wide .sl-imgs img{max-width:calc((100% - 14px) / 2)}.sl.wide .sl-imgs img:nth-child(3){display:none}
 @media (max-width:900px){.sl-in{grid-template-columns:1fr;gap:18px}.sl-no{font-size:44px}.sl-imgs{height:380px}}
-@media (max-width:560px){.sl{padding:18px}.sl-in{gap:12px}.sl-no{font-size:36px}.sl-info{gap:5px}.sl-info .cat{display:none}.sl-info h3{font-size:24px}.sl-imgs{height:250px;gap:10px}.sl-imgs img{max-width:calc((100% - 10px) / 2)}.sl-imgs img:nth-child(3){display:none}.sl-info p{display:none}.ctl .hint{display:none}.ctl button{width:42px;height:42px}}
+@media (max-width:560px){.sl{padding:18px}.sl-in{gap:12px}.sl-no{font-size:36px}.sl-info{gap:5px}.sl-info .cat{display:none}.sl-info h3{font-size:24px}.sl-imgs{height:auto;gap:10px;align-items:flex-start}.sl-imgs img{max-width:calc((100% - 10px) / 2);max-height:420px}.sl-imgs img:nth-child(3){display:none}.sl-info p{display:none}.ctl .hint{display:none}.ctl button{width:42px;height:42px}}
 @media (max-width:560px){.sl.wide .sl-imgs img{max-width:100%}.sl.wide .sl-imgs img:nth-child(2){display:none}}
 @media (prefers-reduced-motion:reduce){.trk{transition:none}.sl.on .sl-imgs img{animation:none}}
 
@@ -339,7 +356,7 @@ section.s{padding:70px 0}
   .hero h1{line-height:1.35}
   .why div:nth-child(2){transform:none}
   section.s{padding:52px 0}
-  .brand b{font-size:19px}
+  .brand b{font-size:17px}
 }
 @media (max-width:520px){
   .grid{grid-template-columns:1fr}
@@ -373,8 +390,10 @@ section.s{padding:70px 0}
 <div class="ticker" aria-hidden="true"><div id="tick"></div></div>
 
 <section class="s" id="work"><div class="wrap">
-  <div class="sh"><span class="tag">البورتفوليو</span><h2>شغلنا</h2><p>الحملات بتعدّي قدامك لوحدها. وقّفها أو اسحب يمين وشمال، ودوس على أي تصميم تشوف الحملة كاملة.</p></div>
-  <div class="filters" id="filters"></div>
+  <div class="sh"><span class="tag">البورتفوليو</span><h2>شغلنا</h2><p>اختار الخدمة والمجال، والحملات هتعدّي قدامك لوحدها. وقّفها أو اسحب يمين وشمال، ودوس على أي تصميم تشوف الحملة كاملة.</p></div>
+  <div class="svc" id="svc"></div>
+  <div class="inds" id="inds"></div>
+  <div id="wlabel"></div>
   <div class="show" id="show"><div class="empty">بيحمّل الشغل…</div></div>
 </div></section>
 
@@ -441,7 +460,9 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const pub = p => !p ? '' : /^https?:/.test(p) ? p : `${CFG.url}/storage/v1/object/public/portfolio/${p.split('/').map(encodeURIComponent).join('/')}`;
 const isVid = p => /\.(mp4|webm|mov|m4v)$/i.test(p || '');
 const api = path => fetch(`${CFG.url}/rest/v1/${path}`, {headers:{apikey:CFG.key, Authorization:'Bearer ' + CFG.key}}).then(r => r.ok ? r.json() : Promise.reject(r.status));
-let ALL = [], CAT = 'all';
+let ALL = [], CAT = 'all', SV = null, IND = 'all';
+const SERV = [['social', '📱', 'السوشيال ميديا', ['social']], ['aiad', '🎬', 'إعلانات AI كوميرشال', ['aiad']], ['brand', '📦', 'البراندنج والباكيجنج', ['packaging', 'identity', 'mockup']], ['motion', '✨', 'موشن جرافيك وريلز', ['motion']], ['print', '🖨️', 'المطبوعات', ['print', 'other']]];
+const INDS = {fmcg:'مواد غذائية (FMCG)', clinic:'عيادات', realestate:'عقارات', fashion:'براندات ملابس', food:'مطاعم وكافيهات', other:'مجالات تانية'};
 $('#yr').textContent = new Date().getFullYear();
 $('#tick').innerHTML = (Array(2).fill(['تغليف وعبوات','لوجو وهوية','سوشيال ميديا','ريلز وموشن','إعلانات AI','صور منتج 3D','مطبوعات'].map(x => `${x}<i>✦</i>`).join('')).join(''));
 
@@ -449,14 +470,23 @@ function toast(t) { const d = document.createElement('div'); d.className = 'toas
 function cover(p) { return p.cover_path || ((p.gallery || []).find(g => !isVid(g.path)) || {}).path; }
 
 let SH = {i:0, list:[], t0:0, el:0, paused:false, hover:false, vis:true, raf:0};
-const SH_DUR = 5500;
+const SH_DUR = 3000;
 function paint() {
-  const cats = Object.keys(CATS).filter(k => ALL.some(p => p.category === k));
-  $('#filters').innerHTML = cats.length > 1 ? [['all', 'الكل'], ...cats.map(k => [k, CATS[k]])].map(([k, l]) => `<button class="${CAT === k ? 'on' : ''}" data-c="${k}">${esc(l)}</button>`).join('') : '';
-  document.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { CAT = b.dataset.c; paint(); });
-  const list = ALL.filter(p => CAT === 'all' || p.category === CAT);
+  const inS = (p, sv) => sv[3].includes(p.category);
+  if (!SV) SV = (SERV.find(sv => ALL.some(p => inS(p, sv))) || SERV[0])[0];
+  const cur = SERV.find(x => x[0] === SV);
+  $('#svc').innerHTML = SERV.map(sv => { const n = ALL.filter(p => inS(p, sv)).length;
+    return `<button class="${sv[0] === SV ? 'on' : ''}${n ? '' : ' soon'}" data-sv="${sv[0]}"><em>${sv[1]}</em>${esc(sv[2])}<small>${n ? n + ' حملة' : 'قريباً'}</small></button>`; }).join('');
+  document.querySelectorAll('[data-sv]').forEach(b => b.onclick = () => { SV = b.dataset.sv; IND = 'all'; paint(); });
+  const inSv = ALL.filter(p => inS(p, cur));
+  const inds = Object.keys(INDS).filter(k => inSv.some(p => p.industry === k));
+  $('#inds').innerHTML = inds.length ? `<b>المجال:</b>` + [['all', 'الكل'], ...inds.map(k => [k, INDS[k]])].map(([k, l]) => `<button class="${IND === k ? 'on' : ''}" data-ind="${k}">${esc(l)}</button>`).join('') : '';
+  document.querySelectorAll('[data-ind]').forEach(b => b.onclick = () => { IND = b.dataset.ind; paint(); });
+  const list = inSv.filter(p => IND === 'all' || p.industry === IND);
+  const lab = IND !== 'all' ? INDS[IND] : inds.length === 1 ? INDS[inds[0]] : '';
+  $('#wlabel').innerHTML = list.length ? `<span class="wlabel">${cur[1]} ${esc(cur[2])}${lab ? ' · ' + esc(lab) : ''}</span>` : '';
   SH.list = list; SH.i = 0; SH.el = 0;
-  if (!list.length) { $('#show').innerHTML = '<div class="empty">قريب جداً هنا هتلاقي شغلنا. لحد ما نرفعه، <a href="../">ابعتلنا البريف</a> ونوريك أمثلة على الواتساب.</div>'; return; }
+  if (!list.length) { $('#show').innerHTML = `<div class="soonbox"><b>${cur[1]} بنجهّز شغل ${esc(cur[2])} هنا</b>قريب هنرفعه هنا. لحد ما يبقى جاهز، <a href="https://wa.me/${WA}?text=${encodeURIComponent('أهلاً FOLD، عايز أشوف أمثلة من شغلكم في ' + cur[2])}" target="_blank" rel="noopener">ابعتلنا واتساب</a> ونوريك أمثلة.</div>`; return; }
   const imgsOf = p => [p.cover_path, ...(p.gallery || []).map(g => g.path)].filter(m => m && !isVid(m));
   const pad = n => String(n).padStart(2, '0');
   $('#show').innerHTML = `<div class="csv" id="sv"><div class="trk" id="trk">${list.map((p, i) => {
@@ -465,7 +495,7 @@ function paint() {
         <div class="sl-in"><div class="sl-info">
           <span class="sl-no">${pad(i + 1)}<small> / ${pad(list.length)}</small></span>
           ${p.featured ? '<span class="sl-hero">⭐ من أقوى حملاتنا</span>' : ''}
-          <span class="cat">${esc(CATS[p.category] || p.category)}</span>
+          <span class="cat">${esc([CATS[p.category] || p.category, INDS[p.industry]].filter(Boolean).join(' · '))}</span>
           <h3>${esc(p.title)}</h3>
           <div class="cl">${esc([p.client, p.year].filter(Boolean).join(' · '))}</div>
           ${p.summary ? `<p>${esc(p.summary)}</p>` : ''}
