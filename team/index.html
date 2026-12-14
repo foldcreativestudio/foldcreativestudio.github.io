@@ -237,6 +237,7 @@ label.ck input{width:18px;height:18px;accent-color:var(--vio)}
 /* price guide */
 .fab{position:fixed;left:20px;bottom:20px;z-index:35;width:58px;height:58px;border-radius:50%;border:3px solid var(--ch);background:var(--lime);color:#1A1A1A;font:400 30px Lalezar,var(--body);box-shadow:4px 4px 0 var(--shc);cursor:pointer;line-height:1;display:grid;place-items:center;padding-top:4px}
 .fab:hover{background:var(--vio);color:#fff}
+body:has(.chat) .fab{bottom:100px}
 .pg-note{background:var(--lime);border:2px solid var(--ch);border-radius:14px;padding:10px 14px;margin:8px 0 6px;font-size:14.5px;color:#1A1A1A}
 .pg-cat{margin-top:14px}
 .vk{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:12px}.vk .panel{display:flex;flex-direction:column;gap:2px;padding:14px}.vk small{font-weight:800}.vk b{font:400 34px/1.1 Lalezar,sans-serif}
@@ -258,7 +259,7 @@ label.ck input{width:18px;height:18px;accent-color:var(--vio)}
 .ocs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .oc{border:2px solid var(--ch);border-radius:14px;padding:10px 12px;background:var(--card);display:flex;flex-direction:column;gap:2px}
 .oc b{font-size:15px}.oc-n{font:400 34px/1 Melons,Lalezar,sans-serif;color:var(--vio)}.oc small{color:var(--ch70, #555);font-size:12px}
-.pg-cat h3{font-size:19px;background:var(--vio);color:#fff;display:inline-block;padding:2px 12px;border-radius:10px;margin-bottom:6px}
+.pg-cat h3{font-size:19px;background:var(--vio);color:#fff;display:inline-block;padding:2px 12px;border-radius:10px;margin-bottom:6px}.pg-cat h3 .muted{color:#fff;opacity:.85}
 .pg-row{display:flex;gap:12px;align-items:center;padding:8px 2px;border-bottom:1px dashed var(--ch15)}
 .pg-row>div:first-child{flex:1;display:flex;flex-direction:column}
 .pg-row span{font-size:12.5px;color:var(--ch50)}
@@ -354,6 +355,7 @@ label.ck input{width:18px;height:18px;accent-color:var(--vio)}
   .tools>select.inp{flex:1 1 100%;width:100%!important}
   .fx-modal{padding:18px 14px}
   .fab{bottom:84px;left:14px;width:50px;height:50px;font-size:26px}
+  body:has(.chat) .fab{bottom:150px}
   .pkrow{grid-template-columns:1fr 1fr!important}
   .head .btn{flex:1 1 auto;justify-content:center}
   .wk-grid{grid-template-columns:1fr 1fr;gap:10px}
@@ -380,7 +382,17 @@ label.ck input{width:18px;height:18px;accent-color:var(--vio)}
 
 /* night: big lime panels turn magenta (the star behind the logo), white text */
 [data-theme=dark] .wk-tip .shr,[data-theme=dark] .pg-note,[data-theme=dark] .tk-msg.staff,[data-theme=dark] .np .nh,[data-theme=dark] .bf-card.goal header{background:var(--mag);color:#fff;--ch:#fff;--ch70:rgba(255,255,255,.92);--ch50:rgba(255,255,255,.85);--ch15:rgba(255,255,255,.35);--ch08:rgba(0,0,0,.22);--mut:rgba(255,255,255,.85)}
+/* night: anything on lime keeps dark ink, incl. muted text and avatars */
+[data-theme=dark] :is(.nav button.on,.btn.lime,.pick button.on,.st-review,.cd.soon,.stat.lime,.bigcd.soon,.ritem.on,.bnav button.on,.composer .sendbtn,.fab,.x,.wk-gal .gb button){--ch70:rgba(26,26,26,.8);--ch50:rgba(26,26,26,.7);--mut:#333;color:#1A1A1A}
+[data-theme=dark] .ni.unread{background:rgba(231,255,0,.13);box-shadow:inset -4px 0 0 var(--lime)}
+[data-theme=dark] .ni small{color:rgba(242,242,242,.75)}
+[data-theme=dark] .av.lime{color:#1A1A1A}
+[data-theme=dark] .fab:hover{color:#fff}
+[data-theme=dark] .stat.lime .l{color:rgba(26,26,26,.75)}
+[data-theme=dark] :is(.pg-cat h3,.roomh,.stat.mag,.shr) .muted{color:#fff;opacity:.9}
+:where([data-theme=dark]) a{color:var(--lime)}
 [data-theme=dark] .wk-tip .shr-url{background:rgba(0,0,0,.25);color:#fff}
+[data-theme=dark] :is(.brief dt,.oc-n,.pg-p){color:var(--lime)}
 </style>
 </head>
 <body>
