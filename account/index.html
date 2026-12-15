@@ -13,8 +13,8 @@
 <meta name="theme-color" content="#5B00FF">
 <script src="../assets/theme.js"></script>
 <style>
-@font-face{font-family:Lalezar;src:url(../team/fonts/Lalezar.ttf) format('truetype');font-display:swap}
-@font-face{font-family:Melons;src:url(../team/fonts/Melons.otf) format('opentype');font-display:swap}
+@font-face{font-family:Lalezar;src:url(../team/fonts/Lalezar.woff2) format('woff2'),url(../team/fonts/Lalezar.ttf) format('truetype');font-display:swap}
+@font-face{font-family:Melons;src:url(../team/fonts/Melons.woff2) format('woff2'),url(../team/fonts/Melons.otf) format('opentype');font-display:swap}
 :root{--lime:#E7FF00;--vio:#5B00FF;--mag:#FF1E8A;--ch:#1A1A1A;--chd:#1A1A1A;--bg:#fff;--card:#fff;--card2:#fffef0;--shc:#1A1A1A;--mut:#666;--ch70:rgba(26,26,26,.7);--ch50:rgba(26,26,26,.5);--ch15:rgba(26,26,26,.15);--ch08:rgba(26,26,26,.06);
   --body:"Segoe UI",Tahoma,"Noto Sans Arabic",Arial,sans-serif}
 *{box-sizing:border-box}
@@ -117,6 +117,17 @@ main{padding:34px 0 70px}
 [data-theme=dark] .why,[data-theme=dark] .tier,[data-theme=dark] .offer.open,[data-theme=dark] .msg.staff{background:var(--mag);color:#fff;--ch:#fff;--ch70:rgba(255,255,255,.92);--ch50:rgba(255,255,255,.85);--ch15:rgba(255,255,255,.35);--ch08:rgba(0,0,0,.22);--mut:rgba(255,255,255,.85)}
 [data-theme=dark] .ord b{color:var(--lime)}
 [data-theme=dark] .msg.staff small{color:#fff}
+/* ---- responsive hardening */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{overflow-x:clip}
+img{max-width:100%}
+:is(.auth,.grid,.f)>*{min-width:0}
+h1,h2,h3,p,li{overflow-wrap:break-word}
+.why{padding:clamp(16px,5vw,26px)}
+.top .wrap{gap:8px;min-width:0}
+.top .btn{min-width:0;flex-shrink:1;white-space:normal;text-align:center;line-height:1.15}
+@media (max-width:440px){.top .brand b{display:none}}
+.f.pfg{grid-template-columns:repeat(auto-fit,minmax(min(100%,11em),1fr))!important}
 </style>
 </head>
 <body>
@@ -254,7 +265,7 @@ async function dash(fresh) {
         <p class="hint" style="margin:4px 0 0">عشان تستخدم أي عرض مفتوح، قول للتيم وإنت بتطلب الخطة.</p></div>
     </div>
     <div class="card" style="margin-top:24px"><h2 style="font-size:24px;margin-bottom:10px">بياناتي</h2>
-      <form class="f" id="pf" style="grid-template-columns:1fr 1fr 1fr auto;align-items:end">
+      <form class="f pfg" id="pf" style="align-items:end">
         <div><label class="l" for="pn">الاسم</label><input id="pn" value="${esc(ME.full_name)}"></div>
         <div><label class="l" for="pc">البراند</label><input id="pc" value="${esc(ME.company)}"></div>
         <div><label class="l">للتواصل</label><input value="${esc(ME.phone || ME.email || '')}" dir="ltr" disabled></div>

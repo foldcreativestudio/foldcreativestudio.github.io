@@ -9,6 +9,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"FOLD Creative Studio","alternateName":["FOLD Studio","فولد كريتف ستوديو"],"url":"https://foldcreativestudio.github.io/"}</script>
+<link rel="preload" href="team/fonts/Lalezar.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="canonical" href="https://foldcreativestudio.github.io/">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta property="og:url" content="https://foldcreativestudio.github.io/">
@@ -23,8 +24,8 @@
 <meta name="theme-color" content="#5B00FF">
 <script src="assets/theme.js"></script>
 <style>
-@font-face{font-family:Lalezar;src:url(team/fonts/Lalezar.ttf) format('truetype');font-display:swap}
-@font-face{font-family:Melons;src:url(team/fonts/Melons.otf) format('opentype');font-display:swap}
+@font-face{font-family:Lalezar;src:url(team/fonts/Lalezar.woff2) format('woff2'),url(team/fonts/Lalezar.ttf) format('truetype');font-display:swap}
+@font-face{font-family:Melons;src:url(team/fonts/Melons.woff2) format('woff2'),url(team/fonts/Melons.otf) format('opentype');font-display:swap}
 :root{--lime:#E7FF00;--vio:#5B00FF;--mag:#FF1E8A;--ch:#1A1A1A;--chd:#1A1A1A;--bg:#fff;--card:#fff;--card2:#fffef0;--shc:#1A1A1A;--mut:#666;--w:#fff;--ch70:rgba(26,26,26,.7);--ch50:rgba(26,26,26,.5);--ch15:rgba(26,26,26,.15);--ch08:rgba(26,26,26,.06);
   --body:"Segoe UI",Tahoma,"Noto Sans Arabic",Arial,sans-serif;--sh:5px 5px 0 var(--shc)}
 *{box-sizing:border-box}
@@ -150,7 +151,7 @@ section.s{padding:70px 0}
 .sl-info .btn{margin-top:6px}
 .tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:2px}
 .tools .tl{font-size:12px;font-weight:700;color:rgba(255,255,255,.6);margin-inline-end:2px}
-.tool{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 4px;border-radius:10px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);color:#fff;font-size:12.5px;font-weight:700;backdrop-filter:blur(4px)}
+.tool{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 4px;border-radius:10px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);color:#fff;font-size:12.5px;font-weight:700}
 .tool i{font:800 12px/1 system-ui,-apple-system,'Segoe UI',sans-serif;font-style:normal;width:24px;height:24px;border-radius:6px;display:grid;place-items:center;letter-spacing:-.3px;box-shadow:inset 0 0 0 1.5px currentColor}
 .tools.lt{margin-top:10px}.tools.lt .tl{color:var(--mut)}.tools.lt .tool{background:var(--ch08);border-color:var(--ch15);color:var(--ch)}
 .sl-imgs{display:flex;gap:14px;height:520px;justify-content:center;align-items:center}
@@ -428,19 +429,40 @@ section.s{padding:70px 0}
 .cs .lk input{width:100%;border:2.5px solid var(--ch);border-radius:12px;padding:9px 12px;font:600 15px var(--body);background:var(--card)}
 .cs .lk input:focus{outline:0;border-color:var(--vio);box-shadow:3px 3px 0 var(--vio)}
 /* notification-style invite (right side) */
-.cnt{position:fixed;top:84px;right:18px;z-index:58;width:min(360px,calc(100vw - 36px));background:var(--card);color:var(--ch);border:3px solid var(--ch);border-radius:20px;box-shadow:6px 6px 0 var(--mag);padding:14px 16px 14px;display:grid;grid-template-columns:46px 1fr;gap:4px 12px;transform:translateX(130%);transition:transform .55s cubic-bezier(.2,1.4,.4,1)}
-.cnt.on{transform:none}
-.cnt img{width:46px;height:46px;border-radius:12px;border:2px solid var(--ch);grid-row:span 2}
-.cnt .hd{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800;color:var(--ch50)}
-.cnt .hd i{width:8px;height:8px;border-radius:50%;background:var(--mag);display:inline-block;animation:cntp 1.4s infinite}
+.cntf{position:fixed;top:84px;right:18px;z-index:58;width:min(360px,calc(100vw - 36px));background:var(--card);color:var(--ch);border:3px solid var(--ch);border-radius:20px;box-shadow:6px 6px 0 var(--mag);padding:14px 16px 14px;display:grid;grid-template-columns:46px 1fr;gap:4px 12px;transform:translateX(130%);transition:transform .55s cubic-bezier(.2,1.4,.4,1)}
+.cntf.on{transform:none}
+.cntf img{width:46px;height:46px;border-radius:12px;border:2px solid var(--ch);grid-row:span 2}
+.cntf .hd{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800;color:var(--ch50)}
+.cntf .hd i{width:8px;height:8px;border-radius:50%;background:var(--mag);display:inline-block;animation:cntp 1.4s infinite}
 @keyframes cntp{50%{opacity:.3}}
-.cnt p{margin:0;font-weight:700;font-size:15px;line-height:1.5}
-.cnt p b{font:400 18px Lalezar,var(--body);display:block}
-.cnt .act{grid-column:1/-1;display:flex;gap:8px;margin-top:8px}
-.cnt .act .btn{flex:1;font-size:15px;padding:8px 12px}
-.cnt .x{position:absolute;top:6px;left:8px;border:0;background:none;font-size:22px;line-height:1;cursor:pointer;color:var(--ch50)}
-@media (max-width:560px){.cnt{top:auto;bottom:14px;right:12px}}
-@media (prefers-reduced-motion:reduce){.cnt{transition:none}.cnt .hd i{animation:none}}
+.cntf p{margin:0;font-weight:700;font-size:15px;line-height:1.5}
+.cntf p b{font:400 18px Lalezar,var(--body);display:block}
+.cntf .act{grid-column:1/-1;display:flex;gap:8px;margin-top:8px}
+.cntf .act .btn{flex:1;font-size:15px;padding:8px 12px}
+.cntf .x{position:absolute;top:6px;left:8px;border:0;background:none;font-size:22px;line-height:1;cursor:pointer;color:var(--ch50)}
+@media (max-width:560px){.cntf{top:auto;bottom:14px;right:12px}}
+@media (prefers-reduced-motion:reduce){.cntf{transition:none}.cntf .hd i{animation:none}}
+/* ---- responsive hardening: keeps every block inside the screen on any phone/monitor, also with big system text */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{overflow-x:clip}
+img,video,canvas{max-width:100%}
+:is(.grid,.prgrid,.pkgrid,.svcs,.steps,.perks,.stats,.hero .wrap,.about .wrap,.sl-in)>*{min-width:0}
+h1,h2,h3,p{overflow-wrap:break-word}
+.top .wrap{min-width:0}
+.top .btn{min-width:0;flex-shrink:1}
+#topBrief{white-space:normal;text-align:center;line-height:1.15}
+.offer>*{min-width:0}
+.offer b{flex:1 1 12em}
+.cdn{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;flex:1 1 15em;max-width:21em}
+.cdn div{min-width:0;padding:3px 2px 2px;overflow:hidden}
+.cdn b{font-size:clamp(18px,6.5vw,26px)}
+.cdn small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.perks{grid-template-columns:repeat(auto-fit,minmax(min(100%,11em),1fr))}
+.svcs{grid-template-columns:repeat(auto-fill,minmax(min(100%,14em),1fr))}
+.steps{grid-template-columns:repeat(auto-fit,minmax(min(100%,10em),1fr))}
+.stats{grid-template-columns:repeat(auto-fit,minmax(min(100%,5em),1fr))}
+.cta{flex-wrap:wrap}
+.btn{max-width:100%;white-space:normal;text-align:center;line-height:1.25}
 </style>
 </head>
 <body>
@@ -538,6 +560,9 @@ const CATS = {packaging:'تغليف وعبوات', identity:'لوجو وهوية
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pub = p => !p ? '' : /^https?:/.test(p) ? p : `${CFG.url}/storage/v1/object/public/portfolio/${p.split('/').map(encodeURIComponent).join('/')}`;
+// smaller copies of repo portfolio images (made by mkthumbs.py): .s = slider (900px), .t = thumbnails (260px); falls back to the original
+const sm = (u, k) => /\/assets\/work\/[^/]+\/\d+\.webp$/.test(u) ? u.replace(/\.webp$/, '.' + k + '.webp') : u;
+const imgFb = u => `onerror="this.onerror=null;this.src='${esc(u)}'"`;
 const isVid = p => /\.(mp4|webm|mov|m4v)$/i.test(p || '');
 const api = path => fetch(`${CFG.url}/rest/v1/${path}`, {headers:{apikey:CFG.key, Authorization:'Bearer ' + CFG.key}}).then(r => r.ok ? r.json() : Promise.reject(r.status));
 let ALL = [], CAT = 'all', SV = null, IND = 'all', PTN = [];
@@ -555,6 +580,8 @@ function applyLists(v) {
   Object.entries(v.tools || {}).forEach(([k, x]) => { if (!TOOLS[k] && x && x.l) TOOLS[k] = [x.g || x.l.slice(0, 2), x.l, '#1A1A1A', '#E7FF00']; });
 }
 $('#yr').textContent = new Date().getFullYear();
+// pause the ticker while it is off screen (saves battery on phones)
+if ('IntersectionObserver' in window) new IntersectionObserver(es => { $('#tick').style.animationPlayState = es[0].isIntersecting ? 'running' : 'paused'; }).observe($('.ticker'));
 $('#tick').innerHTML = (Array(2).fill(['تغليف وعبوات','لوجو وهوية','سوشيال ميديا','ريلز وموشن','مونتاج فيديو','إعلانات AI','صور منتج 3D','مطبوعات'].map(x => `${x}<i>✦</i>`).join('')).join(''));
 
 function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2200); }
@@ -597,7 +624,7 @@ function paint() {
           ${toolsHtml(p)}
           <button class="btn lime sm" data-p="${p.id}">${p.category === 'social' ? 'شوف الحملة كاملة' : 'شوف المشروع كامل'}${im.length > 1 ? ` · ${im.length} ${p.category === 'social' ? 'تصميم' : 'صورة'}` : ''}</button>
         </div>
-        <div class="sl-imgs">${im.slice(0, 3).map(m => `<img src="${esc(pub(m))}" alt="${esc(p.title)}" loading="${i < 2 ? 'eager' : 'lazy'}" draggable="false" data-p="${p.id}">`).join('') || `<span class="ph">${esc(p.title)}</span>`}</div></div>
+        <div class="sl-imgs">${im.slice(0, 3).map(m => `<img src="${esc(sm(pub(m), 's'))}" ${imgFb(pub(m))} alt="${esc(p.title)}" loading="${i < 2 ? 'eager' : 'lazy'}" decoding="async" draggable="false" data-p="${p.id}">`).join('') || `<span class="ph">${esc(p.title)}</span>`}</div></div>
       </article>`; }).join('')}</div></div>
     <div class="ctl">
       <button id="shPrev" aria-label="اللي قبله">→</button>
@@ -606,7 +633,7 @@ function paint() {
       <span class="cnt"><b id="shN">1</b> / ${list.length}</span>
       <span class="hint">اسحب يمين أو شمال للتقليب</span>
     </div>
-    <div class="thumbs" id="thumbs">${list.map((p, i) => { const c = cover(p); return `<button class="th" data-i="${i}" aria-label="${esc(p.title)}"><div class="ti">${c ? `<img src="${esc(pub(c))}" alt="" loading="lazy">` : ''}</div><span>${esc(p.title)}</span><i></i></button>`; }).join('')}</div>`;
+    <div class="thumbs" id="thumbs">${list.map((p, i) => { const c = cover(p); return `<button class="th" data-i="${i}" aria-label="${esc(p.title)}"><div class="ti">${c ? `<img src="${esc(sm(pub(c), 't'))}" ${imgFb(pub(c))} alt="" loading="lazy" decoding="async">` : ''}</div><span>${esc(p.title)}</span><i></i></button>`; }).join('')}</div>`;
   document.querySelectorAll('.sl-imgs img').forEach(im => { const f = () => { if (im.naturalWidth > im.naturalHeight * 1.3) im.closest('.sl').classList.add('wide'); }; im.complete ? f() : im.addEventListener('load', f); });
   const sv = $('#sv'), trk = $('#trk');
   $('#shPrev').onclick = () => shGo(SH.i - 1, true);
@@ -886,7 +913,7 @@ if (location.hash === '#consult') setTimeout(consultForm, 300);
   let touched = false; addEventListener('pointerdown', () => { touched = true; }, {once:true, capture:true});
   setTimeout(() => {
     if ($('.ov') || $('#csov')) return;
-    const n = document.createElement('div'); n.className = 'cnt'; n.id = 'cnt'; n.setAttribute('role', 'status');
+    const n = document.createElement('div'); n.className = 'cntf'; n.id = 'cnt'; n.setAttribute('role', 'status');
     n.innerHTML = `<button class="x" aria-label="إغلاق">×</button><img src="team/logo.png" alt=""><div class="hd"><i></i>FOLD Creative Studio · دلوقتي</div>
       <p><b>🎁 استشارة مجانية</b>قولنا عايز توصل لإيه، نشوف صفحاتك ونعملك خطة على مقاسك.</p>
       <div class="act"><button class="btn lime" type="button" data-consult>احجز استشارتك</button><button class="btn" type="button" data-later>بعدين</button></div>`;
@@ -954,7 +981,7 @@ function openP(id, noPush) {
   const ov = document.createElement('div'); ov.className = 'ov'; ov.id = 'ov';
   ov.innerHTML = `<div class="pv" role="dialog" aria-modal="true" aria-label="${esc(p.title)}"><button class="pv-x" aria-label="إغلاق">×</button>
     <div class="pv-h"><h2>${esc(p.title)}</h2><div class="meta"><span>${esc(CATS[p.category] || p.category)}</span>${p.client ? `<span>${esc(p.client)}</span>` : ''}${p.year ? `<span>${esc(p.year)}</span>` : ''}</div>${p.summary ? `<p>${esc(p.summary)}</p>` : ''}${toolsHtml(p, 'lt')}</div>
-    <div class="pv-media">${vid}${media.map(m => isVid(m) ? `<video src="${esc(pub(m))}" controls playsinline preload="metadata"></video>` : `<img src="${esc(pub(m))}" alt="${esc(p.title)}" loading="lazy">`).join('')}
+    <div class="pv-media">${vid}${media.map(m => isVid(m) ? `<video src="${esc(pub(m))}" controls playsinline preload="metadata"></video>` : `<img src="${esc(pub(m))}" alt="${esc(p.title)}" loading="lazy" decoding="async">`).join('')}
       ${!vid && p.video_url ? `<a class="btn ch" href="${esc(p.video_url)}" target="_blank" rel="noopener">▶ شوف الفيديو</a>` : ''}</div>
     <div class="pv-f"><b class="disp" style="font-size:22px">عجبك الشغل ده؟</b><span class="sp"></span><button class="btn sm" id="pvShare">شير المشروع</button><a class="btn lime sm" href="brief/">اعمل زيه لبراندك</a></div>
     <div class="cmts"><h3>التعليقات</h3><div id="cmL"><span class="hint">بيحمّل…</span></div><div id="cmF"></div></div></div>`;

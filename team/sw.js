@@ -1,6 +1,6 @@
 /* FOLD Team service worker: offline shell + notification clicks */
-const CACHE = 'fold-team-v28';
-const SHELL = ['./', 'index.html', 'app.js', 'config.js', 'supabase.js', 'logo.png', 'icon-192.png', 'icon-512.png', 'fonts/Lalezar.ttf', 'fonts/Melons.otf', 'manifest.webmanifest'];
+const CACHE = 'fold-team-v30';
+const SHELL = ['./', 'index.html', 'app.js', 'config.js', 'supabase.js', 'logo.png', 'icon-192.png', 'icon-512.png', 'fonts/Lalezar.woff2', 'fonts/Melons.woff2', 'manifest.webmanifest'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {

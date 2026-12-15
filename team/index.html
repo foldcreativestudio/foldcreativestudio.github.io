@@ -14,8 +14,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script src="../assets/theme.js"></script>
 <style>
-@font-face{font-family:Lalezar;src:url(fonts/Lalezar.ttf) format('truetype');font-display:swap}
-@font-face{font-family:Melons;src:url(fonts/Melons.otf) format('opentype');font-display:swap}
+@font-face{font-family:Lalezar;src:url(fonts/Lalezar.woff2) format('woff2'),url(fonts/Lalezar.ttf) format('truetype');font-display:swap}
+@font-face{font-family:Melons;src:url(fonts/Melons.woff2) format('woff2'),url(fonts/Melons.otf) format('opentype');font-display:swap}
 :root{
   --lime:#E7FF00;--vio:#5B00FF;--mag:#FF1E8A;--ch:#1A1A1A;--chd:#1A1A1A;--bg:#fff;--card:#fff;--card2:#fffef0;--shc:#1A1A1A;--mut:#666;--w:#fff;
   --ch70:rgba(26,26,26,.7);--ch50:rgba(26,26,26,.5);--ch15:rgba(26,26,26,.15);--ch08:rgba(26,26,26,.06);
@@ -405,6 +405,12 @@ body:has(.chat) .fab{bottom:100px}
 :where([data-theme=dark]) a{color:var(--lime)}
 [data-theme=dark] .wk-tip .shr-url{background:rgba(0,0,0,.25);color:#fff}
 [data-theme=dark] :is(.brief dt,.oc-n,.pg-p){color:var(--lime)}
+/* ---- responsive hardening */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.panels{grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr))}
+.bf-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.wk-grid>*,.panels>*,.kv>*,.pm>*{min-width:0}
+.kv dd,.kv dt{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
