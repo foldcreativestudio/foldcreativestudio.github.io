@@ -1426,6 +1426,48 @@ async function shrinkImage(file, max = 2200) {
     return new File([bl], file.name.replace(/\.\w+$/, png ? '.png' : '.jpg'), {type: bl.type});
   } catch (e) { return file; }
 }
+// ---------- video helpers for the portfolio form: a second popup over the open one, frame grab for the cover
+function subModal(html) {
+  const ov = document.createElement('div'); ov.className = 'fx-ov'; ov.id = 'ov2'; ov.style.zIndex = 120;
+  ov.innerHTML = `<div class="fx-modal narrow"><button class="x" aria-label="إغلاق">×</button>${html}</div>`;
+  document.body.appendChild(ov);
+  const close = () => { ov.remove(); document.removeEventListener('keydown', esc2, true); };
+  const esc2 = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+  document.addEventListener('keydown', esc2, true);
+  $('.x', ov).onclick = close;
+  return {el: $('.fx-modal', ov), close};
+}
+// pick a frame from a video (File or URL) and resolve with an image File, or null
+function pickVideoFrame(src, name) {
+  return new Promise(resolve => {
+    const url = src instanceof Blob ? URL.createObjectURL(src) : src;
+    const {el, close} = subModal(`<h2>📸 اختار صورة الغلاف من الفيديو</h2>
+      <p class="muted" style="margin-top:-6px">شغّل أو اسحب لحد اللقطة اللي عايزها، وبعدين دوس "خد اللقطة دي".</p>
+      <video id="vfv" controls playsinline preload="auto" style="width:100%;max-height:55vh;border-radius:12px;background:#000"></video>
+      <input type="range" id="vfr" min="0" max="1000" value="0" style="width:100%;margin-top:8px">
+      <div class="actions"><button class="btn lime big" id="vfok">خد اللقطة دي</button><span class="small muted" id="vft"></span></div>`);
+    const v = $('#vfv', el), r = $('#vfr', el);
+    if (!(src instanceof Blob)) v.crossOrigin = 'anonymous';
+    v.src = url;
+    const fmt = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
+    v.onloadedmetadata = () => { v.currentTime = Math.min(1, v.duration / 3); };
+    v.ontimeupdate = () => { if (v.duration) { r.value = Math.round(v.currentTime / v.duration * 1000); $('#vft', el).textContent = fmt(v.currentTime) + ' / ' + fmt(v.duration); } };
+    r.oninput = () => { if (v.duration) { v.pause(); v.currentTime = r.value / 1000 * v.duration; } };
+    let done = false;
+    const finish = f => { if (done) return; done = true; if (src instanceof Blob) URL.revokeObjectURL(url); close(); resolve(f); };
+    $('.x', el).onclick = () => finish(null);
+    $('#vfok', el).onclick = async () => {
+      try {
+        v.pause();
+        const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight;
+        c.getContext('2d').drawImage(v, 0, 0);
+        const bl = await new Promise(res => c.toBlob(res, 'image/jpeg', .92));
+        if (!bl) throw new Error('x');
+        finish(new File([bl], (name || 'video').replace(/\.\w+$/, '') + '-cover.jpg', {type:'image/jpeg'}));
+      } catch (e) { toast('مقدرناش ناخد لقطة من الفيديو ده. جرّب تختار الفيديو من جهازك.', true); }
+    };
+  });
+}
 function workForm(p) {
   const isNew = !p;
   p = p ? JSON.parse(JSON.stringify(p)) : {category:'packaging', year:new Date().getFullYear(), published:true, featured:false, gallery:[]};
@@ -1456,15 +1498,25 @@ function workForm(p) {
   const paintCover = () => {
     const src = coverFile ? URL.createObjectURL(coverFile) : S.api.pubUrl(p.cover_path);
     $('#wcov', m).innerHTML = `${src ? `<img src="${esc(src)}" alt="">` : '<div class="wk-ph">مفيش غلاف</div>'}
-      <div class="actions" style="margin:0"><label class="btn sm lime">${src ? 'غيّر الغلاف' : 'ارفع غلاف'}<input type="file" id="wcf" accept="image/*" hidden></label>${src ? '<button class="btn sm ghost" id="wcx">شيله</button>' : ''}</div>`;
+      <div class="actions" style="margin:0"><label class="btn sm lime">${src ? 'غيّر الغلاف' : 'ارفع غلاف'}<input type="file" id="wcf" accept="image/*" hidden></label><button class="btn sm" id="wcv" type="button">📸 من فيديو</button>${src ? '<button class="btn sm ghost" id="wcx">شيله</button>' : ''}</div>
+      <input type="file" id="wcvf" accept="video/*" hidden>`;
     $('#wcf', m).onchange = e => { if (e.target.files[0]) { coverFile = e.target.files[0]; paintCover(); } };
     if ($('#wcx', m)) $('#wcx', m).onclick = () => { if (p.cover_path) removed.push(p.cover_path); p.cover_path = null; coverFile = null; paintCover(); };
+    const useFrame = async (src, name) => { const f = await pickVideoFrame(src, name); if (f) { coverFile = f; paintCover(); toast('اللقطة بقت الغلاف، متنساش تدوس حفظ'); } };
+    $('#wcvf', m).onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) useFrame(f, f.name); };
+    $('#wcv', m).onclick = () => {
+      const vids = items().filter(o => o.vid);
+      if (!vids.length) return $('#wcvf', m).click();
+      const o = vids[vids.length - 1];
+      useFrame(o.x ? o.x.file : o.src, o.x ? o.x.file.name : 'video');
+    };
   };
   const items = () => [...p.gallery.map(g => ({src:S.api.pubUrl(g.path), vid:isVideo(g.path), g})), ...pending.map(x => ({src:x.url, vid:/^video/.test(x.file.type), x}))];
   const paintGal = () => {
     const it = items();
     $('#wgal', m).innerHTML = it.map((o, i) => `<figure>${o.vid ? `<video src="${esc(o.src)}" muted preload="metadata"></video><span class="vb">▶</span>` : `<img src="${esc(o.src)}" alt="">`}
-      <div class="gb">${i ? `<button type="button" data-gl="${i}" title="قدّم">→</button>` : ''}<button type="button" data-gx="${i}" title="شيل">×</button></div>${o.x ? '<span class="nw">جديد</span>' : ''}</figure>`).join('') || '<div class="small muted">لسه مفيش</div>';
+      <div class="gb">${o.vid ? `<button type="button" data-gc="${i}" title="خد غلاف من الفيديو ده">📸</button>` : ''}${i ? `<button type="button" data-gl="${i}" title="قدّم">→</button>` : ''}<button type="button" data-gx="${i}" title="شيل">×</button></div>${o.x ? '<span class="nw">جديد</span>' : ''}</figure>`).join('') || '<div class="small muted">لسه مفيش</div>';
+    $$('[data-gc]', m).forEach(b => b.onclick = async () => { const o = items()[+b.dataset.gc]; const f = await pickVideoFrame(o.x ? o.x.file : o.src, o.x ? o.x.file.name : 'video'); if (f) { coverFile = f; paintCover(); toast('اللقطة بقت الغلاف، متنساش تدوس حفظ'); } });
     $$('[data-gx]', m).forEach(b => b.onclick = () => { const o = items()[+b.dataset.gx]; if (o.g) { removed.push(o.g.path); p.gallery.splice(p.gallery.indexOf(o.g), 1); } else pending.splice(pending.indexOf(o.x), 1); paintGal(); });
     $$('[data-gl]', m).forEach(b => b.onclick = () => {
       const i = +b.dataset.gl, n = p.gallery.length;
@@ -1474,7 +1526,27 @@ function workForm(p) {
     });
   };
   paintCover(); paintGal();
-  $('#wgf', m).onchange = e => { [...e.target.files].forEach(file => { if (file.size > 48e6) return toast(`${file.name} أكبر من 48 ميجا`, true); pending.push({file, url:URL.createObjectURL(file)}); }); e.target.value = ''; paintGal(); };
+  // storage on the free plan takes files up to 48MB: big videos keep full quality on YouTube/Drive (embedded on the site) or in the site repo
+  const bigVideo = (file, firstForCover) => {
+    const mb = Math.round(file.size / 1048576);
+    const {el, close} = subModal(`<h2>🎬 الفيديو ده ${mb} ميجا</h2>
+      <p>السيرفر المجاني بياخد ملفات لحد 48 ميجا بس، فعشان الفيديو يفضل <b>بجودته الكاملة</b> من غير ضغط:</p>
+      <ol style="padding-inline-start:20px;line-height:1.9;margin:6px 0 10px"><li>ارفعه على يوتيوب <b>Unlisted (غير مدرج)</b> أو Google Drive.</li><li>حط اللينك في خانة <b>"لينك فيديو"</b> تحت. الموقع بيعرضه جوه صفحة المشروع بجودته.</li><li>اختار الغلاف من الفيديو اللي على جهازك بزرار 📸 تحت.</li></ol>
+      <p class="small muted">أو ابعتهولي في الشات وأنا أرفعه على الموقع نفسه بجودته (لحد 100 ميجا).</p>
+      <div class="actions"><button class="btn lime big" id="bvc">📸 اختار الغلاف منه دلوقتي</button><button class="btn ghost" id="bvx">تمام</button></div>`);
+    $('#bvx', el).onclick = close;
+    $('#bvc', el).onclick = async () => { close(); const f = await pickVideoFrame(file, file.name); if (f) { coverFile = f; paintCover(); toast('اللقطة بقت الغلاف، متنساش تدوس حفظ'); } };
+    $('#wv', m).focus();
+  };
+  $('#wgf', m).onchange = async e => {
+    const files = [...e.target.files]; e.target.value = '';
+    for (const file of files) {
+      let f = file;
+      if (file.size > 48e6) { if (/^video\//.test(file.type)) bigVideo(file); else toast(`${file.name} أكبر من 48 ميجا`, true); continue; }
+      pending.push({file:f, url:URL.createObjectURL(f)});
+      paintGal();
+    }
+  };
   $('#wsave', m).onclick = async () => {
     const title = $('#wt', m).value.trim(); if (!title) return toast('اكتب اسم المشروع', true);
     const btn = $('#wsave', m); btn.disabled = true;
