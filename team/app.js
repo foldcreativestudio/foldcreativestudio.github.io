@@ -1416,9 +1416,9 @@ function paintWork() {
     const cover = S.api.pubUrl(p.cover_path || ((p.gallery || []).find(x => !isVideo(x.path)) || {}).path);
     return `<div class="wk${p.published ? '' : ' off'}" data-wo="${p.id}">
       <div class="wk-img">${mgr ? `<span class="wk-drag" data-drag title="اسحب عشان ترتّب">⠿</span><button type="button" class="wk-pos" data-pos="${p.id}" title="غيّر مكانه (رقم)">${i + 1}</button>` : ''}${cover ? `<img draggable="false" src="${esc(/\/assets\/work\/[^/]+\/\d+\.webp$/.test(cover) ? cover.replace(/\.webp$/, '.s.webp') : cover)}" onerror="this.onerror=null;this.src='${esc(cover)}'" alt="" loading="lazy" decoding="async">` : `<span class="disp">${esc(p.title)}</span>`}
-        <div class="wk-badges">${p.featured ? '<span class="chip st-review">★ مميز</span>' : ''}${!p.published ? '<span class="chip">مخفي</span>' : ''}${(p.gallery || []).length ? `<span class="chip">${p.gallery.length + (p.cover_path ? 1 : 0)} ملف</span>` : ''}${p.video_url ? `<span class="chip">${p.video_hidden ? '🔒' : '▶'} فيديو</span>` : ''}${(p.gallery || []).some(g => g.hidden) ? `<span class="chip">🔒 ${p.gallery.filter(g => g.hidden).length} خاص</span>` : ''}</div></div>
+        <div class="wk-badges">${p.featured ? '<span class="chip st-review">★ مميز</span>' : ''}${!p.published ? '<span class="chip wk-priv">🔒 مخفي من الموقع</span>' : ''}${(p.gallery || []).length ? `<span class="chip">${p.gallery.length + (p.cover_path ? 1 : 0)} ملف</span>` : ''}${p.video_url ? `<span class="chip">${p.video_hidden ? '🔒' : '▶'} فيديو</span>` : ''}${(p.gallery || []).some(g => g.hidden) ? `<span class="chip">🔒 ${p.gallery.filter(g => g.hidden).length} خاص</span>` : ''}</div></div>
       <div class="wk-b"><span class="chip">${esc(WORK_CATS[p.category] || p.category)}</span><div class="t">${esc(p.title)}</div><div class="small muted">${esc([p.client, p.year].filter(Boolean).join(' · '))}</div>
-      ${mgr ? `<div class="wk-ord"><button class="btn sm ghost" data-up="${p.id}" ${i === 0 ? 'disabled' : ''} title="قدّم">→</button><button class="btn sm ghost" data-dn="${p.id}" ${i === list.length - 1 ? 'disabled' : ''} title="أخّر">←</button><span class="sp"></span><button class="btn sm ${p.published ? '' : 'lime'}" data-pub="${p.id}">${p.published ? 'اخفيه' : 'انشره'}</button></div>` : ''}</div></div>`;
+      ${mgr ? `<div class="wk-ord"><button class="btn sm ghost" data-up="${p.id}" ${i === 0 ? 'disabled' : ''} title="قدّم">→</button><button class="btn sm ghost" data-dn="${p.id}" ${i === list.length - 1 ? 'disabled' : ''} title="أخّر">←</button><span class="sp"></span><button class="btn sm ${p.published ? '' : 'lime'}" data-pub="${p.id}">${p.published ? '🔒 اخفيه' : '👁 اظهره'}</button></div>` : ''}</div></div>`;
   }).join('') || `<div class="empty" style="grid-column:1/-1">مفيش مشاريع لسه${mgr ? '. دوس "+ مشروع جديد" وارفع أول شغل.' : ''}</div>`;
   if (mgr && list.length) {
     const hint = $('#wordhint'); if (hint) hint.hidden = false;
@@ -1551,6 +1551,7 @@ function workForm(p) {
   p.gallery = p.gallery || [];
   const removed = [];
   const m = modal(`<h2>${isNew ? 'مشروع جديد' : 'تعديل المشروع'}</h2>
+    <label class="wvis"><input type="checkbox" id="wpub" ${p.published ? 'checked' : ''}><span class="on">👁 المشروع ظاهر في الموقع</span><span class="off">🔒 المشروع كله مخفي من الموقع (خاص، يفضل هنا بس)</span><i></i></label>
     <div class="grid2"><div><label class="f">اسم المشروع *</label><input class="inp" id="wt" value="${esc(p.title)}" placeholder="مثال: تغليف كيك حكاية"></div>
       <div><label class="f">العميل / البراند</label><input class="inp" id="wc" value="${esc(p.client)}" placeholder="مثال: Egy Food"></div></div>
     <div class="grid2"><div><label class="f">نوع الشغل${isAdmin() ? '<button type="button" class="lnk" data-wle="cats">✏️ عدّل/ضيف</button>' : ''}</label><select class="inp" id="wcat">${Object.entries(WORK_CATS).map(([k, v]) => `<option value="${k}" ${p.category === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
@@ -1565,14 +1566,14 @@ function workForm(p) {
     <div class="wk-gal" id="wgal"></div>
     <label class="btn sm" style="margin-top:8px">+ ضيف صور أو فيديو<input type="file" id="wgf" accept="image/*,video/mp4,video/webm,video/quicktime" multiple hidden></label>
     <label class="f">لينك فيديو (يوتيوب، فيسبوك، Drive) لو موجود</label><input class="inp" id="wv" dir="ltr" value="${esc(p.video_url)}" placeholder="https://">
-    <label class="ck small" style="margin-top:6px"><input type="checkbox" id="wvh" ${p.video_hidden ? 'checked' : ''}> 🔒 الفيديو ده خاص: يفضل هنا بس ومايظهرش في الموقع</label>
+    <label class="ck small" id="wvhl" style="margin-top:6px" ${p.video_url ? '' : 'hidden'}><input type="checkbox" id="wvh" ${p.video_hidden ? 'checked' : ''}> 🔒 لينك الفيديو ده بس خاص (باقي المشروع يفضل ظاهر)</label>
     <div class="small muted" style="margin-top:4px">🔒 على أي صورة أو فيديو فوق = خاص: يفضل عندك هنا ومايظهرش للعملاء في الموقع.</div>
     <div class="chips" style="margin-top:14px;gap:16px">
-      <label class="ck"><input type="checkbox" id="wpub" ${p.published ? 'checked' : ''}> منشور على صفحة أعمالنا</label>
       <label class="ck"><input type="checkbox" id="wfeat" ${p.featured ? 'checked' : ''}> مشروع مميز (يظهر كبير في الأول)</label></div>
     <div class="actions"><button class="btn lime big" id="wsave">حفظ</button>${!isNew ? `<a class="btn ghost" target="_blank" rel="noopener" href="${esc(LINKS.work() + '?p=' + p.id)}">شوفه زي العميل</a><span class="sp"></span><button class="btn ghost" id="wdel">مسح المشروع</button>` : ''}</div>
     <div class="small muted" id="wprog" style="margin-top:8px"></div>`, 'wide');
   listAdder($('#wcat', m), 'cats'); listAdder($('#wind', m), 'inds');
+  $('#wv', m).addEventListener('input', () => { $('#wvhl', m).hidden = !$('#wv', m).value.trim(); });
   // admin: edit the lists right here; the selects / tool boxes repaint and keep what was picked
   const toolsPick = new Set(p.tools || []);
   const paintTools = () => { $('#wtools', m).innerHTML = Object.entries(WORK_TOOLS).map(([k, v]) => `<label class="small" style="display:inline-flex;gap:5px;align-items:center;cursor:pointer"><input type="checkbox" value="${k}" ${toolsPick.has(k) ? 'checked' : ''}>${esc(v)}</label>`).join('');
