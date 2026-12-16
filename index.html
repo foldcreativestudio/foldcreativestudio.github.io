@@ -494,7 +494,16 @@ h1,h2,h3,p{overflow-wrap:break-word}
 .wlabel .fi{width:28px;height:28px}.wlabel .fi .t,.wlabel .fi .fd{stroke:#fff}
 .soonbox b .fi{width:34px;height:34px;margin-inline-end:6px}
 @media (max-width:560px){.svc button em .fi{width:30px;height:30px}}
-@media (prefers-reduced-motion:reduce){.fi *{animation:none!important;transition:none!important}}
+/* 3D icon images */
+.fi3{display:inline-block;object-fit:contain;transition:transform .45s cubic-bezier(.3,1.7,.45,1),filter .3s;filter:drop-shadow(0 3px 4px rgba(0,0,0,.18))}
+:is(button,.wlabel):hover .fi3{transform:translateY(-4px) rotate(-8deg) scale(1.1);filter:drop-shadow(0 8px 8px rgba(0,0,0,.25))}
+.on .fi3{animation:f3float 2.8s ease-in-out infinite}
+.fi3.pop{animation:fpop .45s cubic-bezier(.3,1.7,.45,1)}
+@keyframes f3float{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-3px) rotate(-5deg)}}
+.svc button em .fi3{width:50px;height:50px}
+@media (max-width:560px){.svc button em .fi3{width:38px;height:38px}}
+.inds button .fi3{width:30px;height:30px}
+@media (prefers-reduced-motion:reduce){.fi *,.fi3{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -635,10 +644,10 @@ const FI_X = ['vio', 'mag', 'lime'];
 function fi(kind, key, label) {
   const m = (kind === 'svc' ? FI_SVC : FI_IND)[key];
   const g = m ? m[0] : fiGuess(label), tone = m ? m[1] : FI_X[[...String(key)].reduce((a, c) => a + c.charCodeAt(0), 0) % 3];
-  const [bg, fg, fold] = FI_TONE[tone];
-  return `<svg class="fi" viewBox="0 0 32 32" aria-hidden="true" style="color:${fg}"><g class="bd"><path class="t" fill="${bg}" d="M6 2h16l8 8v16a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V6a4 4 0 0 1 4-4z"/><g class="g" stroke="currentColor">${FI_G[g].replace(/<(path|rect|circle)(?![^>]*class="f")/g, '<$1 pathLength="1"')}</g></g><path class="fd" fill="${fold}" d="M22 2v8h8z"/></svg>`;
+  // 3D icons rendered from the same glyphs (assets/icons/3d/<glyph>-<tone>.webp)
+  return `<img class="fi fi3" src="assets/icons/3d/${g}-${tone}.webp" alt="" width="144" height="144" decoding="async" draggable="false">`;
 }
-const fiPop = b => { const s = b.querySelector('.fi'); if (!s) return; s.classList.remove('pop'); void s.getBBox(); s.classList.add('pop'); };
+const fiPop = b => { const s = b && b.querySelector('.fi'); if (!s) return; s.classList.remove('pop'); void s.offsetWidth; s.classList.add('pop'); };
 
 // extra service types / client fields / tools the admin adds from the team app (site_content 'lists')
 function applyLists(v) {
