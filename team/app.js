@@ -1600,11 +1600,26 @@ function workForm(p) {
     const useFrame = async (src, name) => { const f = await pickVideoFrame(src, name); if (f) { coverFile = f; paintCover(); toast('اللقطة بقت الغلاف، متنساش تدوس حفظ'); } };
     $('#wcvf', m).onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) useFrame(f, f.name); };
     $('#wcv', m).onclick = () => {
+      const yt = ($('#wv', m).value.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{6,})/) || [])[1];
+      if (yt) return ytCoverPick(yt, /\/shorts\//.test($('#wv', m).value));
       const vids = items().filter(o => o.vid);
       if (!vids.length) return $('#wcvf', m).click();
       const o = vids[vids.length - 1];
       useFrame(o.x ? o.x.file : o.src, o.x ? o.x.file.name : 'video');
     };
+  };
+  // cover from the YouTube video in "لينك فيديو": YouTube's own stills (cover + 3 frames from the video), no download needed
+  const ytCoverPick = (id, short) => {
+    const old = $('#wytp', m); if (old) { old.remove(); return; }
+    const names = short ? ['oar2', 'oar1', 'oar3', 'maxresdefault'] : ['maxresdefault', 'maxres1', 'maxres2', 'maxres3'];
+    const box = document.createElement('div'); box.id = 'wytp'; box.className = 'wle';
+    box.innerHTML = `<div class="wle-h"><b>📸 اختار الغلاف من فيديو اليوتيوب</b><button type="button" class="btn sm" data-x>إلغاء</button></div>
+      <div class="ytp">${names.map(n => `<button type="button" data-u="https://i.ytimg.com/vi/${id}/${n}.jpg" class="${short && n !== 'maxresdefault' ? 'v' : ''}"><img src="https://i.ytimg.com/vi/${id}/${n}.jpg" alt="" loading="lazy" onload="if(this.naturalWidth<=120)this.parentNode.remove()" onerror="this.parentNode.remove()"></button>`).join('')}</div>
+      <div class="actions" style="margin:6px 0 0"><button type="button" class="btn sm ghost" data-f>أو لقطة من فيديو على جهازك</button></div>`;
+    $('#wcov', m).after(box);
+    $('[data-x]', box).onclick = () => box.remove();
+    $('[data-f]', box).onclick = () => { box.remove(); $('#wcvf', m).click(); };
+    box.querySelectorAll('[data-u]').forEach(b => b.onclick = () => { if (p.cover_path && !/^https?:/.test(p.cover_path)) removed.push(p.cover_path); p.cover_path = b.dataset.u; coverFile = null; box.remove(); paintCover(); toast('بقت الغلاف، متنساش تدوس حفظ'); });
   };
   const items = () => [...p.gallery.map(g => ({src:S.api.pubUrl(g.path), vid:isVideo(g.path), g, priv:!!g.hidden})), ...pending.map(x => ({src:x.url, vid:/^video/.test(x.file.type), x, priv:!!x.hidden}))];
   const paintGal = () => {
