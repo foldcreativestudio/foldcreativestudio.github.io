@@ -1394,6 +1394,7 @@ async function renderWork() {
       ${isAdmin() ? '<button class="btn vio" id="worders">📊 طلبات الباقات</button><button class="btn" id="wlists">🧩 البنود</button>' : ''}${mgr ? '<button class="btn" id="wprice">الباقات والعروض</button><button class="btn" id="wabout">تعريف الاستوديو</button><button class="btn" id="wptn">🤝 شركات بنشتغل معاها</button><button class="btn lime" id="wnew">+ مشروع جديد</button>' : ''}</div>
     <div class="wk-tip">${shareRow('work', 'لينك صفحة أعمالنا', 'ده اللي تبعته لأي عميل: تعريف بينا + الخدمات + كل المشاريع المنشورة')}</div>
     <div class="pick" id="wcats" style="margin:14px 0"></div>
+    <p class="small muted" id="wordhint" hidden style="margin:0 0 10px">↕️ رتّب المشاريع زي ما تحب: اسحب الكارت بالماوس (أو من ⠿ على الموبايل)، أو استخدم الأسهم، أو دوس على الرقم واكتب مكانه. نفس الترتيب بيظهر في الموقع.</p>
     <div id="wgrid" class="wk-grid"><div class="empty">بيحمّل…</div></div>`;
   bindShare($('.wk-tip'));
   $('#wshare').onclick = shareModal;
@@ -1411,33 +1412,83 @@ function paintWork() {
     .map(([k, l]) => `<button class="${f === k ? 'on' : ''}" data-wc="${k}">${esc(l)}</button>`).join('');
   $$('[data-wc]').forEach(b => b.onclick = () => { S.workCat = b.dataset.wc; paintWork(); });
   const list = all.filter(p => f === 'all' || p.category === f);
-  g.innerHTML = list.map(p => {
+  g.innerHTML = list.map((p, i) => {
     const cover = S.api.pubUrl(p.cover_path || ((p.gallery || []).find(x => !isVideo(x.path)) || {}).path);
-    const i = all.indexOf(p);
     return `<div class="wk${p.published ? '' : ' off'}" data-wo="${p.id}">
-      <div class="wk-img">${cover ? `<img src="${esc(/\/assets\/work\/[^/]+\/\d+\.webp$/.test(cover) ? cover.replace(/\.webp$/, '.s.webp') : cover)}" onerror="this.onerror=null;this.src='${esc(cover)}'" alt="" loading="lazy" decoding="async">` : `<span class="disp">${esc(p.title)}</span>`}
+      <div class="wk-img">${mgr ? `<span class="wk-drag" data-drag title="اسحب عشان ترتّب">⠿</span><button type="button" class="wk-pos" data-pos="${p.id}" title="غيّر مكانه (رقم)">${i + 1}</button>` : ''}${cover ? `<img src="${esc(/\/assets\/work\/[^/]+\/\d+\.webp$/.test(cover) ? cover.replace(/\.webp$/, '.s.webp') : cover)}" onerror="this.onerror=null;this.src='${esc(cover)}'" alt="" loading="lazy" decoding="async">` : `<span class="disp">${esc(p.title)}</span>`}
         <div class="wk-badges">${p.featured ? '<span class="chip st-review">★ مميز</span>' : ''}${!p.published ? '<span class="chip">مخفي</span>' : ''}${(p.gallery || []).length ? `<span class="chip">${p.gallery.length + (p.cover_path ? 1 : 0)} ملف</span>` : ''}${p.video_url ? `<span class="chip">${p.video_hidden ? '🔒' : '▶'} فيديو</span>` : ''}${(p.gallery || []).some(g => g.hidden) ? `<span class="chip">🔒 ${p.gallery.filter(g => g.hidden).length} خاص</span>` : ''}</div></div>
       <div class="wk-b"><span class="chip">${esc(WORK_CATS[p.category] || p.category)}</span><div class="t">${esc(p.title)}</div><div class="small muted">${esc([p.client, p.year].filter(Boolean).join(' · '))}</div>
-      ${mgr && f === 'all' ? `<div class="wk-ord"><button class="btn sm ghost" data-up="${p.id}" ${i === 0 ? 'disabled' : ''} title="قدّم">▲</button><button class="btn sm ghost" data-dn="${p.id}" ${i === all.length - 1 ? 'disabled' : ''} title="أخّر">▼</button><span class="sp"></span><button class="btn sm ${p.published ? '' : 'lime'}" data-pub="${p.id}">${p.published ? 'اخفيه' : 'انشره'}</button></div>` : ''}</div></div>`;
+      ${mgr ? `<div class="wk-ord"><button class="btn sm ghost" data-up="${p.id}" ${i === 0 ? 'disabled' : ''} title="قدّم">→</button><button class="btn sm ghost" data-dn="${p.id}" ${i === list.length - 1 ? 'disabled' : ''} title="أخّر">←</button><span class="sp"></span><button class="btn sm ${p.published ? '' : 'lime'}" data-pub="${p.id}">${p.published ? 'اخفيه' : 'انشره'}</button></div>` : ''}</div></div>`;
   }).join('') || `<div class="empty" style="grid-column:1/-1">مفيش مشاريع لسه${mgr ? '. دوس "+ مشروع جديد" وارفع أول شغل.' : ''}</div>`;
+  if (mgr && list.length) {
+    const hint = $('#wordhint'); if (hint) hint.hidden = false;
+    workSortable(g, list);
+  }
   $$('[data-wo]').forEach(el => el.onclick = e => {
-    if (e.target.closest('button')) return;
+    if (e.target.closest('button') || g.dataset.dragged) return;
     const p = all.find(x => x.id === el.dataset.wo);
     if (mgr) workForm(p); else window.open(LINKS.work() + '?p=' + p.id, '_blank');
   });
-  $$('[data-up],[data-dn]').forEach(b => b.onclick = () => moveWork(b.dataset.up || b.dataset.dn, b.dataset.up ? -1 : 1));
+  $$('[data-up],[data-dn]').forEach(b => b.onclick = () => { const k = list.findIndex(p => p.id === (b.dataset.up || b.dataset.dn)), ids = list.map(p => p.id), j = k + (b.dataset.up ? -1 : 1);
+    [ids[k], ids[j]] = [ids[j], ids[k]]; reorderWork(list, ids); });
+  $$('[data-pos]').forEach(b => b.onclick = () => {
+    const k = list.findIndex(p => p.id === b.dataset.pos), n = prompt(`تحطه في مكان رقم كام؟ (من 1 لـ ${list.length})`, k + 1);
+    const j = Math.max(1, Math.min(list.length, parseInt(n, 10) || 0)) - 1; if (!n || j === k || isNaN(parseInt(n, 10))) return;
+    const ids = list.map(p => p.id); ids.splice(j, 0, ids.splice(k, 1)[0]); reorderWork(list, ids);
+  });
   $$('[data-pub]').forEach(b => b.onclick = async () => {
     const p = all.find(x => x.id === b.dataset.pub);
     try { await S.api.savePortfolio({id:p.id, published:!p.published}); p.published = !p.published; paintWork(); toast(p.published ? 'اتنشر على صفحة أعمالنا' : 'اتخفى من الصفحة'); } catch (e) { toast(errMsg(e), true); }
   });
 }
-async function moveWork(id, dir) {
-  const all = S.work, i = all.findIndex(p => p.id === id), j = i + dir;
-  if (j < 0 || j >= all.length) return;
-  [all[i], all[j]] = [all[j], all[i]];
+// drag a card (mouse: anywhere on it, touch: by the ⠿ handle) to a new place, like a Behance project grid
+function workSortable(g, list) {
+  let st = null;
+  const cards = () => [...g.querySelectorAll('.wk')];
+  g.onpointerdown = e => {
+    const card = e.target.closest('.wk'); if (!card || e.button || e.target.closest('button,a,input')) return;
+    const touch = e.pointerType !== 'mouse';
+    if (touch && !e.target.closest('[data-drag]')) return;
+    st = {card, x:e.clientX, y:e.clientY, on:false, id:e.pointerId};
+    if (touch) { e.preventDefault(); begin(e); }
+  };
+  const begin = e => {
+    const c = st.card, r = c.getBoundingClientRect();
+    st.on = true; st.dx = e.clientX - r.left; st.dy = e.clientY - r.top;
+    st.ph = document.createElement('div'); st.ph.className = 'wk-ph'; st.ph.style.height = r.height + 'px';
+    c.after(st.ph); c.classList.add('dragging'); Object.assign(c.style, {width:r.width + 'px', height:r.height + 'px', left:r.left + 'px', top:r.top + 'px'});
+    document.body.classList.add('wk-sorting');
+  };
+  const move = e => {
+    if (!st) return;
+    if (!st.on) { if (Math.hypot(e.clientX - st.x, e.clientY - st.y) < 7) return; begin(e); }
+    e.preventDefault();
+    const c = st.card; c.style.left = (e.clientX - st.dx) + 'px'; c.style.top = (e.clientY - st.dy) + 'px';
+    if (e.clientY < 90) scrollBy(0, -14); else if (e.clientY > innerHeight - 70) scrollBy(0, 14);
+    c.style.visibility = 'hidden'; const el = document.elementFromPoint(e.clientX, e.clientY); c.style.visibility = '';
+    const t = el && el.closest('.wk'); if (!t || t === c || !g.contains(t)) return;
+    const all = [...g.children], ti = all.indexOf(t), pi = all.indexOf(st.ph);
+    ti > pi ? t.after(st.ph) : t.before(st.ph);
+  };
+  const end = () => {
+    if (!st) return; const s = st; st = null; if (!s.on) return;
+    const c = s.card; s.ph.replaceWith(c); c.classList.remove('dragging'); c.removeAttribute('style'); document.body.classList.remove('wk-sorting');
+    g.dataset.dragged = 1; setTimeout(() => delete g.dataset.dragged, 60);
+    const ids = cards().map(x => x.dataset.wo);
+    if (ids.join() !== list.map(p => p.id).join()) reorderWork(list, ids);
+  };
+  if (!S._wkSortBound) { S._wkSortBound = true;
+    addEventListener('pointermove', e => S._wkMove && S._wkMove(e), {passive:false});
+    addEventListener('pointerup', () => S._wkEnd && S._wkEnd()); addEventListener('pointercancel', () => S._wkEnd && S._wkEnd()); }
+  S._wkMove = move; S._wkEnd = end;
+}
+// the shown list (all, or one service type) gets the new order; the other projects keep their places
+async function reorderWork(list, ids) {
+  const all = S.work, slots = list.map(p => all.indexOf(p)).sort((a, b) => a - b), byId = Object.fromEntries(list.map(p => [p.id, p]));
+  slots.forEach((at, k) => { all[at] = byId[ids[k]]; });
   paintWork();
   const changed = all.map((p, k) => [p, (k + 1) * 10]).filter(([p, s]) => p.sort !== s);
-  try { await Promise.all(changed.map(([p, s]) => { p.sort = s; return S.api.savePortfolio({id:p.id, sort:s}); })); } catch (e) { toast(errMsg(e), true); }
+  try { await Promise.all(changed.map(([p, s]) => { p.sort = s; return S.api.savePortfolio({id:p.id, sort:s}); })); if (changed.length) toast('الترتيب اتحفظ ✓ وبقى كده في الموقع'); } catch (e) { toast(errMsg(e), true); }
 }
 async function shrinkImage(file, max = 2200) {
   if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size < 450e3) return file;
