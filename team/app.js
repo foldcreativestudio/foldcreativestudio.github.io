@@ -1415,7 +1415,7 @@ function paintWork() {
   g.innerHTML = list.map((p, i) => {
     const cover = S.api.pubUrl(p.cover_path || ((p.gallery || []).find(x => !isVideo(x.path)) || {}).path);
     return `<div class="wk${p.published ? '' : ' off'}" data-wo="${p.id}">
-      <div class="wk-img">${mgr ? `<span class="wk-drag" data-drag title="اسحب عشان ترتّب">⠿</span><button type="button" class="wk-pos" data-pos="${p.id}" title="غيّر مكانه (رقم)">${i + 1}</button>` : ''}${cover ? `<img src="${esc(/\/assets\/work\/[^/]+\/\d+\.webp$/.test(cover) ? cover.replace(/\.webp$/, '.s.webp') : cover)}" onerror="this.onerror=null;this.src='${esc(cover)}'" alt="" loading="lazy" decoding="async">` : `<span class="disp">${esc(p.title)}</span>`}
+      <div class="wk-img">${mgr ? `<span class="wk-drag" data-drag title="اسحب عشان ترتّب">⠿</span><button type="button" class="wk-pos" data-pos="${p.id}" title="غيّر مكانه (رقم)">${i + 1}</button>` : ''}${cover ? `<img draggable="false" src="${esc(/\/assets\/work\/[^/]+\/\d+\.webp$/.test(cover) ? cover.replace(/\.webp$/, '.s.webp') : cover)}" onerror="this.onerror=null;this.src='${esc(cover)}'" alt="" loading="lazy" decoding="async">` : `<span class="disp">${esc(p.title)}</span>`}
         <div class="wk-badges">${p.featured ? '<span class="chip st-review">★ مميز</span>' : ''}${!p.published ? '<span class="chip">مخفي</span>' : ''}${(p.gallery || []).length ? `<span class="chip">${p.gallery.length + (p.cover_path ? 1 : 0)} ملف</span>` : ''}${p.video_url ? `<span class="chip">${p.video_hidden ? '🔒' : '▶'} فيديو</span>` : ''}${(p.gallery || []).some(g => g.hidden) ? `<span class="chip">🔒 ${p.gallery.filter(g => g.hidden).length} خاص</span>` : ''}</div></div>
       <div class="wk-b"><span class="chip">${esc(WORK_CATS[p.category] || p.category)}</span><div class="t">${esc(p.title)}</div><div class="small muted">${esc([p.client, p.year].filter(Boolean).join(' · '))}</div>
       ${mgr ? `<div class="wk-ord"><button class="btn sm ghost" data-up="${p.id}" ${i === 0 ? 'disabled' : ''} title="قدّم">→</button><button class="btn sm ghost" data-dn="${p.id}" ${i === list.length - 1 ? 'disabled' : ''} title="أخّر">←</button><span class="sp"></span><button class="btn sm ${p.published ? '' : 'lime'}" data-pub="${p.id}">${p.published ? 'اخفيه' : 'انشره'}</button></div>` : ''}</div></div>`;
@@ -1445,6 +1445,7 @@ function paintWork() {
 function workSortable(g, list) {
   let st = null;
   const cards = () => [...g.querySelectorAll('.wk')];
+  g.ondragstart = e => e.preventDefault(); // Firefox: stop the browser's own image drag
   g.onpointerdown = e => {
     const card = e.target.closest('.wk'); if (!card || e.button || e.target.closest('button,a,input')) return;
     const touch = e.pointerType !== 'mouse';
