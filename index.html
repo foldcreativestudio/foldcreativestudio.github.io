@@ -633,7 +633,7 @@ function paint() {
           <div class="cl">${esc([p.client, p.year].filter(Boolean).join(' · '))}</div>
           ${p.summary ? `<p>${esc(p.summary)}</p>` : ''}
           ${toolsHtml(p)}
-          <button class="btn lime sm" data-p="${p.id}">${p.video_url ? '▶ شغّل الإعلان' : p.category === 'social' ? 'شوف الحملة كاملة' : 'شوف المشروع كامل'}${!p.video_url && im.length > 1 ? ` · ${im.length} ${p.category === 'social' ? 'تصميم' : 'صورة'}` : ''}</button>
+          <button class="btn lime sm" data-p="${p.id}">${p.video_url ? (p.category === 'aiad' ? '▶ شغّل الإعلان' : '▶ شغّل الفيديو') : p.category === 'social' ? 'شوف الحملة كاملة' : 'شوف المشروع كامل'}${!p.video_url && im.length > 1 ? ` · ${im.length} ${p.category === 'social' ? 'تصميم' : 'صورة'}` : ''}</button>
         </div>
         <div class="sl-imgs">${im.slice(0, 3).map(m => `<img src="${esc(sm(pub(m), 's'))}" ${imgFb(pub(m))} alt="${esc(p.title)}" loading="${i < 2 ? 'eager' : 'lazy'}" decoding="async" draggable="false" data-p="${p.id}">`).join('') || `<span class="ph">${esc(p.title)}</span>`}${p.video_url && im.length ? '<b class="vb" aria-hidden="true">▶</b>' : ''}</div></div>
       </article>`; }).join('')}</div></div>
