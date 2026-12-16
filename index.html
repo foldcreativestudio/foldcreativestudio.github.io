@@ -503,6 +503,7 @@ h1,h2,h3,p{overflow-wrap:break-word}
 .svc button em .fi3{width:56px;height:56px}
 @media (max-width:560px){.svc button em .fi3{width:38px;height:38px}}
 .inds button .fi3{width:28px;height:28px}
+.subs button span{display:flex;flex-direction:column;line-height:1.15;text-align:start}.subs button small{font:600 10.5px/1.1 var(--body);opacity:.7;direction:ltr;text-align:end}
 @media (prefers-reduced-motion:reduce){.fi *,.fi3{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -533,6 +534,7 @@ h1,h2,h3,p{overflow-wrap:break-word}
   <div class="sh"><span class="tag">البورتفوليو</span><h2>شغلنا</h2><p>اختار الخدمة والمجال، والحملات هتعدّي قدامك لوحدها. وقّفها أو اسحب يمين وشمال، ودوس على أي تصميم تشوف الحملة كاملة.</p></div>
   <div class="svc" id="svc"></div>
   <div class="inds" id="inds"></div>
+  <div class="inds subs" id="subs"></div>
   <div id="wlabel"></div>
   <div id="partners"></div>
   <div class="show" id="show"><div class="empty">بيحمّل الشغل…</div></div>
@@ -597,7 +599,7 @@ h1,h2,h3,p{overflow-wrap:break-word}
 <script>
 'use strict';
 const CFG = window.FOLD_CONFIG;
-const CATS = {packaging:'تغليف وعبوات', identity:'لوجو وهوية', social:'سوشيال ميديا', motion:'ريلز وموشن', aiad:'إعلانات AI', mockup:'صور منتج و3D', print:'مطبوعات', cards:'كروت (مناسبات وبيزنس)', other:'حاجات تانية'};
+const CATS = {packaging:'تغليف وعبوات', identity:'لوجو وهوية', social:'سوشيال ميديا', motion:'ريلز وموشن', aiad:'AI Commercials', mockup:'صور منتج و3D', print:'مطبوعات', cards:'كروت (مناسبات وبيزنس)', other:'حاجات تانية'};
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pub = p => !p ? '' : /^https?:/.test(p) ? p : `${CFG.url}/storage/v1/object/public/portfolio/${p.split('/').map(encodeURIComponent).join('/')}`;
@@ -607,8 +609,10 @@ const sm = (u, k) => ytThumb(u, k) || /\/assets\/work\/[^/]+\/\d+\.webp$/.test(u
 const imgFb = u => `onerror="this.onerror=null;this.src='${esc(u)}'"`;
 const isVid = p => /\.(mp4|webm|mov|m4v)$/i.test(p || '');
 const api = path => fetch(`${CFG.url}/rest/v1/${path}`, {headers:{apikey:CFG.key, Authorization:'Bearer ' + CFG.key}}).then(r => r.ok ? r.json() : Promise.reject(r.status));
-let ALL = [], CAT = 'all', SV = null, IND = 'all', PTN = [];
-const SERV = [['social', '📱', 'السوشيال ميديا', ['social']], ['aiad', '🎬', 'إعلانات AI كوميرشال', ['aiad']], ['pack', '📦', 'الباكيجنج والتغليف', ['packaging', 'mockup']], ['brand', '🎨', 'البراندنج والهوية', ['identity']], ['motion', '✨', 'موشن جرافيك وريلز', ['motion']], ['cards', '💌', 'الكروت', ['cards']], ['print', '🖨️', 'المطبوعات', ['print', 'other']]];
+let ALL = [], CAT = 'all', SV = null, IND = 'all', SUB = 'all', PTN = [];
+// specialised sections inside a service tab (portfolio_items.subcat)
+const SUBS = {hero:['Product Hero Films', 'أفلام المنتج البطل', 'sub-hero'], table:['Tabletop & Food Moments', 'لحظات تيبل توب', 'sub-table'], range:['Range Spots', 'إعلانات التشكيلة بفويس أوفر', 'sub-range'], char:['Character-Driven Ads', 'إعلانات بشخصية وحكاية', 'sub-char']};
+const SERV = [['social', '📱', 'السوشيال ميديا', ['social']], ['aiad', '🎬', 'إعلانات وأفلام منتجات AI', ['aiad']], ['pack', '📦', 'الباكيجنج والتغليف', ['packaging', 'mockup']], ['brand', '🎨', 'البراندنج والهوية', ['identity']], ['motion', '✨', 'موشن جرافيك وريلز', ['motion']], ['cards', '💌', 'الكروت', ['cards']], ['print', '🖨️', 'المطبوعات', ['print', 'other']]];
 const TOOLS = {ps:['Ps','فوتوشوب','#31A8FF','#001E36'], ai:['Ai','إليستريتور','#FF9A00','#330000'], aigen:['✦','صور AI','#fff','linear-gradient(135deg,#5B00FF,#FF1E8A)'], ae:['Ae','أفتر إفكتس','#D291FF','#00005B'], pr:['Pr','بريمير','#9999FF','#00005B'], id:['Id','إن ديزاين','#FF3366','#49021F'], bl:['B','بلندر','#fff','#E87D0D']};
 const toolsHtml = (p, cls) => (p.tools || []).filter(k => TOOLS[k]).length ? `<div class="tools ${cls || ''}"><span class="tl">اتعمل بـ</span>${p.tools.filter(k => TOOLS[k]).map(k => { const [g, n, c, b] = TOOLS[k]; return `<span class="tool" title="${n}"><i style="color:${c};background:${b}">${g}</i>${n}</span>`; }).join('')}</div>` : '';
 const INDS = {fmcg:'مواد غذائية (FMCG)', clinic:'عيادات', realestate:'عقارات', fashion:'براندات ملابس', food:'مطاعم وكافيهات', tourism:'منتجعات وسياحة', sports:'محتوى رياضي وكرة قدم', creators:'كونتنت كريتورز ويوتيوب', other:'مجالات تانية'};
@@ -680,12 +684,16 @@ function paint() {
   const cur = SERV.find(x => x[0] === SV);
   $('#svc').innerHTML = SERV.map(sv => { const n = ALL.filter(p => inS(p, sv)).length;
     return `<button class="${sv[0] === SV ? 'on' : ''}${n ? '' : ' soon'}" data-sv="${sv[0]}"><em>${fi('svc', sv[0], sv[2])}</em>${esc(sv[2])}<small>${n ? n + (sv[0] === 'social' ? ' حملة' : ' مشروع') : 'قريباً'}</small></button>`; }).join('');
-  document.querySelectorAll('[data-sv]').forEach(b => b.onclick = () => { SV = b.dataset.sv; IND = 'all'; paint(); fiPop($(`[data-sv="${SV}"]`)); });
+  document.querySelectorAll('[data-sv]').forEach(b => b.onclick = () => { SV = b.dataset.sv; IND = 'all'; SUB = 'all'; paint(); fiPop($(`[data-sv="${SV}"]`)); });
   const inSv = ALL.filter(p => inS(p, cur));
   const inds = Object.keys(INDS).filter(k => inSv.some(p => p.industry === k));
   $('#inds').innerHTML = inds.length ? `<b>المجال:</b>` + [['all', 'الكل'], ...inds.map(k => [k, INDS[k]])].map(([k, l]) => `<button class="${IND === k ? 'on' : ''}" data-ind="${k}">${fi('ind', k, l)}${esc(l)}</button>`).join('') : '';
   document.querySelectorAll('[data-ind]').forEach(b => b.onclick = () => { IND = b.dataset.ind; paint(); fiPop($(`[data-ind="${IND}"]`)); });
-  const list = inSv.filter(p => IND === 'all' || p.industry === IND);
+  const subs = Object.keys(SUBS).filter(k => inSv.some(p => p.subcat === k));
+  if (SUB !== 'all' && !subs.includes(SUB)) SUB = 'all';
+  $('#subs').innerHTML = subs.length ? `<b>النوع:</b>` + [['all', 'الكل', '', 'other'], ...subs.map(k => [k, SUBS[k][1], SUBS[k][0], SUBS[k][2]])].map(([k, l, en, g]) => `<button class="${SUB === k ? 'on' : ''}" data-sub="${k}"><img class="fi fi3" src="assets/icons/real/${g}.webp" alt="" width="128" height="128" decoding="async" draggable="false"><span>${esc(l)}${en ? `<small>${esc(en)}</small>` : ''}</span></button>`).join('') : '';
+  document.querySelectorAll('[data-sub]').forEach(b => b.onclick = () => { SUB = b.dataset.sub; paint(); fiPop($(`[data-sub="${SUB}"]`)); });
+  const list = inSv.filter(p => (IND === 'all' || p.industry === IND) && (SUB === 'all' || p.subcat === SUB));
   const lab = IND !== 'all' ? INDS[IND] : inds.length === 1 ? INDS[inds[0]] : '';
   $('#wlabel').innerHTML = list.length ? `<span class="wlabel">${IND !== 'all' ? fi('ind', IND, INDS[IND]) : fi('svc', cur[0], cur[2])} ${esc(cur[2])}${lab ? ' · ' + esc(lab) : ''}</span>` : '';
   const shownInds = new Set(list.map(p => p.industry).filter(Boolean));
@@ -702,7 +710,7 @@ function paint() {
         <div class="sl-in"><div class="sl-info">
           <span class="sl-no">${pad(i + 1)}<small> / ${pad(list.length)}</small></span>
           ${p.featured ? '<span class="sl-hero">⭐ من أقوى حملاتنا</span>' : ''}
-          <span class="cat">${esc([CATS[p.category] || p.category, INDS[p.industry]].filter(Boolean).join(' · '))}</span>
+          <span class="cat">${esc([SUBS[p.subcat] ? SUBS[p.subcat][0] : CATS[p.category] || p.category, INDS[p.industry]].filter(Boolean).join(' · '))}</span>
           <h3>${esc(p.title)}</h3>
           <div class="cl">${esc([p.client, p.year].filter(Boolean).join(' · '))}</div>
           ${p.summary ? `<p>${esc(p.summary)}</p>` : ''}

@@ -1267,7 +1267,8 @@ function shareModal() {
 // ================================================================= portfolio
 const WORK_TOOLS = {ps:'فوتوشوب', ai:'إليستريتور', aigen:'صور AI', ae:'أفتر إفكتس', pr:'بريمير', id:'إن ديزاين', bl:'بلندر'};
 const WORK_INDS = {fmcg:'مواد غذائية (FMCG)', clinic:'عيادات', realestate:'عقارات', fashion:'براندات ملابس', food:'مطاعم وكافيهات', tourism:'منتجعات وسياحة', sports:'محتوى رياضي وكرة قدم', creators:'كونتنت كريتورز ويوتيوب', other:'مجالات تانية'};
-const WORK_CATS = {packaging:'تغليف وعبوات', identity:'لوجو وهوية', social:'سوشيال ميديا', motion:'ريلز وموشن', aiad:'إعلانات AI', mockup:'صور منتج و3D', print:'مطبوعات', cards:'كروت (مناسبات وبيزنس)', other:'حاجات تانية'};
+const WORK_SUBS = {hero:'Product Hero Films · أفلام المنتج البطل', table:'Tabletop & Food Moments · لحظات تيبل توب', range:'Range Spots · إعلانات التشكيلة', char:'Character-Driven Ads · إعلانات بشخصية وحكاية'};
+const WORK_CATS = {packaging:'تغليف وعبوات', identity:'لوجو وهوية', social:'سوشيال ميديا', motion:'ريلز وموشن', aiad:'إعلانات وأفلام منتجات AI', mockup:'صور منتج و3D', print:'مطبوعات', cards:'كروت (مناسبات وبيزنس)', other:'حاجات تانية'};
 const isVideo = p => /\.(mp4|webm|mov|m4v)$/i.test(p || '') || /^data:video/.test(p || '');
 // ---- lists the admin can extend (service types, client fields, tools). Stored in site_content 'lists':
 // {cats:{key:{l,e}}, inds:{key:{l}}, tools:{key:{l,g}}}. Built-in items stay; 'other' is always last.
@@ -1556,7 +1557,7 @@ function workForm(p) {
       <div><label class="f">العميل / البراند</label><input class="inp" id="wc" value="${esc(p.client)}" placeholder="مثال: Egy Food"></div></div>
     <div class="grid2"><div><label class="f">نوع الشغل${isAdmin() ? '<button type="button" class="lnk" data-wle="cats">✏️ عدّل/ضيف</button>' : ''}</label><select class="inp" id="wcat">${Object.entries(WORK_CATS).map(([k, v]) => `<option value="${k}" ${p.category === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
       <div><label class="f">مجال العميل${isAdmin() ? '<button type="button" class="lnk" data-wle="inds">✏️ عدّل/ضيف</button>' : ''}</label><select class="inp" id="wind"><option value="">—</option>${Object.entries(WORK_INDS).map(([k, v]) => `<option value="${k}" ${p.industry === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div></div>
-    <div class="grid2"><div><label class="f">السنة</label><input class="inp" id="wy" type="number" dir="ltr" value="${esc(p.year)}"></div><div></div></div>
+    <div class="grid2"><div><label class="f">السنة</label><input class="inp" id="wy" type="number" dir="ltr" value="${esc(p.year)}"></div><div><label class="f">القسم الفرعي (بيظهر كفلتر "النوع" في الموقع)</label><select class="inp" id="wsub"><option value="">—</option>${Object.entries(WORK_SUBS).map(([k, v]) => `<option value="${k}" ${p.subcat === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div></div>
     <label class="f">البرامج المستخدمة (بتظهر كأيقونات للعميل)${isAdmin() ? '<button type="button" class="lnk" data-wle="tools">✏️ عدّل/ضيف</button>' : ''}</label><div id="wtools" style="display:flex;flex-wrap:wrap;gap:6px 14px;margin-bottom:6px"></div>
     <div class="wle" id="wle" hidden><div class="wle-h"><b id="wleT"></b><button type="button" class="btn sm" id="wleX">تمام</button></div><div id="wleB"></div></div>
     <label class="f">وصف قصير (هيظهر للعميل)</label><textarea class="inp" id="ws" placeholder="المشكلة، الفكرة، والنتيجة في سطرين">${esc(p.summary)}</textarea>
@@ -1668,7 +1669,7 @@ function workForm(p) {
       const folder = p.id || uid();
       if (coverFile) { prog('بيرفع الغلاف…'); if (p.cover_path) removed.push(p.cover_path); p.cover_path = await S.api.uploadPortfolio(await shrinkImage(coverFile), folder); }
       for (let i = 0; i < pending.length; i++) { prog(`بيرفع ${i + 1} من ${pending.length}…`); const f = await shrinkImage(pending[i].file); p.gallery.push({...(pending[i].hidden ? {hidden:true} : {}), path: await S.api.uploadPortfolio(f, folder), type: f.type}); }
-      const row = {id:p.id, title, client:$('#wc', m).value.trim() || null, category:$('#wcat', m).value, industry:$('#wind', m).value || null, tools:[...m.querySelectorAll('#wtools input:checked')].map(x => x.value), year:+$('#wy', m).value || null, summary:$('#ws', m).value.trim() || null,
+      const row = {id:p.id, title, client:$('#wc', m).value.trim() || null, category:$('#wcat', m).value, industry:$('#wind', m).value || null, subcat:$('#wsub', m).value || null, tools:[...m.querySelectorAll('#wtools input:checked')].map(x => x.value), year:+$('#wy', m).value || null, summary:$('#ws', m).value.trim() || null,
         video_url:$('#wv', m).value.trim() || null, video_hidden:$('#wvh', m).checked, cover_path:p.cover_path || null, gallery:p.gallery, published:$('#wpub', m).checked, featured:$('#wfeat', m).checked};
       if (isNew) row.sort = Math.min(0, ...(S.work || []).map(x => x.sort)) - 10;
       prog('بيحفظ…');
