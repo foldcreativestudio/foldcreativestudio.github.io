@@ -500,9 +500,9 @@ h1,h2,h3,p{overflow-wrap:break-word}
 .on .fi3{animation:f3float 2.8s ease-in-out infinite}
 .fi3.pop{animation:fpop .45s cubic-bezier(.3,1.7,.45,1)}
 @keyframes f3float{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-3px) rotate(-5deg)}}
-.svc button em .fi3{width:50px;height:50px}
+.svc button em .fi3{width:56px;height:56px}
 @media (max-width:560px){.svc button em .fi3{width:38px;height:38px}}
-.inds button .fi3{width:30px;height:30px}
+.inds button .fi3{width:28px;height:28px}
 @media (prefers-reduced-motion:reduce){.fi *,.fi3{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -644,8 +644,8 @@ const FI_X = ['vio', 'mag', 'lime'];
 function fi(kind, key, label) {
   const m = (kind === 'svc' ? FI_SVC : FI_IND)[key];
   const g = m ? m[0] : fiGuess(label), tone = m ? m[1] : FI_X[[...String(key)].reduce((a, c) => a + c.charCodeAt(0), 0) % 3];
-  // 3D icons rendered from the same glyphs (assets/icons/3d/<glyph>-<tone>.webp)
-  return `<img class="fi fi3" src="assets/icons/3d/${g}-${tone}.webp" alt="" width="144" height="144" decoding="async" draggable="false">`;
+  // realistic 3D icons (Microsoft Fluent Emoji 3D, MIT, assets/icons/real/<glyph>.webp)
+  return `<img class="fi fi3" src="assets/icons/real/${g}.webp" alt="" width="128" height="128" decoding="async" draggable="false">`;
 }
 const fiPop = b => { const s = b && b.querySelector('.fi'); if (!s) return; s.classList.remove('pop'); void s.offsetWidth; s.classList.add('pop'); };
 
