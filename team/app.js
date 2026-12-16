@@ -1281,9 +1281,10 @@ function applyLists(v) {
   for (const n of ['cats', 'inds', 'tools']) {
     const base = LIST_BASE[n], t = LIST_TARGET[n];
     Object.keys(t).forEach(k => delete t[k]);
-    Object.keys(base).filter(k => k !== 'other').forEach(k => { t[k] = base[k]; });
-    Object.entries(S.lists[n]).forEach(([k, x]) => { if (!base[k] && x && x.l) t[k] = x.l; });
-    if (base.other) t.other = base.other;
+    const own = S.lists[n], lab = k => (own[k] && own[k].l) || base[k];
+    Object.keys(base).filter(k => k !== 'other').forEach(k => { t[k] = lab(k); });
+    Object.entries(own).forEach(([k, x]) => { if (!base[k] && x && x.l) t[k] = x.l; });
+    if (base.other) t.other = lab('other');
   }
 }
 async function loadLists() { try { applyLists(await S.api.siteContent('lists')); } catch (e) {} }
@@ -1298,6 +1299,18 @@ async function addListItem(kind, label, extra) {
   await S.api.saveSiteContent('lists', v);
   applyLists(v);
   return key;
+}
+// rename any item (built-in or added). A built-in item keeps its key, so old projects keep it.
+async function renameListItem(kind, key, label) {
+  label = String(label || '').trim().slice(0, 60);
+  if (!label) throw new Error('اكتب الاسم');
+  if (Object.entries(LIST_TARGET[kind]).some(([k, v]) => k !== key && v.trim() === label)) throw new Error('الاسم ده موجود بالفعل');
+  let v = {}; try { v = await S.api.siteContent('lists'); } catch (e) {}
+  v = {cats:{}, inds:{}, tools:{}, ...v}; v[kind] = {...(v[kind] || {})};
+  if (LIST_BASE[kind][key] === label) { const x = {...(v[kind][key] || {})}; delete x.l; if (Object.keys(x).length) v[kind][key] = x; else delete v[kind][key]; }
+  else v[kind][key] = {...(v[kind][key] || {}), l:label};
+  await S.api.saveSiteContent('lists', v);
+  applyLists(v);
 }
 async function removeListItem(kind, key) {
   let v = {}; try { v = await S.api.siteContent('lists'); } catch (e) {}
@@ -1336,22 +1349,34 @@ function listAdder(sel, kind) {
 // admin panel: see / add / remove the extra items
 async function listsModal() {
   await loadLists();
-  const m = modal(`<h2>🧩 البنود</h2><p class="muted small" style="margin-top:-4px">زوّد خدمات أو مجالات أو برامج جديدة. البنود الأساسية ثابتة، واللي بتضيفه بيظهر في الفورم وفي الموقع على طول. ده ليك إنت بس.</p><div id="lsts"></div>`, 'narrow');
+  const m = modal(`<h2>🧩 البنود</h2><p class="muted small" style="margin-top:-4px">زوّد أو عدّل خدمات أو مجالات أو برامج. ✏️ يغيّر الاسم (حتى البنود الأساسية)، و× يمسح اللي إنت ضايفه. التغيير بيظهر في الفورم وفي الموقع على طول. ده ليك إنت بس.</p><div id="lsts"></div>`, 'narrow');
+  const box = document.createElement('div'); $('#lsts', m).appendChild(box);
+  listEditor(box, ['cats', 'inds', 'tools'], () => { if (S.view === 'work') paintWork(); });
+}
+// chips with ✏️ rename / × remove + an add row, for one or more lists. Used in 🧩 البنود and inside the work form.
+function listEditor(root, kinds, changed) {
   const paint = () => {
-    $('#lsts', m).innerHTML = ['cats', 'inds', 'tools'].map(n => `<div class="pg-cat"><h3>${LIST_NAMES[n]}</h3>
-      <div class="lchips">${Object.entries(LIST_TARGET[n]).map(([k, l]) => { const mine = S.lists[n][k]; return `<span class="chip ${mine ? 'mine' : ''}">${mine && mine.e ? esc(mine.e) + ' ' : ''}${esc(l)}${mine ? `<button type="button" data-rm="${n}:${k}" title="امسح" aria-label="امسح ${esc(l)}">×</button>` : ''}</span>`; }).join('')}</div>
+    root.innerHTML = kinds.map(n => `<div class="pg-cat">${kinds.length > 1 ? `<h3>${LIST_NAMES[n]}</h3>` : ''}
+      <div class="lchips">${Object.entries(LIST_TARGET[n]).map(([k, l]) => { const mine = S.lists[n][k], added = !LIST_BASE[n][k], ren = !added && mine && mine.l; return `<span class="chip ${added ? 'mine' : ''}">${mine && mine.e ? esc(mine.e) + ' ' : ''}${esc(l)}<button type="button" class="ed" data-ed="${n}:${k}" title="غيّر الاسم" aria-label="غيّر اسم ${esc(l)}">✏️</button>${added ? `<button type="button" data-rm="${n}:${k}" title="امسح" aria-label="امسح ${esc(l)}">×</button>` : ren ? `<button type="button" class="ed" data-rs="${n}:${k}" title="رجّع الاسم الأصلي: ${esc(LIST_BASE[n][k])}">↺</button>` : ''}</span>`; }).join('')}</div>
       <div class="ladd">${n === 'cats' ? '<input class="inp" data-e maxlength="4" placeholder="😀" title="إيموجي للتاب في الموقع" style="width:56px;text-align:center">' : ''}${n === 'tools' ? '<input class="inp" data-g maxlength="3" dir="ltr" placeholder="Dt" title="حرفين بيظهروا في الأيقونة" style="width:62px;text-align:center">' : ''}<input class="inp" data-l placeholder="${n === 'cats' ? 'مثال: تصميمات DTF للملابس' : n === 'inds' ? 'مثال: صيدليات' : 'مثال: كانفا'}"><button class="btn sm lime" type="button" data-add="${n}">ضيف</button></div></div>`).join('');
-    m.querySelectorAll('[data-add]').forEach(b => b.onclick = async () => {
+    root.querySelectorAll('[data-add]').forEach(b => b.onclick = async () => {
       const box = b.parentElement, n = b.dataset.add, e = $('[data-e]', box), g = $('[data-g]', box);
       const extra = {}; if (e && e.value.trim()) extra.e = e.value.trim(); if (g && g.value.trim()) extra.g = g.value.trim();
       b.disabled = true;
-      try { await addListItem(n, $('[data-l]', box).value, extra); toast('اتضاف ✓'); paint(); if (S.view === 'work') paintWork(); } catch (x) { b.disabled = false; toast(errMsg(x), true); }
+      try { await addListItem(n, $('[data-l]', box).value, extra); toast('اتضاف ✓'); paint(); changed && changed(n); } catch (x) { b.disabled = false; toast(errMsg(x), true); }
     });
-    m.querySelectorAll('[data-rm]').forEach(b => b.onclick = async () => {
+    root.querySelectorAll('[data-l]').forEach(i => i.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); $('[data-add]', i.parentElement).click(); } });
+    root.querySelectorAll('[data-ed],[data-rs]').forEach(b => b.onclick = async () => {
+      const [n, k] = (b.dataset.ed || b.dataset.rs).split(':');
+      const label = b.dataset.rs ? LIST_BASE[n][k] : prompt('الاسم الجديد:', LIST_TARGET[n][k]);
+      if (label == null || label.trim() === LIST_TARGET[n][k]) return;
+      try { await renameListItem(n, k, label); toast('اتعدّل ✓ وفي الموقع كمان'); paint(); changed && changed(n); } catch (x) { toast(errMsg(x), true); }
+    });
+    root.querySelectorAll('[data-rm]').forEach(b => b.onclick = async () => {
       const [n, k] = b.dataset.rm.split(':');
       const used = n === 'cats' ? (S.work || []).filter(p => p.category === k).length : n === 'inds' ? (S.work || []).filter(p => p.industry === k).length : (S.work || []).filter(p => (p.tools || []).includes(k)).length;
       if (!confirm(used ? `فيه ${used} مشروع على البند ده. لو مسحته هيتشال من عليهم. تمسحه؟` : 'تمسح البند ده؟')) return;
-      try { await removeListItem(n, k); paint(); if (S.view === 'work') paintWork(); } catch (x) { toast(errMsg(x), true); }
+      try { await removeListItem(n, k); paint(); changed && changed(n); } catch (x) { toast(errMsg(x), true); }
     });
   };
   paint();
@@ -1391,7 +1416,7 @@ function paintWork() {
     const i = all.indexOf(p);
     return `<div class="wk${p.published ? '' : ' off'}" data-wo="${p.id}">
       <div class="wk-img">${cover ? `<img src="${esc(/\/assets\/work\/[^/]+\/\d+\.webp$/.test(cover) ? cover.replace(/\.webp$/, '.s.webp') : cover)}" onerror="this.onerror=null;this.src='${esc(cover)}'" alt="" loading="lazy" decoding="async">` : `<span class="disp">${esc(p.title)}</span>`}
-        <div class="wk-badges">${p.featured ? '<span class="chip st-review">★ مميز</span>' : ''}${!p.published ? '<span class="chip">مخفي</span>' : ''}${(p.gallery || []).length ? `<span class="chip">${p.gallery.length + (p.cover_path ? 1 : 0)} ملف</span>` : ''}${p.video_url ? '<span class="chip">▶ فيديو</span>' : ''}</div></div>
+        <div class="wk-badges">${p.featured ? '<span class="chip st-review">★ مميز</span>' : ''}${!p.published ? '<span class="chip">مخفي</span>' : ''}${(p.gallery || []).length ? `<span class="chip">${p.gallery.length + (p.cover_path ? 1 : 0)} ملف</span>` : ''}${p.video_url ? `<span class="chip">${p.video_hidden ? '🔒' : '▶'} فيديو</span>` : ''}${(p.gallery || []).some(g => g.hidden) ? `<span class="chip">🔒 ${p.gallery.filter(g => g.hidden).length} خاص</span>` : ''}</div></div>
       <div class="wk-b"><span class="chip">${esc(WORK_CATS[p.category] || p.category)}</span><div class="t">${esc(p.title)}</div><div class="small muted">${esc([p.client, p.year].filter(Boolean).join(' · '))}</div>
       ${mgr && f === 'all' ? `<div class="wk-ord"><button class="btn sm ghost" data-up="${p.id}" ${i === 0 ? 'disabled' : ''} title="قدّم">▲</button><button class="btn sm ghost" data-dn="${p.id}" ${i === all.length - 1 ? 'disabled' : ''} title="أخّر">▼</button><span class="sp"></span><button class="btn sm ${p.published ? '' : 'lime'}" data-pub="${p.id}">${p.published ? 'اخفيه' : 'انشره'}</button></div>` : ''}</div></div>`;
   }).join('') || `<div class="empty" style="grid-column:1/-1">مفيش مشاريع لسه${mgr ? '. دوس "+ مشروع جديد" وارفع أول شغل.' : ''}</div>`;
@@ -1476,10 +1501,11 @@ function workForm(p) {
   const m = modal(`<h2>${isNew ? 'مشروع جديد' : 'تعديل المشروع'}</h2>
     <div class="grid2"><div><label class="f">اسم المشروع *</label><input class="inp" id="wt" value="${esc(p.title)}" placeholder="مثال: تغليف كيك حكاية"></div>
       <div><label class="f">العميل / البراند</label><input class="inp" id="wc" value="${esc(p.client)}" placeholder="مثال: Egy Food"></div></div>
-    <div class="grid2"><div><label class="f">نوع الشغل</label><select class="inp" id="wcat">${Object.entries(WORK_CATS).map(([k, v]) => `<option value="${k}" ${p.category === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
-      <div><label class="f">مجال العميل</label><select class="inp" id="wind"><option value="">—</option>${Object.entries(WORK_INDS).map(([k, v]) => `<option value="${k}" ${p.industry === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div></div>
+    <div class="grid2"><div><label class="f">نوع الشغل${isAdmin() ? '<button type="button" class="lnk" data-wle="cats">✏️ عدّل/ضيف</button>' : ''}</label><select class="inp" id="wcat">${Object.entries(WORK_CATS).map(([k, v]) => `<option value="${k}" ${p.category === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+      <div><label class="f">مجال العميل${isAdmin() ? '<button type="button" class="lnk" data-wle="inds">✏️ عدّل/ضيف</button>' : ''}</label><select class="inp" id="wind"><option value="">—</option>${Object.entries(WORK_INDS).map(([k, v]) => `<option value="${k}" ${p.industry === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div></div>
     <div class="grid2"><div><label class="f">السنة</label><input class="inp" id="wy" type="number" dir="ltr" value="${esc(p.year)}"></div><div></div></div>
-    <label class="f">البرامج المستخدمة (بتظهر كأيقونات للعميل)</label><div id="wtools" style="display:flex;flex-wrap:wrap;gap:6px 14px;margin-bottom:6px">${Object.entries(WORK_TOOLS).map(([k, v]) => `<label class="small" style="display:inline-flex;gap:5px;align-items:center;cursor:pointer"><input type="checkbox" value="${k}" ${(p.tools || []).includes(k) ? 'checked' : ''}>${v}</label>`).join('')}</div>
+    <label class="f">البرامج المستخدمة (بتظهر كأيقونات للعميل)${isAdmin() ? '<button type="button" class="lnk" data-wle="tools">✏️ عدّل/ضيف</button>' : ''}</label><div id="wtools" style="display:flex;flex-wrap:wrap;gap:6px 14px;margin-bottom:6px"></div>
+    <div class="wle" id="wle" hidden><div class="wle-h"><b id="wleT"></b><button type="button" class="btn sm" id="wleX">تمام</button></div><div id="wleB"></div></div>
     <label class="f">وصف قصير (هيظهر للعميل)</label><textarea class="inp" id="ws" placeholder="المشكلة، الفكرة، والنتيجة في سطرين">${esc(p.summary)}</textarea>
     <label class="f">صورة الغلاف</label>
     <div class="wk-cover" id="wcov"></div>
@@ -1487,12 +1513,30 @@ function workForm(p) {
     <div class="wk-gal" id="wgal"></div>
     <label class="btn sm" style="margin-top:8px">+ ضيف صور أو فيديو<input type="file" id="wgf" accept="image/*,video/mp4,video/webm,video/quicktime" multiple hidden></label>
     <label class="f">لينك فيديو (يوتيوب، فيسبوك، Drive) لو موجود</label><input class="inp" id="wv" dir="ltr" value="${esc(p.video_url)}" placeholder="https://">
+    <label class="ck small" style="margin-top:6px"><input type="checkbox" id="wvh" ${p.video_hidden ? 'checked' : ''}> 🔒 الفيديو ده خاص: يفضل هنا بس ومايظهرش في الموقع</label>
+    <div class="small muted" style="margin-top:4px">🔒 على أي صورة أو فيديو فوق = خاص: يفضل عندك هنا ومايظهرش للعملاء في الموقع.</div>
     <div class="chips" style="margin-top:14px;gap:16px">
       <label class="ck"><input type="checkbox" id="wpub" ${p.published ? 'checked' : ''}> منشور على صفحة أعمالنا</label>
       <label class="ck"><input type="checkbox" id="wfeat" ${p.featured ? 'checked' : ''}> مشروع مميز (يظهر كبير في الأول)</label></div>
     <div class="actions"><button class="btn lime big" id="wsave">حفظ</button>${!isNew ? `<a class="btn ghost" target="_blank" rel="noopener" href="${esc(LINKS.work() + '?p=' + p.id)}">شوفه زي العميل</a><span class="sp"></span><button class="btn ghost" id="wdel">مسح المشروع</button>` : ''}</div>
     <div class="small muted" id="wprog" style="margin-top:8px"></div>`, 'wide');
   listAdder($('#wcat', m), 'cats'); listAdder($('#wind', m), 'inds');
+  // admin: edit the lists right here; the selects / tool boxes repaint and keep what was picked
+  const toolsPick = new Set(p.tools || []);
+  const paintTools = () => { $('#wtools', m).innerHTML = Object.entries(WORK_TOOLS).map(([k, v]) => `<label class="small" style="display:inline-flex;gap:5px;align-items:center;cursor:pointer"><input type="checkbox" value="${k}" ${toolsPick.has(k) ? 'checked' : ''}>${esc(v)}</label>`).join('');
+    $$('#wtools input', m).forEach(c => c.onchange = () => c.checked ? toolsPick.add(c.value) : toolsPick.delete(c.value)); };
+  paintTools();
+  const repaintSel = (sel, kind, blank) => { const v = sel.value; sel.innerHTML = (blank ? '<option value="">—</option>' : '') + Object.entries(LIST_TARGET[kind]).map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('') + '<option value="__add">➕ ضيف بند جديد…</option>'; sel.value = LIST_TARGET[kind][v] || (blank && !v) ? v : sel.options[0].value; };
+  const onList = n => { if (n === 'tools') paintTools(); else if (n === 'cats') repaintSel($('#wcat', m), 'cats'); else repaintSel($('#wind', m), 'inds', true); };
+  $$('[data-wle]', m).forEach(b => b.onclick = () => {
+    const n = b.dataset.wle, box = $('#wle', m);
+    if (!box.hidden && box.dataset.k === n) { box.hidden = true; return; }
+    box.dataset.k = n; box.hidden = false; $('#wleT', m).textContent = '✏️ ' + LIST_NAMES[n] + ': دوس ✏️ عشان تغيّر الاسم، أو ضيف جديد تحت';
+    listEditor($('#wleB', m), [n], onList);
+    (n === 'tools' ? $('#wtools', m) : b.closest('.grid2')).after(box);
+    box.scrollIntoView({block:'nearest', behavior:'smooth'});
+  });
+  $('#wleX', m).onclick = () => { $('#wle', m).hidden = true; };
   let coverFile = null;
   const pending = []; // {file, url}
   const paintCover = () => {
@@ -1511,12 +1555,13 @@ function workForm(p) {
       useFrame(o.x ? o.x.file : o.src, o.x ? o.x.file.name : 'video');
     };
   };
-  const items = () => [...p.gallery.map(g => ({src:S.api.pubUrl(g.path), vid:isVideo(g.path), g})), ...pending.map(x => ({src:x.url, vid:/^video/.test(x.file.type), x}))];
+  const items = () => [...p.gallery.map(g => ({src:S.api.pubUrl(g.path), vid:isVideo(g.path), g, priv:!!g.hidden})), ...pending.map(x => ({src:x.url, vid:/^video/.test(x.file.type), x, priv:!!x.hidden}))];
   const paintGal = () => {
     const it = items();
-    $('#wgal', m).innerHTML = it.map((o, i) => `<figure>${o.vid ? `<video src="${esc(o.src)}" muted preload="metadata"></video><span class="vb">▶</span>` : `<img src="${esc(o.src)}" alt="">`}
-      <div class="gb">${o.vid ? `<button type="button" data-gc="${i}" title="خد غلاف من الفيديو ده">📸</button>` : ''}${i ? `<button type="button" data-gl="${i}" title="قدّم">→</button>` : ''}<button type="button" data-gx="${i}" title="شيل">×</button></div>${o.x ? '<span class="nw">جديد</span>' : ''}</figure>`).join('') || '<div class="small muted">لسه مفيش</div>';
+    $('#wgal', m).innerHTML = it.map((o, i) => `<figure class="${o.priv ? 'priv' : ''}">${o.vid ? `<video src="${esc(o.src)}" muted preload="metadata"></video><span class="vb">▶</span>` : `<img src="${esc(o.src)}" alt="">`}
+      <div class="gb">${o.vid ? `<button type="button" data-gc="${i}" title="خد غلاف من الفيديو ده">📸</button>` : ''}${i ? `<button type="button" data-gl="${i}" title="قدّم">→</button>` : ''}<button type="button" data-gh="${i}" title="${o.priv ? 'خاص: دوس عشان يظهر في الموقع' : 'اخفيه من الموقع (خاص)'}">${o.priv ? '🔒' : '👁'}</button><button type="button" data-gx="${i}" title="شيل">×</button></div>${o.x ? '<span class="nw">جديد</span>' : ''}${o.priv ? '<span class="pv">🔒 خاص</span>' : ''}</figure>`).join('') || '<div class="small muted">لسه مفيش</div>';
     $$('[data-gc]', m).forEach(b => b.onclick = async () => { const o = items()[+b.dataset.gc]; const f = await pickVideoFrame(o.x ? o.x.file : o.src, o.x ? o.x.file.name : 'video'); if (f) { coverFile = f; paintCover(); toast('اللقطة بقت الغلاف، متنساش تدوس حفظ'); } });
+    $$('[data-gh]', m).forEach(b => b.onclick = () => { const o = items()[+b.dataset.gh], t = o.g || o.x; if (t.hidden) delete t.hidden; else t.hidden = true; paintGal(); });
     $$('[data-gx]', m).forEach(b => b.onclick = () => { const o = items()[+b.dataset.gx]; if (o.g) { removed.push(o.g.path); p.gallery.splice(p.gallery.indexOf(o.g), 1); } else pending.splice(pending.indexOf(o.x), 1); paintGal(); });
     $$('[data-gl]', m).forEach(b => b.onclick = () => {
       const i = +b.dataset.gl, n = p.gallery.length;
@@ -1554,9 +1599,9 @@ function workForm(p) {
     try {
       const folder = p.id || uid();
       if (coverFile) { prog('بيرفع الغلاف…'); if (p.cover_path) removed.push(p.cover_path); p.cover_path = await S.api.uploadPortfolio(await shrinkImage(coverFile), folder); }
-      for (let i = 0; i < pending.length; i++) { prog(`بيرفع ${i + 1} من ${pending.length}…`); const f = await shrinkImage(pending[i].file); p.gallery.push({path: await S.api.uploadPortfolio(f, folder), type: f.type}); }
+      for (let i = 0; i < pending.length; i++) { prog(`بيرفع ${i + 1} من ${pending.length}…`); const f = await shrinkImage(pending[i].file); p.gallery.push({...(pending[i].hidden ? {hidden:true} : {}), path: await S.api.uploadPortfolio(f, folder), type: f.type}); }
       const row = {id:p.id, title, client:$('#wc', m).value.trim() || null, category:$('#wcat', m).value, industry:$('#wind', m).value || null, tools:[...m.querySelectorAll('#wtools input:checked')].map(x => x.value), year:+$('#wy', m).value || null, summary:$('#ws', m).value.trim() || null,
-        video_url:$('#wv', m).value.trim() || null, cover_path:p.cover_path || null, gallery:p.gallery, published:$('#wpub', m).checked, featured:$('#wfeat', m).checked};
+        video_url:$('#wv', m).value.trim() || null, video_hidden:$('#wvh', m).checked, cover_path:p.cover_path || null, gallery:p.gallery, published:$('#wpub', m).checked, featured:$('#wfeat', m).checked};
       if (isNew) row.sort = Math.min(0, ...(S.work || []).map(x => x.sort)) - 10;
       prog('بيحفظ…');
       await S.api.savePortfolio(row);

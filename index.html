@@ -579,7 +579,11 @@ const INDS = {fmcg:'مواد غذائية (FMCG)', clinic:'عيادات', reales
 function applyLists(v) {
   if (!v) return;
   const before = (obj, k, l) => { const o = obj.other; delete obj.other; obj[k] = l; if (o) obj.other = o; };
-  Object.entries(v.cats || {}).forEach(([k, x]) => { if (CATS[k] || !x || !x.l) return; before(CATS, k, x.l);
+  // renamed built-in items (the admin can rename any item in the team app)
+  Object.entries(v.cats || {}).forEach(([k, x]) => { if (!CATS[k] || !x || !x.l) return; CATS[k] = x.l; SERV.forEach(sv => { if (sv[3].length === 1 && sv[3][0] === k) sv[2] = x.l; }); if (x.e) SERV.forEach(sv => { if (sv[0] === k) sv[1] = x.e; }); x._b = 1; });
+  Object.entries(v.inds || {}).forEach(([k, x]) => { if (INDS[k] && x && x.l) { INDS[k] = x.l; x._b = 1; } });
+  Object.entries(v.tools || {}).forEach(([k, x]) => { if (TOOLS[k] && x && x.l) { TOOLS[k] = [x.g || TOOLS[k][0], x.l, TOOLS[k][2], TOOLS[k][3]]; x._b = 1; } });
+  Object.entries(v.cats || {}).forEach(([k, x]) => { if (CATS[k] || !x || !x.l || x._b) return; before(CATS, k, x.l);
     const at = SERV.findIndex(sv => sv[0] === 'print'); SERV.splice(at < 0 ? SERV.length : at, 0, [k, x.e || '✨', x.l, [k]]); });
   Object.entries(v.inds || {}).forEach(([k, x]) => { if (!INDS[k] && x && x.l) before(INDS, k, x.l); });
   Object.entries(v.tools || {}).forEach(([k, x]) => { if (!TOOLS[k] && x && x.l) TOOLS[k] = [x.g || x.l.slice(0, 2), x.l, '#1A1A1A', '#E7FF00']; });
@@ -591,6 +595,8 @@ $('#tick').innerHTML = (Array(2).fill(['تغليف وعبوات','لوجو وه�
 
 function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2200); }
 function cover(p) { return p.cover_path || ((p.gallery || []).find(g => !isVid(g.path)) || {}).path; }
+// 🔒 items the team marked private stay in the team app only
+const pubOnly = p => ({...p, gallery:(p.gallery || []).filter(g => !g.hidden), video_url:p.video_hidden ? null : p.video_url});
 
 let SH = {i:0, list:[], t0:0, el:0, paused:false, hover:false, vis:true, raf:0};
 const SH_DUR = 2000;
@@ -1014,7 +1020,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape') { const o = $('#rqov'
       api('site_content?key=eq.lists&select=value').then(r => applyLists((r[0] || {}).value)).catch(() => {}),
     ]);
     api('site_content?key=eq.pricing&select=value').then(r => { PR = (r[0] || {}).value || DEF_PRICES; paintPrices(); }).catch(() => { $('#prices').hidden = true; });
-    ALL = items;
+    ALL = items.map(pubOnly);
     const v = (prof[0] || {}).value || {};
     if (v.tagline) { const t = v.tagline.split('..'); $('#tagline').innerHTML = t.length > 1 ? `${esc(t[0])}.. <em>${esc(t.slice(1).join('..').trim())}</em>` : esc(v.tagline); }
     if (v.about) $('#aboutTxt').textContent = v.about;
