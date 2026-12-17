@@ -720,7 +720,8 @@ function paint() {
   const inS = (p, sv) => sv[3].includes(p.category);
   if (!SV) SV = (SERV.find(sv => ALL.some(p => inS(p, sv))) || SERV[0])[0];
   const cur = SERV.find(x => x[0] === SV);
-  $('#svc').innerHTML = SERV.map(sv => { const n = ALL.filter(p => inS(p, sv)).length;
+  // a service with no published work is hidden (it shows up again once a project is published in it)
+  $('#svc').innerHTML = SERV.filter(sv => sv[0] === SV || ALL.some(p => inS(p, sv))).map(sv => { const n = ALL.filter(p => inS(p, sv)).length;
     return `<button class="${sv[0] === SV ? 'on' : ''}${n ? '' : ' soon'}" data-sv="${sv[0]}"><em>${fi('svc', sv[0], sv[2])}</em>${esc(sv[2])}<small>${n ? n + (sv[0] === 'social' ? ' حملة' : ' مشروع') : 'قريباً'}</small></button>`; }).join('');
   document.querySelectorAll('[data-sv]').forEach(b => b.onclick = () => { SV = b.dataset.sv; IND = 'all'; SUB = 'all'; paint(); fiPop($(`[data-sv="${SV}"]`)); });
   const inSv = ALL.filter(p => inS(p, cur));
