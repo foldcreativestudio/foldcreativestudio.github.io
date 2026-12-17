@@ -73,6 +73,26 @@ img{max-width:100%}
 .stat.m{background:var(--mag);color:#fff}.stat.m span{color:#fff;opacity:.85}
 
 /* marquee */
+/* free design popup after the logo intro: locks the screen 5 s (signed-out visitors, once a day) */
+.fdp{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:16px;background:rgba(26,26,26,.72);backdrop-filter:blur(3px);opacity:0;transition:opacity .35s}
+.fdp.on{opacity:1}
+.fdp .bx{position:relative;width:min(480px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:var(--vio);color:#fff;border:3px solid #1A1A1A;border-radius:28px;box-shadow:8px 8px 0 var(--lime);padding:28px 24px 22px;text-align:center;
+  background-image:repeating-linear-gradient(-45deg,transparent 0 22px,rgba(231,255,0,.08) 22px 26px);transform:scale(.85) rotate(-2deg);transition:transform .5s cubic-bezier(.2,1.5,.4,1)}
+.fdp.on .bx{transform:none}
+.fdp .gi{width:84px;height:84px;margin:-6px auto 8px;display:grid;place-items:center;font-size:46px;background:var(--mag);border:3px solid #1A1A1A;border-radius:22px;box-shadow:4px 4px 0 var(--lime);animation:fdpG 1.2s ease-in-out infinite}
+@keyframes fdpG{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg) scale(1.06)}}
+.fdp .kk{display:inline-block;background:var(--lime);color:#1A1A1A;border:2px solid #1A1A1A;border-radius:999px;padding:1px 14px;font:400 17px Lalezar,var(--body)}
+.fdp h3{font:400 clamp(28px,7vw,38px) Lalezar,var(--body);line-height:1.2;margin:10px 0 6px}
+.fdp h3 span{color:var(--lime)}
+.fdp p{margin:0 0 14px;font-weight:700;opacity:.95}
+.fdp .ch{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-bottom:16px}
+.fdp .ch i{font-style:normal;background:rgba(255,255,255,.14);border:1.5px solid rgba(255,255,255,.35);border-radius:999px;padding:1px 10px;font-weight:800;font-size:13.5px}
+.fdp .go{width:100%;font-size:20px;padding:12px 20px}
+.fdp .no{margin-top:12px;border:0;background:none;color:#fff;font:700 14px var(--body);text-decoration:underline;cursor:pointer;opacity:.85}
+.fdp .no:disabled{text-decoration:none;cursor:default;opacity:.7}
+.fdp .x{position:absolute;top:12px;left:12px;width:40px;height:40px;border-radius:50%;border:2.5px solid #1A1A1A;background:var(--lime);color:#1A1A1A;font:800 20px var(--body);line-height:1;display:grid;place-items:center;cursor:pointer}
+.fdp .x:disabled{cursor:default;background:conic-gradient(var(--lime) calc(var(--p,0)*1%),#fff 0)}
+@media (prefers-reduced-motion:reduce){.fdp,.fdp .bx{transition:none}.fdp .gi{animation:none}}
 /* free design offer strip (new accounts) */
 .fdo{background:var(--vio);color:#fff;border-bottom:3px solid var(--ch);background-image:repeating-linear-gradient(-45deg,transparent 0 22px,rgba(231,255,0,.08) 22px 26px)}
 .fdo .wrap{display:flex;align-items:center;gap:14px 18px;flex-wrap:wrap;padding-top:16px;padding-bottom:16px}
@@ -1020,7 +1040,7 @@ if (location.hash === '#consult') setTimeout(consultForm, 300);
   if (done || Date.now() - last < 864e5 || /[?&]nocnt\b/.test(location.search)) return;
   let touched = false; addEventListener('pointerdown', () => { touched = true; }, {once:true, capture:true});
   setTimeout(() => {
-    if ($('.ov') || $('#csov')) return;
+    if ($('.ov') || $('#csov') || $('#fdp')) return;
     const n = document.createElement('div'); n.className = 'cntf'; n.id = 'cnt'; n.setAttribute('role', 'status');
     n.innerHTML = `<button class="x" aria-label="إغلاق">×</button><img src="team/logo.png" alt=""><div class="hd"><i></i>FOLD Creative Studio · دلوقتي</div>
       <p><b>🎁 استشارة مجانية</b>قولنا عايز توصل لإيه، نشوف صفحاتك ونعملك خطة على مقاسك.</p>
@@ -1138,6 +1158,46 @@ addEventListener('keydown', e => { if (e.key === 'Escape') { const o = $('#rqov'
 })();
 </script>
 <script src="ticket.js" defer></script>
+<script>
+/* free design popup: after the logo intro, holds the screen 5 seconds, then can be closed. Signed-out visitors, once a day. */
+(function () {
+  if (!window.FoldAccount || FoldAccount.hasSession() || /[?&]nofdp\b/.test(location.search) || location.hash === '#consult') return;
+  try { if (Date.now() - (+localStorage.getItem('fold-fdp') || 0) < 864e5) return; } catch (e) {}
+  const show = () => {
+    if (document.querySelector('.ov,#csov')) return;
+    try { localStorage.setItem('fold-fdp', String(Date.now())); } catch (e) {}
+    const o = document.createElement('div'); o.className = 'fdp'; o.id = 'fdp';
+    o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-labelledby', 'fdpT');
+    o.innerHTML = `<div class="bx"><button class="x" type="button" disabled aria-label="إغلاق">5</button>
+      <div class="gi" aria-hidden="true">🎁</div><span class="kk">هدية لكل حساب جديد</span>
+      <h3 id="fdpT">اعمل حسابك في FOLD<br><span>وأول تصميم لبراندك علينا</span></h3>
+      <p>تصميم احترافي بإيد تيم FOLD، لأي مجال، هدية ترحيب بيك. اطلبه من حسابك خلال 5 أيام من التسجيل.</p>
+      <div class="ch"><i>بوست سوشيال</i><i>لوجو</i><i>علبة / باكدج</i><i>منيو</i><i>فلاير</i><i>كارت</i><i>تيشيرت DTF</i></div>
+      <a class="btn lime go" href="account/?m=up">اعمل حسابي واستلم هديتي 🎨</a>
+      <button class="no" type="button" disabled>تقدر تقفل بعد 5 ثواني</button></div>`;
+    document.body.appendChild(o);
+    const ov = document.documentElement.style.overflow; document.documentElement.style.overflow = 'hidden';
+    requestAnimationFrame(() => requestAnimationFrame(() => o.classList.add('on')));
+    o.querySelector('.go').focus({preventScroll:true});
+    const x = o.querySelector('.x'), no = o.querySelector('.no'), t0 = Date.now(), LOCK = 5000;
+    const close = () => { o.classList.remove('on'); document.documentElement.style.overflow = ov; removeEventListener('keydown', esc); setTimeout(() => o.remove(), 400); };
+    const esc = e => { if (e.key === 'Escape' && !x.disabled) close(); };
+    addEventListener('keydown', esc);
+    const tick = setInterval(() => {
+      const left = LOCK - (Date.now() - t0);
+      if (left > 0) { x.style.setProperty('--p', Math.round((1 - left / LOCK) * 100)); x.textContent = Math.ceil(left / 1000); no.textContent = 'تقدر تقفل بعد ' + Math.ceil(left / 1000) + ' ثواني'; return; }
+      clearInterval(tick); x.disabled = false; x.textContent = '×'; no.disabled = false; no.textContent = 'لا شكراً، بعدين';
+    }, 100);
+    x.onclick = close; no.onclick = close;
+    o.addEventListener('click', e => { if (e.target === o && !x.disabled) close(); });
+  };
+  // wait for the logo intro (#fi) to finish, then a short beat
+  const t0 = Date.now(), wait = setInterval(() => {
+    if (document.getElementById('fi') && Date.now() - t0 < 8000) return;
+    clearInterval(wait); setTimeout(show, 700);
+  }, 150);
+})();
+</script>
 <script>
 /* free-design strip: signed-in members go straight to their offer; hide it once it was used or expired */
 (function () {
