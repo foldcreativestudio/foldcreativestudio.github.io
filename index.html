@@ -1164,7 +1164,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape') { const o = $('#rqov'
 </script>
 <script src="ticket.js" defer></script>
 <script>
-/* free post popup: after the logo intro, holds the screen 5 seconds, then can be closed. Signed-out visitors, every visit.
+/* free post popup: after the logo intro, closable right away (X). Signed-out visitors, every visit.
    When it closes, a small gift notification shows for 6 seconds, then the consult notification may follow. */
 (function () {
   if (!window.FoldAccount || FoldAccount.hasSession() || /[?&]nofdp\b/.test(location.search) || location.hash === '#consult') return;
@@ -1173,26 +1173,21 @@ addEventListener('keydown', e => { if (e.key === 'Escape') { const o = $('#rqov'
     if (document.querySelector('.ov,#csov')) { window.FOLD_FDP_PENDING = false; return; }
     const o = document.createElement('div'); o.className = 'fdp'; o.id = 'fdp';
     o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-labelledby', 'fdpT');
-    o.innerHTML = `<div class="bx"><button class="x" type="button" disabled aria-label="إغلاق">5</button>
+    o.innerHTML = `<div class="bx"><button class="x" type="button" aria-label="إغلاق">×</button>
       <div class="gi" aria-hidden="true">🎁</div><span class="kk">هدية لكل حساب جديد</span>
       <h3 id="fdpT">اعمل حسابك في FOLD<br><span>وأول بوست سوشيال ميديا لبراندك علينا</span></h3>
       <p>بوست احترافي بإيد تيم FOLD لصفحتك، لأي مجال، هدية ترحيب بيك. اطلبه من حسابك خلال 5 أيام من التسجيل.</p>
       <div class="ch"><i>مطاعم وكافيهات</i><i>عيادات</i><i>ملابس</i><i>عقارات</i><i>منتجات غذائية</i><i>صناع محتوى</i><i>أي مجال</i></div>
       <a class="btn lime go" href="account/?m=up">اعمل حسابك دلوقتي 🎨</a>
-      <button class="no" type="button" disabled>تقدر تقفل بعد 5 ثواني</button></div>`;
+      <button class="no" type="button">لا شكراً، بعدين</button></div>`;
     document.body.appendChild(o);
     const ov = document.documentElement.style.overflow; document.documentElement.style.overflow = 'hidden';
     requestAnimationFrame(() => requestAnimationFrame(() => o.classList.add('on')));
     o.querySelector('.go').focus({preventScroll:true});
-    const x = o.querySelector('.x'), no = o.querySelector('.no'), t0 = Date.now(), LOCK = 5000;
+    const x = o.querySelector('.x'), no = o.querySelector('.no');
     const close = () => { o.classList.remove('on'); document.documentElement.style.overflow = ov; removeEventListener('keydown', esc); setTimeout(() => { o.remove(); note(); }, 400); };
     const esc = e => { if (e.key === 'Escape' && !x.disabled) close(); };
     addEventListener('keydown', esc);
-    const tick = setInterval(() => {
-      const left = LOCK - (Date.now() - t0);
-      if (left > 0) { x.style.setProperty('--p', Math.round((1 - left / LOCK) * 100)); x.textContent = Math.ceil(left / 1000); no.textContent = 'تقدر تقفل بعد ' + Math.ceil(left / 1000) + ' ثواني'; return; }
-      clearInterval(tick); x.disabled = false; x.textContent = '×'; no.disabled = false; no.textContent = 'لا شكراً، بعدين';
-    }, 100);
     x.onclick = close; no.onclick = close;
     o.addEventListener('click', e => { if (e.target === o && !x.disabled) close(); });
   };
