@@ -207,7 +207,7 @@ function authView(mode) {
   $('#outBtn').hidden = true;
   $('#app').innerHTML = `<div class="auth">
     <div class="why"><h1>اعمل حسابك في FOLD</h1>
-      <ul><li><i>🎨</i><span><b>تصميم مجاني هدية</b> أول ما تعمل حسابك: أي تصميم لأي مجال، تطلبه من حسابك خلال 5 أيام</span></li>
+      <ul><li><i>🎨</i><span><b>بوست سوشيال ميديا مجاني</b> هدية أول ما تعمل حسابك، لأي مجال، تطلبه من حسابك خلال 5 أيام</span></li>
       <li><i>🎁</i><span>عروض وخصومات للأعضاء بس، بتكبر كل ما تكمّل معانا</span></li>
       <li><i>📦</i><span>تابع خططك وطلباتك وحالة الشغل في مكان واحد</span></li>
       <li><i>💬</i><span>علّق على شغلنا وقولّنا رأيك</span></li>
@@ -315,7 +315,7 @@ async function dash(fresh) {
 }
 
 /* ---- free design: one per new account, requested within 5 days of signup */
-const FD_KINDS = ['بوست سوشيال ميديا', 'لوجو', 'تصميم علبة / باكدج', 'فلاير أو بروشور', 'منيو', 'كارت شخصي أو كارت مناسبة', 'كوفر فيسبوك / بانر', 'إعلان (صورة)', 'تصميم تيشيرت (DTF)', 'حاجة تانية'];
+const FD_PLAT = ['فيسبوك', 'انستجرام', 'فيسبوك وانستجرام', 'تيك توك', 'لينكدإن', 'حاجة تانية'];
 let fdTimer = null;
 function freeDesign(fd, fresh) {
   clearInterval(fdTimer);
@@ -325,31 +325,31 @@ function freeDesign(fd, fresh) {
   const left = () => ends - (Date.now() + skew);
   const DONE = {new:'وصل للتيم وهيكلموك قريب', todo:'اتأكد وهنبدأ فيه', in_progress:'شغالين عليه دلوقتي', review:'في المراجعة', revisions:'بنعمل التعديلات', delivered:'اتسلّم ✓', cancelled:'اتلغى'};
   if (fd.used) {
-    box.innerHTML = `<div class="free done"><span class="gift">🎁 تصميمك المجاني</span><h2>طلبت <span>${esc(fd.kind || 'تصميم')}</span> مجاني</h2>
+    box.innerHTML = `<div class="free done"><span class="gift">🎁 بوستك المجاني</span><h2>طلبت <span>${esc(fd.kind || 'تصميم')}</span> مجاني</h2>
       <p>الحالة: ${esc(DONE[fd.status] || DONE.new)} · طلبته ${day(fd.used)}</p><p class="note">لو عايز تضيف تفاصيل أو صور، ابعتلنا من "عندك مشكلة أو سؤال؟" تحت أو واتساب.</p></div>`;
     return;
   }
   if (left() <= 0) {
-    box.innerHTML = `<div class="free over"><span class="gift">🎁 عرض الحساب الجديد</span><h2>عرض التصميم المجاني <span>خلص</span></h2>
+    box.innerHTML = `<div class="free over"><span class="gift">🎁 عرض الحساب الجديد</span><h2>عرض البوست المجاني <span>خلص</span></h2>
       <p>كان متاح أول 5 أيام من تسجيل حسابك. بس لسه تقدر تستفيد بعروض الأعضاء والخطط.</p><a class="btn sm lime" href="../#prices">شوف الخطط</a></div>`;
     return;
   }
   const needPhone = !ME.phone;
   box.innerHTML = `<div class="free" id="fdCard"><span class="gift">🎁 هدية الحساب الجديد</span>
-    <h2>${fresh ? 'مبروك! ليك ' : 'ليك '}<span>تصميم مجاني</span> علينا</h2>
-    <p>أي تصميم لأي مجال، مرة واحدة. اطلبه قبل ما الوقت يخلص:</p>
-    <div class="row"><div class="clock" id="fdClk"></div><button class="btn lime" id="fdGo">اطلب تصميمي المجاني</button></div>
+    <h2>${fresh ? 'مبروك! ليك ' : 'ليك '}<span>بوست سوشيال ميديا مجاني</span> علينا</h2>
+    <p>بوست احترافي لصفحتك، لأي مجال، مرة واحدة. اطلبه قبل ما الوقت يخلص:</p>
+    <div class="row"><div class="clock" id="fdClk"></div><button class="btn lime" id="fdGo">اطلب البوست المجاني</button></div>
     <form class="f fdf" id="fdF" hidden novalidate>
-      <div class="two"><div><label class="l" for="fdk">نوع التصميم *</label><select id="fdk"><option value="">اختار…</option>${FD_KINDS.map(k => `<option>${esc(k)}</option>`).join('')}</select>
-        <input id="fdk2" placeholder="اكتب نوع التصميم" hidden style="margin-top:6px"></div>
+      <div class="two"><div><label class="l" for="fdk">البوست لأنهي منصة؟ *</label><select id="fdk"><option value="">اختار…</option>${FD_PLAT.map(k => `<option>${esc(k)}</option>`).join('')}</select>
+        <input id="fdk2" placeholder="اكتب المنصة" hidden style="margin-top:6px"></div>
         <div><label class="l" for="fdi">مجال شغلك</label><input id="fdi" placeholder="مثال: مطعم، عيادة، براند ملابس…"></div></div>
-      <div><label class="l" for="fdd">عايز التصميم يقول إيه؟ *</label><textarea id="fdd" placeholder="الكلام اللي هيتكتب، الفكرة، الألوان، المقاس أو المنصة… كل ما تفصّل أكتر النتيجة تبقى أحلى"></textarea></div>
+      <div><label class="l" for="fdd">عايز البوست يقول إيه؟ *</label><textarea id="fdd" placeholder="الكلام اللي هيتكتب، الفكرة أو المناسبة، الألوان، المنتج أو الخدمة… كل ما تفصّل أكتر النتيجة تبقى أحلى"></textarea></div>
       <div class="two"><div><label class="l" for="fdl">لينك صفحتك أو أمثلة عاجباك (اختياري)</label><input id="fdl" dir="ltr" placeholder="https://"></div>
         <div><label class="l" for="fdh">نكلمك إزاي؟</label><select id="fdh"><option>واتساب</option><option>اتصال هاتفي</option>${ME.email ? '<option>إيميل</option>' : ''}</select></div></div>
       ${needPhone ? `<div><label class="l">رقم واتساب للتواصل *</label>${phoneFields('fdp')}</div>` : ''}
       <p class="err" id="fde" role="alert"></p>
       <button class="btn vio" type="submit" id="fds">ابعت الطلب</button>
-      <span class="hint">تصميم واحد لكل حساب. هنكلمك نأكد التفاصيل ونبعتلك التصميم.</span></form></div>`;
+      <span class="hint">بوست واحد لكل حساب. هنكلمك نأكد التفاصيل ونبعتلك التصميم.</span></form></div>`;
   const clk = $('#fdClk'), paint = () => {
     const ms = Math.max(0, left());
     if (!ms) { freeDesign({...fd, now:new Date(Date.now() + skew).toISOString()}); return; }
@@ -364,10 +364,11 @@ function freeDesign(fd, fresh) {
   $('#fdF').onsubmit = async e => {
     e.preventDefault();
     const err = t => { $('#fde').textContent = t; };
-    let kind = $('#fdk').value; if (kind === 'حاجة تانية') kind = $('#fdk2').value.trim();
+    let plat = $('#fdk').value; if (plat === 'حاجة تانية') plat = $('#fdk2').value.trim();
+    const kind = plat ? 'بوست سوشيال ميديا (' + plat + ')' : '';
     const details = $('#fdd').value.trim();
-    if (!kind) return err('اختار نوع التصميم');
-    if (details.length < 5) return err('اكتبلنا عايز التصميم يقول إيه');
+    if (!plat) return err('اختار المنصة');
+    if (details.length < 5) return err('اكتبلنا عايز البوست يقول إيه');
     let phone = '';
     if (needPhone) { const ph = readPhone('fdp'); if (!ph.ok) return err('رقم الموبايل مش مظبوط. ' + ph.hint); phone = ph.digits; }
     const b = $('#fds'); b.disabled = true; err('');
