@@ -130,25 +130,43 @@ section.s{padding:70px 0}
 .inds button.on{background:var(--lime);box-shadow:3px 3px 0 var(--shc);color:#1A1A1A}
 .inds button[disabled]{opacity:.4;cursor:default}
 .wlabel{display:inline-flex;align-items:center;gap:8px;background:var(--vio);color:#fff;border-radius:999px;padding:6px 16px;font:400 18px Lalezar,var(--body);margin-bottom:14px}
-.ptn{position:relative;overflow:hidden;background:#1A1A1A;color:#fff;border:2.5px solid var(--ch);border-radius:24px;padding:22px 22px 24px;margin:0 0 20px;box-shadow:5px 5px 0 var(--vio)}
-.ptn::before{content:"";position:absolute;inset:auto -60px -80px auto;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(91,0,255,.55),transparent 70%);pointer-events:none}
-.ptn::after{content:"";position:absolute;top:0;left:0;width:56px;height:56px;background:linear-gradient(135deg,var(--mag) 50%,transparent 50%);pointer-events:none}
-.ptn-h{position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:10px 18px;flex-wrap:wrap;margin-bottom:18px}
-.ptn-h h3{font:400 clamp(24px,3.4vw,34px)/1.1 Lalezar,var(--body);color:#fff;margin:0}
+.ptn{position:relative;overflow:hidden;background:#1A1A1A;color:#fff;border:2.5px solid var(--ch);border-radius:28px;padding:clamp(18px,3vw,34px);margin:0 0 24px;box-shadow:6px 6px 0 var(--vio)}
+.ptn::before{content:"";position:absolute;inset:-120px auto auto -120px;width:360px;height:360px;border-radius:50%;background:radial-gradient(circle,rgba(91,0,255,.45),transparent 70%);pointer-events:none}
+.ptn::after{content:"";position:absolute;top:0;right:0;width:72px;height:72px;background:linear-gradient(225deg,var(--lime) 50%,transparent 50%);pointer-events:none}
+.ptn-h{position:relative;text-align:center;margin:0 auto 26px;max-width:720px}
+.ptn-h .ptn-k{display:inline-block;background:var(--lime);color:#1A1A1A;font:400 15px Lalezar,var(--body);border-radius:999px;padding:5px 16px;transform:rotate(-2deg)}
+.ptn-h h3{font:400 clamp(30px,5vw,52px)/1.1 Lalezar,var(--body);color:#fff;margin:12px 0 8px}
 .ptn-h h3 em{font-style:normal;color:var(--lime)}
-.ptn-h p{margin:6px 0 0;color:rgba(255,255,255,.72);font:600 15px/1.5 var(--body);max-width:46ch}
-.ptn-n{font:400 15px Lalezar,var(--body);background:var(--lime);color:#1A1A1A;border-radius:999px;padding:6px 14px;white-space:nowrap}
-.ptn-g{position:relative;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15em),1fr));gap:16px}
-.ptn-c{display:flex;flex-direction:column;align-items:stretch;background:#fff;color:#1A1A1A;border:2.5px solid #fff;border-radius:20px;overflow:hidden;text-decoration:none;transition:transform .18s,box-shadow .18s;box-shadow:0 0 0 0 var(--lime);min-width:0}
-a.ptn-c:hover{transform:translateY(-4px);box-shadow:6px 6px 0 var(--lime)}
-.ptn-lg{display:flex;align-items:center;justify-content:center;height:150px;padding:20px;background:#fff}
-.ptn-lg img{max-height:110px;max-width:85%;width:auto;height:auto;object-fit:contain}
-.ptn-lg span{font:400 30px Lalezar,var(--body)}
-.ptn-f{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#F4F4F4;border-top:2px solid #1A1A1A;padding:12px 16px}
-.ptn-f b{font:400 20px/1.1 Lalezar,var(--body);color:#1A1A1A}
-.ptn-f small{display:block;font:700 12.5px var(--body);color:#666;margin-top:2px}
-.ptn-go{flex:none;font:400 15px Lalezar,var(--body);background:var(--vio);color:#fff;border-radius:999px;padding:6px 14px}
-a.ptn-c:hover .ptn-go{background:var(--mag)}
+.ptn-h p{margin:0;color:rgba(255,255,255,.75);font:600 clamp(14px,1.6vw,17px)/1.6 var(--body)}
+.ptn-g{position:relative;display:grid;gap:22px}
+.ptn-c{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);background:#232323;border:2px solid rgba(255,255,255,.14);border-radius:24px;overflow:hidden;min-width:0}
+.ptn-c:nth-child(even){grid-template-columns:minmax(0,7fr) minmax(0,5fr)}
+.ptn-c:nth-child(even) .ptn-id{order:2}
+.ptn-id{display:flex;flex-direction:column;gap:14px;padding:clamp(16px,2.4vw,26px);min-width:0}
+.ptn-lg{display:flex;align-items:center;justify-content:center;background:#fff;border-radius:18px;height:clamp(140px,16vw,190px);padding:18px;box-shadow:inset 0 0 0 2px #1A1A1A}
+.ptn-lg img{max-height:85%;max-width:85%;width:auto;height:auto;object-fit:contain}
+.ptn-lg span{font:400 34px Lalezar,var(--body);color:#1A1A1A}
+.ptn-nm{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.ptn-nm b{font:400 clamp(24px,2.6vw,32px)/1 Lalezar,var(--body);color:#fff}
+.ptn-nm small{font:700 13px var(--body);color:rgba(255,255,255,.6)}
+.ptn-st{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ptn-st div{background:#1A1A1A;border:1.5px solid rgba(255,255,255,.12);border-radius:14px;padding:10px 6px;text-align:center}
+.ptn-st b{display:block;font:400 clamp(24px,2.6vw,30px)/1 Lalezar,var(--body);color:var(--lime)}
+.ptn-st span{font:700 12px var(--body);color:rgba(255,255,255,.7)}
+.ptn-sv{display:flex;flex-wrap:wrap;gap:6px}
+.ptn-sv span{font:700 12.5px var(--body);color:#fff;background:rgba(91,0,255,.35);border:1.5px solid var(--vio);border-radius:999px;padding:4px 10px}
+.ptn-bt{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto}
+.ptn-bt a,.ptn-bt button{font:400 16px Lalezar,var(--body);border-radius:999px;padding:8px 16px;text-decoration:none;cursor:pointer;border:2px solid #fff;transition:transform .15s}
+.ptn-bt .p1{background:var(--lime);color:#1A1A1A;border-color:var(--lime)}
+.ptn-bt .p2{background:transparent;color:#fff}
+.ptn-bt a:hover,.ptn-bt button:hover{transform:translateY(-2px)}
+.ptn-wk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:clamp(12px,1.8vw,18px);background:#151515;min-width:0}
+.ptn-wk button{position:relative;display:flex;align-items:center;justify-content:center;background:#0f0f0f;border:1.5px solid rgba(255,255,255,.1);border-radius:16px;padding:0;overflow:hidden;cursor:pointer;aspect-ratio:16/10;min-width:0;transition:transform .18s,border-color .18s}
+.ptn-wk button:hover{transform:scale(1.02);border-color:var(--lime)}
+.ptn-wk img{width:100%;height:100%;object-fit:contain;display:block}
+.ptn-wk i{position:absolute;inset:auto 8px 8px 8px;font:700 12px/1.3 var(--body);font-style:normal;color:#fff;background:rgba(26,26,26,.82);border-radius:10px;padding:5px 8px;text-align:right;opacity:0;transition:opacity .18s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ptn-wk button:hover i{opacity:1}
+@media (max-width:760px){.ptn-c,.ptn-c:nth-child(even){grid-template-columns:minmax(0,1fr)}.ptn-c:nth-child(even) .ptn-id{order:0}}
 .soonbox{border:3px dashed var(--ch);border-radius:24px;padding:40px 20px;text-align:center;background:var(--card);font-weight:700}
 .soonbox b{display:block;font:400 26px Lalezar,var(--body);margin-bottom:6px}
 @media (max-width:900px){.svc{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}}
@@ -748,8 +766,20 @@ function paint() {
   $('#wlabel').innerHTML = list.length ? `<span class="wlabel">${IND !== 'all' ? fi('ind', IND, INDS[IND]) : fi('svc', cur[0], cur[2])} ${esc(cur[2])}${lab ? ' · ' + esc(lab) : ''}</span>` : '';
   const shownInds = new Set(list.map(p => p.industry).filter(Boolean));
   const pts = PTN.filter(x => x.name && shownInds.has(x.ind || 'fmcg'));
-  $('#partners').innerHTML = pts.length ? `<div class="ptn"><div class="ptn-h"><div><h3>🤝 شركاء <em>النجاح</em></h3><p>براندات كبيرة بتثق في FOLD وبنشتغل معاهم بشكل مستمر.</p></div><span class="ptn-n">⭐ عملاء مميزين</span></div><div class="ptn-g">${pts.map(x => { const inner = `<div class="ptn-lg">${x.logo ? `<img src="${esc(pub(x.logo))}" alt="${esc(x.name)}" loading="lazy" decoding="async">` : `<span>${esc(x.name)}</span>`}</div><div class="ptn-f"><div><b>${esc(x.name)}</b><small>${esc(INDS[x.ind || 'fmcg'] || '')}</small></div>${x.url ? '<span class="ptn-go">شوف صفحتهم ↗</span>' : ''}</div>`;
-    return x.url ? `<a class="ptn-c" href="${esc(x.url)}" target="_blank" rel="noopener">${inner}</a>` : `<div class="ptn-c">${inner}</div>`; }).join('')}</div></div>` : '';
+  $('#partners').innerHTML = pts.length ? `<div class="ptn"><div class="ptn-h"><span class="ptn-k">🤝 شركاء النجاح</span><h3>براندات كبيرة <em>بتثق في FOLD</em></h3><p>شغل مستمر مع أسماء معروفة في السوق المصري: حملات سوشيال، إعلانات AI، موشن وتغليف. ده جزء من اللي عملناه معاهم.</p></div><div class="ptn-g">${pts.map(x => {
+      const nm = (x.name || '').trim().toLowerCase();
+      const pj = ALL.filter(p => (p.client || '').trim().toLowerCase() === nm);
+      const nImg = pj.reduce((t, p) => t + [p.cover_path, ...(p.gallery || []).map(g => g.path)].filter(m => m && !isVid(m) && !/i\.ytimg\.com/.test(m)).length, 0);
+      const nVid = pj.filter(p => p.video_url).length;
+      const svcs = [...new Set(pj.map(p => CATS[p.category] || p.category))].slice(0, 5);
+      const wk = pj.filter(p => cover(p)).slice(0, 4);
+      return `<article class="ptn-c"><div class="ptn-id"><div class="ptn-lg">${x.logo ? `<img src="${esc(pub(x.logo))}" alt="${esc(x.name)}" loading="lazy" decoding="async">` : `<span>${esc(x.name)}</span>`}</div>
+        <div class="ptn-nm"><b>${esc(x.name)}</b><small>${esc(INDS[x.ind || 'fmcg'] || '')}</small></div>
+        ${(st => st.length ? `<div class="ptn-st" style="grid-template-columns:repeat(${st.length},minmax(0,1fr))">${st.map(([n, l]) => `<div><b>${n}</b><span>${l}</span></div>`).join('')}</div>` : '')([[pj.length, 'مشروع'], [nImg, 'تصميم'], [nVid, 'فيديو']].filter(([n]) => n > 0))}
+        ${svcs.length ? `<div class="ptn-sv">${svcs.map(v => `<span>${esc(v)}</span>`).join('')}</div>` : ''}
+        <div class="ptn-bt">${wk.length ? `<button class="p1" data-pp="${wk[0].id}">شوف شغلنا معاهم</button>` : ''}${x.url ? `<a class="p2" href="${esc(x.url)}" target="_blank" rel="noopener">صفحتهم ↗</a>` : ''}</div></div>
+        ${wk.length ? `<div class="ptn-wk">${wk.map(p => `<button data-pp="${p.id}" aria-label="${esc(p.title)}"><img src="${esc(sm(pub(cover(p)), 's'))}" alt="${esc(p.title)}" loading="lazy" decoding="async"><i>${esc(p.title)}</i></button>`).join('')}</div>` : ''}</article>`; }).join('')}</div></div>` : '';
+  document.querySelectorAll('#partners [data-pp]').forEach(b => b.onclick = () => openP(b.dataset.pp));
   SH.list = list; SH.i = 0; SH.el = 0;
   if (!list.length) { $('#show').innerHTML = `<div class="soonbox"><b>${fi('svc', cur[0], cur[2])} بنجهّز شغل ${esc(cur[2])} هنا</b>قريب هنرفعه هنا. لحد ما يبقى جاهز، <a href="https://wa.me/${WA}?text=${encodeURIComponent('أهلاً FOLD، عايز أشوف أمثلة من شغلكم في ' + cur[2])}" target="_blank" rel="noopener">ابعتلنا واتساب</a> ونوريك أمثلة.</div>`; return; }
   const imgsOf = p => [p.cover_path, ...(p.gallery || []).map(g => g.path)].filter(m => m && !isVid(m));
