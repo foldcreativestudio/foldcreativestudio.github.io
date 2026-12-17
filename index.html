@@ -73,6 +73,15 @@ img{max-width:100%}
 .stat.m{background:var(--mag);color:#fff}.stat.m span{color:#fff;opacity:.85}
 
 /* marquee */
+/* free design offer strip (new accounts) */
+.fdo{background:var(--vio);color:#fff;border-bottom:3px solid var(--ch);background-image:repeating-linear-gradient(-45deg,transparent 0 22px,rgba(231,255,0,.08) 22px 26px)}
+.fdo .wrap{display:flex;align-items:center;gap:14px 18px;flex-wrap:wrap;padding-top:16px;padding-bottom:16px}
+.fdo .gi{flex:none;width:56px;height:56px;display:grid;place-items:center;font-size:30px;background:var(--mag);border:3px solid #1A1A1A;border-radius:16px;box-shadow:3px 3px 0 var(--lime);transform:rotate(-6deg)}
+.fdo .tx{flex:1 1 18em;min-width:0}
+.fdo b{display:block;font:400 clamp(22px,3vw,30px) Lalezar,var(--body);line-height:1.2}
+.fdo b span{color:var(--lime)}
+.fdo p{margin:2px 0 0;font-weight:700;opacity:.92}
+.fdo .btn{flex:none}
 .ticker{background:var(--chd);color:var(--lime);border-bottom:3px solid var(--ch);overflow:hidden;white-space:nowrap}
 .ticker div{display:inline-block;padding:12px 0;font:400 22px Lalezar,var(--body);animation:tick 38s linear infinite}
 .ticker i{font-style:normal;color:var(--mag);margin:0 18px}
@@ -530,6 +539,12 @@ h1,h2,h3,p{overflow-wrap:break-word}
 
 <div class="ticker" aria-hidden="true"><div id="tick"></div></div>
 
+<div class="fdo" id="freeDesign"><div class="wrap">
+  <span class="gi" aria-hidden="true">🎁</span>
+  <div class="tx"><b>اعمل حسابك وخد <span>تصميم مجاني</span> علينا</b><p>أي تصميم لأي مجال: بوست، لوجو، علبة، منيو، فلاير… اطلبه من حسابك خلال 5 أيام من التسجيل.</p></div>
+  <a class="btn lime" id="fdoBtn" href="account/?m=up">اعمل حسابي واطلبه</a>
+</div></div>
+
 <section class="s" id="work"><div class="wrap">
   <div class="sh"><span class="tag">البورتفوليو</span><h2>شغلنا</h2><p>اختار الخدمة والمجال، والحملات هتعدّي قدامك لوحدها. وقّفها أو اسحب يمين وشمال، ودوس على أي تصميم تشوف الحملة كاملة.</p></div>
   <div class="svc" id="svc"></div>
@@ -897,7 +912,7 @@ function reqForm(name, price) {
       ov.querySelector('.pv').innerHTML = `<button class="pv-x" aria-label="إغلاق">×</button><div class="rqok win"><div class="burst" aria-hidden="true"><span>🏆</span></div><div class="ribbon">مبروك يا ${esc(v.name.split(' ')[0])}!</div><h3>خطة ${esc(name)} بقت بتاعتك</h3>
         ${tk.old ? `<div class="gain">${tk.tag ? esc(tk.tag) + ' كل شهر' : 'كسبت خصم ' + Math.round((1 - price / tk.old) * 100) + '% عن السعر الأصلي'}</div>` : ''}
         <p>طلبك وصل لتيم FOLD برقم <b dir="ltr">${esc(no)}</b>، وحد مننا هيكلمك على <span dir="ltr">${esc(v.phone)}</span> خلال 24 ساعة. احتفظ بالتذكرة دي.</p>
-        ${FoldAccount.hasSession() ? '' : `<div class="join"><b>🎁 اعمل حساب في ثانية</b><span>تابع خطتك وافتح عروض الأعضاء، زي خصم 10% على التجديد.</span><a class="btn sm lime" href="account/" target="_blank" rel="noopener">اعمل حسابي</a></div>`}
+        ${FoldAccount.hasSession() ? '' : `<div class="join"><b>🎁 اعمل حساب في ثانية</b><span>وخد تصميم مجاني هدية (تطلبه خلال 5 أيام)، وتابع خطتك وافتح عروض الأعضاء.</span><a class="btn sm lime" href="account/" target="_blank" rel="noopener">اعمل حسابي</a></div>`}
         <div class="tk" id="tkBox"><span>بنجهّز تذكرة طلبك…</span></div>
         <div class="cta" style="justify-content:center"><button class="btn vio" id="tkPdf" disabled>نزّل التذكرة PDF</button><button class="btn" id="tkPng" disabled>نزّلها صورة</button></div>
         <div class="cta" style="justify-content:center;margin-top:10px"><button class="btn lime" id="rqd">تمام</button><a class="btn" href="https://wa.me/${WA}?text=${encodeURIComponent('أهلاً FOLD، لسه طالب خطة ' + name + ' من الموقع باسم ' + v.name + ' · رقم الطلب ' + no)}" target="_blank" rel="noopener">كلمنا واتساب</a></div></div>`;
@@ -1123,6 +1138,17 @@ addEventListener('keydown', e => { if (e.key === 'Escape') { const o = $('#rqov'
 })();
 </script>
 <script src="ticket.js" defer></script>
+<script>
+/* free-design strip: signed-in members go straight to their offer; hide it once it was used or expired */
+(function () {
+  if (!window.FoldAccount || !FoldAccount.hasSession()) return;
+  const b = document.getElementById('fdoBtn'); b.href = 'account/#free'; b.textContent = 'اطلب تصميمك المجاني';
+  FoldAccount.client().then(sb => sb.rpc('my_free_design')).then(r => {
+    const d = r && r.data; if (!d || !d.ends) return;
+    if (d.used || Date.parse(d.ends) <= Date.parse(d.now)) document.getElementById('freeDesign').hidden = true;
+  }).catch(() => {});
+})();
+</script>
 <script src="assets/track.js" defer></script>
 </body>
 </html>

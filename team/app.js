@@ -390,7 +390,7 @@ function DemoAPI() {
       const reads = (db.reads || {})[me] || {}, mine = db.profiles.find(p => p.id === me), out = {};
       (db.messages || []).forEach(m => {
         if (m.sender_id === me) return;
-        if (!['general', 'consults', 'plans'].includes(m.room) && !m.room.includes(me)) return;
+        if (!['general', 'consults', 'plans', 'free'].includes(m.room) && !m.room.includes(me)) return;
         if (m.created_at > (reads[m.room] || (mine && mine.created_at) || '')) out[m.room] = (out[m.room] || 0) + 1;
       });
       return out;
@@ -1069,7 +1069,7 @@ function renderReports() {
 const dmRoom = other => 'dm:' + [S.me.id, other].sort().join(':');
 const roomOther = room => room.startsWith('dm:') ? room.slice(3).split(':').find(x => x !== S.me.id) : null;
 // rooms the website posts into (sender_id null = the site): consultations and plan requests, each in its own room
-const SITE_ROOMS = {consults:{e:'🎁', n:'الاستشارات المجانية', sub:'كل طلبات الاستشارة المجانية اللي جاية من الموقع', bg:'var(--mag)'}, plans:{e:'🛎️', n:'طلبات الخطط', sub:'كل خطة بيطلبها عميل من الموقع، بتفاصيلها', bg:'var(--vio)'}};
+const SITE_ROOMS = {consults:{e:'🎁', n:'الاستشارات المجانية', sub:'كل طلبات الاستشارة المجانية اللي جاية من الموقع', bg:'var(--mag)'}, plans:{e:'🛎️', n:'طلبات الخطط', sub:'كل خطة بيطلبها عميل من الموقع، بتفاصيلها', bg:'var(--vio)'}, free:{e:'🎨', n:'التصميمات المجانية', sub:'طلبات التصميم المجاني من الحسابات الجديدة (أول 5 أيام)', bg:'var(--mag)'}};
 const isGroup = room => room === 'general' || !!SITE_ROOMS[room];
 const siteAv = (room, cls = '') => SITE_ROOMS[room] ? `<span class="av ${cls}" style="background:${SITE_ROOMS[room].bg};color:#fff;font-size:${cls ? 15 : 18}px">${SITE_ROOMS[room].e}</span>` : `<span class="av ${cls}" style="background:var(--lime);color:#1A1A1A">F</span>`;
 const roomName = room => room === 'general' ? 'شات التيم كله' : SITE_ROOMS[room] ? SITE_ROOMS[room].n : ((prof(roomOther(room)) || {}).full_name || 'رسالة خاصة');
