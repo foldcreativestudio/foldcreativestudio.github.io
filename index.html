@@ -473,6 +473,9 @@ section.s{padding:70px 0}
 .cntf .act{grid-column:1/-1;display:flex;gap:8px;margin-top:8px}
 .cntf .act .btn{flex:1;font-size:15px;padding:8px 12px}
 .cntf .x{position:absolute;top:6px;left:8px;border:0;background:none;font-size:22px;line-height:1;cursor:pointer;color:var(--ch50)}
+.cntf.gnt{box-shadow:6px 6px 0 var(--vio);overflow:hidden}
+.cntf .gbar{position:absolute;left:0;right:0;bottom:0;height:5px;background:var(--mag);transform-origin:right;animation:gbar 6s linear forwards}
+@keyframes gbar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 @media (max-width:560px){.cntf{top:auto;bottom:14px;right:12px}}
 @media (prefers-reduced-motion:reduce){.cntf{transition:none}.cntf .hd i{animation:none}}
 /* ---- responsive hardening: keeps every block inside the screen on any phone/monitor, also with big system text */
@@ -1039,8 +1042,9 @@ if (location.hash === '#consult') setTimeout(consultForm, 300);
   let last = 0, done = false; try { last = +localStorage.getItem('fold-cnt') || 0; done = localStorage.getItem('fold-consulted') === '1'; } catch (e) {}
   if (done || Date.now() - last < 864e5 || /[?&]nocnt\b/.test(location.search)) return;
   let touched = false; addEventListener('pointerdown', () => { touched = true; }, {once:true, capture:true});
-  setTimeout(() => {
-    if ($('.ov') || $('#csov') || $('#fdp')) return;
+  const go = () => {
+    if ($('.ov') || $('#csov')) return;
+    if ($('#fi') || $('#fdp') || $('#gnt') || window.FOLD_FDP_PENDING) { setTimeout(go, 400); return; }
     const n = document.createElement('div'); n.className = 'cntf'; n.id = 'cnt'; n.setAttribute('role', 'status');
     n.innerHTML = `<button class="x" aria-label="إغلاق">×</button><img src="team/logo.png" alt=""><div class="hd"><i></i>FOLD Creative Studio · دلوقتي</div>
       <p><b>🎁 استشارة مجانية</b>قولنا عايز توصل لإيه، نشوف صفحاتك ونعملك خطة على مقاسك.</p>
@@ -1051,7 +1055,8 @@ if (location.hash === '#consult') setTimeout(consultForm, 300);
     n.querySelector('.x').onclick = hide; n.querySelector('[data-later]').onclick = hide;
     // a soft two-note chime, only if the visitor already interacted (browsers block sound before that)
     if (touched) { try { const A = new (window.AudioContext || window.webkitAudioContext)(); [880, 1320].forEach((f, k) => { const o = A.createOscillator(), g = A.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0, A.currentTime + k * .12); g.gain.linearRampToValueAtTime(.06, A.currentTime + k * .12 + .02); g.gain.exponentialRampToValueAtTime(.0001, A.currentTime + k * .12 + .35); o.connect(g).connect(A.destination); o.start(A.currentTime + k * .12); o.stop(A.currentTime + k * .12 + .4); }); } catch (e) {} }
-  }, 4000);
+  };
+  setTimeout(go, 4000);
 })();
 function confetti() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -1159,13 +1164,13 @@ addEventListener('keydown', e => { if (e.key === 'Escape') { const o = $('#rqov'
 </script>
 <script src="ticket.js" defer></script>
 <script>
-/* free design popup: after the logo intro, holds the screen 5 seconds, then can be closed. Signed-out visitors, once a day. */
+/* free post popup: after the logo intro, holds the screen 5 seconds, then can be closed. Signed-out visitors, every visit.
+   When it closes, a small gift notification shows for 6 seconds, then the consult notification may follow. */
 (function () {
   if (!window.FoldAccount || FoldAccount.hasSession() || /[?&]nofdp\b/.test(location.search) || location.hash === '#consult') return;
-  try { if (Date.now() - (+localStorage.getItem('fold-fdp') || 0) < 864e5) return; } catch (e) {}
+  window.FOLD_FDP_PENDING = true;
   const show = () => {
-    if (document.querySelector('.ov,#csov')) return;
-    try { localStorage.setItem('fold-fdp', String(Date.now())); } catch (e) {}
+    if (document.querySelector('.ov,#csov')) { window.FOLD_FDP_PENDING = false; return; }
     const o = document.createElement('div'); o.className = 'fdp'; o.id = 'fdp';
     o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-labelledby', 'fdpT');
     o.innerHTML = `<div class="bx"><button class="x" type="button" disabled aria-label="إغلاق">5</button>
@@ -1180,7 +1185,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape') { const o = $('#rqov'
     requestAnimationFrame(() => requestAnimationFrame(() => o.classList.add('on')));
     o.querySelector('.go').focus({preventScroll:true});
     const x = o.querySelector('.x'), no = o.querySelector('.no'), t0 = Date.now(), LOCK = 5000;
-    const close = () => { o.classList.remove('on'); document.documentElement.style.overflow = ov; removeEventListener('keydown', esc); setTimeout(() => o.remove(), 400); };
+    const close = () => { o.classList.remove('on'); document.documentElement.style.overflow = ov; removeEventListener('keydown', esc); setTimeout(() => { o.remove(); note(); }, 400); };
     const esc = e => { if (e.key === 'Escape' && !x.disabled) close(); };
     addEventListener('keydown', esc);
     const tick = setInterval(() => {
@@ -1190,6 +1195,18 @@ addEventListener('keydown', e => { if (e.key === 'Escape') { const o = $('#rqov'
     }, 100);
     x.onclick = close; no.onclick = close;
     o.addEventListener('click', e => { if (e.target === o && !x.disabled) close(); });
+  };
+  // small reminder notification, 6 seconds, after the popup closes
+  const note = () => {
+    const n = document.createElement('div'); n.className = 'cntf gnt'; n.id = 'gnt'; n.setAttribute('role', 'status');
+    n.innerHTML = `<button class="x" aria-label="إغلاق">×</button><img src="team/logo.png" alt=""><div class="hd"><i></i>FOLD Creative Studio · دلوقتي</div>
+      <p><b>🎁 بوست سوشيال ميديا مجاني</b>اعمل حسابك واطلبه خلال 5 أيام.</p>
+      <div class="act"><a class="btn lime" href="account/?m=up">اعمل حسابك دلوقتي</a></div><span class="gbar" aria-hidden="true"></span>`;
+    document.body.appendChild(n);
+    requestAnimationFrame(() => requestAnimationFrame(() => n.classList.add('on')));
+    window.FOLD_FDP_PENDING = false;
+    const hide = () => { clearTimeout(t); n.classList.remove('on'); setTimeout(() => n.remove(), 600); };
+    const t = setTimeout(hide, 6000); n.querySelector('.x').onclick = hide;
   };
   // wait for the logo intro (#fi) to finish, then a short beat
   const t0 = Date.now(), wait = setInterval(() => {
