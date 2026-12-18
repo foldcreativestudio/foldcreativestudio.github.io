@@ -564,7 +564,7 @@ h1,h2,h3,p{overflow-wrap:break-word}
 
 <div class="fdo" id="freeDesign"><div class="wrap">
   <span class="gi" aria-hidden="true">🎁</span>
-  <div class="tx"><b>اعمل حسابك وخد <span>بوست سوشيال ميديا مجاني</span> علينا</b><p>بوست احترافي لصفحتك، لأي مجال. اطلبه من حسابك خلال 5 أيام من التسجيل.</p></div>
+  <div class="tx"><b>اعمل حسابك وخد <span>بوست سوشيال ميديا مجاني</span> علينا</b><p>بوست احترافي لصفحتك، لأي مجال. اطلبه من حسابك خلال 5 أيام من يوم ما تعمل حسابك.</p></div>
   <a class="btn lime" id="fdoBtn" href="account/?m=up">اعمل حسابي واطلبه</a>
 </div></div>
 
@@ -936,7 +936,7 @@ function reqForm(name, price) {
       ov.querySelector('.pv').innerHTML = `<button class="pv-x" aria-label="إغلاق">×</button><div class="rqok win"><div class="burst" aria-hidden="true"><span>🏆</span></div><div class="ribbon">مبروك يا ${esc(v.name.split(' ')[0])}!</div><h3>خطة ${esc(name)} بقت بتاعتك</h3>
         ${tk.old ? `<div class="gain">${tk.tag ? esc(tk.tag) + ' كل شهر' : 'كسبت خصم ' + Math.round((1 - price / tk.old) * 100) + '% عن السعر الأصلي'}</div>` : ''}
         <p>طلبك وصل لتيم FOLD برقم <b dir="ltr">${esc(no)}</b>، وحد مننا هيكلمك على <span dir="ltr">${esc(v.phone)}</span> خلال 24 ساعة. احتفظ بالتذكرة دي.</p>
-        ${FoldAccount.hasSession() ? '' : `<div class="join"><b>🎁 اعمل حساب في ثانية</b><span>وخد بوست سوشيال ميديا مجاني هدية (تطلبه خلال 5 أيام)، وتابع خطتك وافتح عروض الأعضاء.</span><a class="btn sm lime" href="account/" target="_blank" rel="noopener">اعمل حسابي</a></div>`}
+        ${FoldAccount.hasSession() ? '' : `<div class="join"><b>🎁 اعمل حساب في ثانية</b><span>وخد بوست سوشيال ميديا مجاني هدية (تطلبه خلال 5 أيام من يوم ما تعمل حسابك)، وتابع خطتك وافتح عروض الأعضاء.</span><a class="btn sm lime" href="account/" target="_blank" rel="noopener">اعمل حسابي</a></div>`}
         <div class="tk" id="tkBox"><span>بنجهّز تذكرة طلبك…</span></div>
         <div class="cta" style="justify-content:center"><button class="btn vio" id="tkPdf" disabled>نزّل التذكرة PDF</button><button class="btn" id="tkPng" disabled>نزّلها صورة</button></div>
         <div class="cta" style="justify-content:center;margin-top:10px"><button class="btn lime" id="rqd">تمام</button><a class="btn" href="https://wa.me/${WA}?text=${encodeURIComponent('أهلاً FOLD، لسه طالب خطة ' + name + ' من الموقع باسم ' + v.name + ' · رقم الطلب ' + no)}" target="_blank" rel="noopener">كلمنا واتساب</a></div></div>`;
@@ -1177,7 +1177,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape') { const o = $('#rqov'
     o.innerHTML = `<div class="bx"><button class="x" type="button" aria-label="إغلاق">×</button>
       <div class="gi" aria-hidden="true">🎁</div><span class="kk">هدية لكل حساب جديد</span>
       <h3 id="fdpT">اعمل حسابك في FOLD<br><span>وأول بوست سوشيال ميديا لبراندك علينا</span></h3>
-      <p>بوست احترافي بإيد تيم FOLD لصفحتك، لأي مجال، هدية ترحيب بيك. اطلبه من حسابك خلال 5 أيام من التسجيل.</p>
+      <p>بوست احترافي بإيد تيم FOLD لصفحتك، لأي مجال، هدية ترحيب بيك. اطلبه من حسابك خلال 5 أيام من يوم ما تعمل حسابك.</p>
       <div class="ch"><i>مطاعم وكافيهات</i><i>عيادات</i><i>ملابس</i><i>عقارات</i><i>منتجات غذائية</i><i>صناع محتوى</i><i>أي مجال</i></div>
       <a class="btn lime go" href="account/?m=up">اعمل حسابك دلوقتي 🎨</a>
       <button class="no" type="button">لا شكراً، بعدين</button></div>`;
@@ -1196,7 +1196,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape') { const o = $('#rqov'
   const note = () => {
     const n = document.createElement('div'); n.className = 'cntf gnt'; n.id = 'gnt'; n.setAttribute('role', 'status');
     n.innerHTML = `<button class="x" aria-label="إغلاق">×</button><img src="team/logo.png" alt=""><div class="hd"><i></i>FOLD Creative Studio · دلوقتي</div>
-      <p><b>🎁 بوست سوشيال ميديا مجاني</b>اعمل حسابك واطلبه خلال 5 أيام.</p>
+      <p><b>🎁 بوست سوشيال ميديا مجاني</b>اعمل حسابك واطلبه خلال 5 أيام من يوم التسجيل.</p>
       <div class="act"><a class="btn lime" href="account/?m=up">اعمل حسابك دلوقتي</a></div><span class="gbar" aria-hidden="true"></span>`;
     document.body.appendChild(n);
     requestAnimationFrame(() => requestAnimationFrame(() => n.classList.add('on')));
