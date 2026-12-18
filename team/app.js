@@ -184,9 +184,13 @@ function SupaAPI(url, key) {
     async chatUnread() { const d = ok(await sb.rpc('chat_unread')); return Object.fromEntries((d || []).map(r => [r.room, Number(r.n)])); },
     async markRoomRead(room, me) { await sb.from('chat_reads').upsert({user_id:me.id, room, last_read:nowIso()}); },
     async msgFileUrl(m) { return ok(await sb.storage.from('task-files').createSignedUrl(m.file_path, 3600)).signedUrl; },
-    async portfolio() { return ok(await sb.from('portfolio_items').select('*').order('sort').order('created_at', {ascending:false})); },
+    async portfolio() {
+      const [items, vw] = await Promise.all([sb.from('portfolio_items').select('*').order('sort').order('created_at', {ascending:false}), sb.from('portfolio_views').select('item_id,views')]);
+      const m = Object.fromEntries(((vw && vw.data) || []).map(x => [x.item_id, x.views]));
+      return ok(items).map(p => ({...p, views:m[p.id] || 0}));
+    },
     async savePortfolio(p) {
-      const row = {...p, updated_at: nowIso()}; delete row.id; delete row.created_at; delete row.created_by;
+      const row = {...p, updated_at: nowIso()}; delete row.id; delete row.created_at; delete row.created_by; delete row.views;
       if (p.id) return ok(await sb.from('portfolio_items').update(row).eq('id', p.id).select().single());
       return ok(await sb.from('portfolio_items').insert(row).select().single());
     },
@@ -1417,7 +1421,7 @@ function paintWork() {
     const cover = S.api.pubUrl(p.cover_path || ((p.gallery || []).find(x => !isVideo(x.path)) || {}).path);
     return `<div class="wk${p.published ? '' : ' off'}" data-wo="${p.id}">
       <div class="wk-img">${mgr ? `<span class="wk-drag" data-drag title="اسحب عشان ترتّب">⠿</span><button type="button" class="wk-pos" data-pos="${p.id}" title="غيّر مكانه (رقم)">${i + 1}</button>` : ''}${cover ? `<img draggable="false" src="${esc(/\/assets\/work\/[^/]+\/\d+\.webp$/.test(cover) ? cover.replace(/\.webp$/, '.s.webp') : cover)}" onerror="this.onerror=null;this.src='${esc(cover)}'" alt="" loading="lazy" decoding="async">` : `<span class="disp">${esc(p.title)}</span>`}
-        <div class="wk-badges">${p.featured ? '<span class="chip st-review">★ مميز</span>' : ''}${!p.published ? '<span class="chip wk-priv">🔒 مخفي من الموقع</span>' : ''}${(p.gallery || []).length ? `<span class="chip">${p.gallery.length + (p.cover_path ? 1 : 0)} ملف</span>` : ''}${p.video_url ? `<span class="chip">${p.video_hidden ? '🔒' : '▶'} فيديو</span>` : ''}${(p.gallery || []).some(g => g.hidden) ? `<span class="chip">🔒 ${p.gallery.filter(g => g.hidden).length} خاص</span>` : ''}</div></div>
+        <div class="wk-badges">${p.featured ? '<span class="chip st-review">★ مميز</span>' : ''}${!p.published ? '<span class="chip wk-priv">🔒 مخفي من الموقع</span>' : ''}${(p.gallery || []).length ? `<span class="chip">${p.gallery.length + (p.cover_path ? 1 : 0)} ملف</span>` : ''}${p.video_url ? `<span class="chip">${p.video_hidden ? '🔒' : '▶'} فيديو</span>` : ''}${p.views ? `<span class="chip" title="${p.views.toLocaleString('en')} مشاهدة على الموقع">👁 ${p.views.toLocaleString('en')}</span>` : ''}${(p.gallery || []).some(g => g.hidden) ? `<span class="chip">🔒 ${p.gallery.filter(g => g.hidden).length} خاص</span>` : ''}</div></div>
       <div class="wk-b"><span class="chip">${esc(WORK_CATS[p.category] || p.category)}</span><div class="t">${esc(p.title)}</div><div class="small muted">${esc([p.client, p.year].filter(Boolean).join(' · '))}</div>
       ${mgr ? `<div class="wk-ord"><button class="btn sm ghost" data-up="${p.id}" ${i === 0 ? 'disabled' : ''} title="قدّم">→</button><button class="btn sm ghost" data-dn="${p.id}" ${i === list.length - 1 ? 'disabled' : ''} title="أخّر">←</button><span class="sp"></span><button class="btn sm ${p.published ? '' : 'lime'}" data-pub="${p.id}">${p.published ? '🔒 اخفيه' : '👁 اظهره'}</button></div>` : ''}</div></div>`;
   }).join('') || `<div class="empty" style="grid-column:1/-1">مفيش مشاريع لسه${mgr ? '. دوس "+ مشروع جديد" وارفع أول شغل.' : ''}</div>`;
