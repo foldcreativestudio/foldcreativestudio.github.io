@@ -1492,6 +1492,9 @@ async function reorderWork(list, ids) {
   const changed = all.map((p, k) => [p, (k + 1) * 10]).filter(([p, s]) => p.sort !== s);
   try { await Promise.all(changed.map(([p, s]) => { p.sort = s; return S.api.savePortfolio({id:p.id, sort:s}); })); if (changed.length) toast('الترتيب اتحفظ ✓ وبقى كده في الموقع'); } catch (e) { toast(errMsg(e), true); }
 }
+// biggest image the portfolio form takes (shown under the upload buttons)
+const MAX_IMG_MB = 20;
+const imgTooBig = f => /^image\//.test(f.type) && f.size > MAX_IMG_MB * 1048576 ? (toast(`${f.name} حجمها ${(f.size / 1048576).toFixed(1)} ميجا، أقصى حجم للصورة ${MAX_IMG_MB} ميجا. صغّرها (Export بجودة أقل أو JPG) وارفعها تاني`, true), true) : false;
 async function shrinkImage(file, max = 2200) {
   if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size < 450e3) return file;
   const png = file.type === 'image/png';
@@ -1571,11 +1574,11 @@ function workForm(p) {
     <label class="f">البرامج المستخدمة (بتظهر كأيقونات للعميل)${isAdmin() ? '<button type="button" class="lnk" data-wle="tools">✏️ عدّل/ضيف</button>' : ''}</label><div id="wtools" style="display:flex;flex-wrap:wrap;gap:6px 14px;margin-bottom:6px"></div>
     <div class="wle" id="wle" hidden><div class="wle-h"><b id="wleT"></b><button type="button" class="btn sm" id="wleX">تمام</button></div><div id="wleB"></div></div>
     <label class="f">وصف قصير (هيظهر للعميل)</label><textarea class="inp" id="ws" placeholder="المشكلة، الفكرة، والنتيجة في سطرين">${esc(p.summary)}</textarea>
-    <label class="f">صورة الغلاف</label>
+    <label class="f">صورة الغلاف <span class="small muted">(أقصى حجم للصورة ${MAX_IMG_MB} ميجا)</span></label>
     <div class="wk-cover" id="wcov"></div>
     <label class="f">باقي الصور والفيديوهات (رتّبها بالسهم →)</label>
     <div class="wk-gal" id="wgal"></div>
-    <label class="btn sm" style="margin-top:8px">+ ضيف صور أو فيديو<input type="file" id="wgf" accept="image/*,video/mp4,video/webm,video/quicktime" multiple hidden></label>
+    <label class="btn sm" style="margin-top:8px">+ ضيف صور أو فيديو<input type="file" id="wgf" accept="image/*,video/mp4,video/webm,video/quicktime" multiple hidden></label> <span class="small muted">الصورة لحد ${MAX_IMG_MB} ميجا · الفيديو لحد 48 ميجا</span>
     <label class="f">لينك فيديو (يوتيوب، فيسبوك، Drive) لو موجود</label><input class="inp" id="wv" dir="ltr" value="${esc(p.video_url)}" placeholder="https://">
     <label class="ck small" id="wvhl" style="margin-top:6px" ${p.video_url ? '' : 'hidden'}><input type="checkbox" id="wvh" ${p.video_hidden ? 'checked' : ''}> 🔒 لينك الفيديو ده بس خاص (باقي المشروع يفضل ظاهر)</label>
     <div class="small muted" style="margin-top:4px">🔒 على أي صورة أو فيديو فوق = خاص: يفضل عندك هنا ومايظهرش للعملاء في الموقع.</div>
@@ -1608,7 +1611,7 @@ function workForm(p) {
     $('#wcov', m).innerHTML = `${src ? `<img src="${esc(src)}" alt="">` : '<div class="wk-ph">مفيش غلاف</div>'}
       <div class="actions" style="margin:0"><label class="btn sm lime">${src ? 'غيّر الغلاف' : 'ارفع غلاف'}<input type="file" id="wcf" accept="image/*" hidden></label><button class="btn sm" id="wcv" type="button">📸 من فيديو</button>${src ? '<button class="btn sm ghost" id="wcx">شيله</button>' : ''}</div>
       <input type="file" id="wcvf" accept="video/*" hidden>`;
-    $('#wcf', m).onchange = e => { if (e.target.files[0]) { coverFile = e.target.files[0]; paintCover(); } };
+    $('#wcf', m).onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f && !imgTooBig(f)) { coverFile = f; paintCover(); } };
     if ($('#wcx', m)) $('#wcx', m).onclick = () => { if (p.cover_path) removed.push(p.cover_path); p.cover_path = null; coverFile = null; paintCover(); };
     const useFrame = async (src, name) => { const f = await pickVideoFrame(src, name); if (f) { coverFile = f; paintCover(); toast('اللقطة بقت الغلاف، متنساش تدوس حفظ'); } };
     $('#wcvf', m).onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) useFrame(f, f.name); };
@@ -1666,6 +1669,7 @@ function workForm(p) {
     const files = [...e.target.files]; e.target.value = '';
     for (const file of files) {
       let f = file;
+      if (imgTooBig(file)) continue;
       if (file.size > 48e6) { if (/^video\//.test(file.type)) bigVideo(file); else toast(`${file.name} أكبر من 48 ميجا`, true); continue; }
       pending.push({file:f, url:URL.createObjectURL(f)});
       paintGal();
@@ -1962,7 +1966,7 @@ async function partnersForm() {
     m.querySelectorAll('[data-i]').forEach(row => { const x = list[+row.dataset.i];
       row.querySelectorAll('[data-k]').forEach(inp => inp.oninput = inp.onchange = () => x[inp.dataset.k] = inp.value.trim());
       row.querySelector('[data-del]').onclick = () => { list.splice(+row.dataset.i, 1); paint(); };
-      row.querySelector('[data-logo]').onchange = async e => { const f = e.target.files[0]; if (!f) return;
+      row.querySelector('[data-logo]').onchange = async e => { const f = e.target.files[0]; if (!f || imgTooBig(f)) return;
         try { toast('بيرفع اللوجو…'); x.logo = await S.api.uploadPortfolio(await shrinkImage(f), 'partners'); paint(); } catch (er) { toast(errMsg(er), true); } }; }); };
   paint();
   $('#padd', m).onclick = () => { list.push({name:'', ind:'fmcg', url:'', logo:''}); paint(); };
