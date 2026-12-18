@@ -1498,7 +1498,10 @@ async function shrinkImage(file, max = 2200) {
   // some browsers/GPUs hand back an empty (transparent) canvas for very large artboards: check the result and keep the original if it came out blank
   const blank = async bl => { try { const b = await createImageBitmap(bl); const c = document.createElement('canvas'); c.width = c.height = 24; const g = c.getContext('2d', {willReadFrequently:true}); g.drawImage(b, 0, 0, 24, 24); const d = g.getImageData(0, 0, 24, 24).data; let mn = 765, mx = 0, a = 0; for (let i = 0; i < d.length; i += 4) { const v = d[i] + d[i + 1] + d[i + 2]; mn = Math.min(mn, v); mx = Math.max(mx, v); a = Math.max(a, d[i + 3]); } return a === 0 || mx - mn < 4; } catch (e) { return true; } };
   const viaImg = () => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = URL.createObjectURL(file); });
-  for (const load of [() => createImageBitmap(file), viaImg]) {
+  let dims = null; try { const im = await viaImg(); dims = [im.naturalWidth, im.naturalHeight]; } catch (e) {}
+  // first let the decoder itself resize (light on memory for huge artboards), then full decode, then a plain <img>
+  const direct = () => { const k = Math.min(1, max / Math.max(...dims)); return createImageBitmap(file, {resizeWidth: Math.round(dims[0] * k), resizeHeight: Math.round(dims[1] * k), resizeQuality: 'high'}); };
+  for (const load of [...(dims ? [direct] : []), () => createImageBitmap(file), viaImg]) {
     try {
       const src = await load(); const w = src.naturalWidth || src.width, h = src.naturalHeight || src.height; const k = Math.min(1, max / Math.max(w, h));
       const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
