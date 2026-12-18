@@ -1494,15 +1494,22 @@ async function reorderWork(list, ids) {
 }
 async function shrinkImage(file, max = 2200) {
   if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size < 450e3) return file;
-  try {
-    const bm = await createImageBitmap(file); const k = Math.min(1, max / Math.max(bm.width, bm.height));
-    const c = document.createElement('canvas'); c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k);
-    const png = file.type === 'image/png';
-    c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height);
-    const bl = await new Promise(r => c.toBlob(r, png ? 'image/png' : 'image/jpeg', .88));
-    if (!bl || bl.size >= file.size) return file;
-    return new File([bl], file.name.replace(/\.\w+$/, png ? '.png' : '.jpg'), {type: bl.type});
-  } catch (e) { return file; }
+  const png = file.type === 'image/png';
+  // some browsers/GPUs hand back an empty (transparent) canvas for very large artboards: check the result and keep the original if it came out blank
+  const blank = async bl => { try { const b = await createImageBitmap(bl); const c = document.createElement('canvas'); c.width = c.height = 24; const g = c.getContext('2d', {willReadFrequently:true}); g.drawImage(b, 0, 0, 24, 24); const d = g.getImageData(0, 0, 24, 24).data; let mn = 765, mx = 0, a = 0; for (let i = 0; i < d.length; i += 4) { const v = d[i] + d[i + 1] + d[i + 2]; mn = Math.min(mn, v); mx = Math.max(mx, v); a = Math.max(a, d[i + 3]); } return a === 0 || mx - mn < 4; } catch (e) { return true; } };
+  const viaImg = () => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = URL.createObjectURL(file); });
+  for (const load of [() => createImageBitmap(file), viaImg]) {
+    try {
+      const src = await load(); const w = src.naturalWidth || src.width, h = src.naturalHeight || src.height; const k = Math.min(1, max / Math.max(w, h));
+      const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+      c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+      const bl = await new Promise(r => c.toBlob(r, png ? 'image/png' : 'image/jpeg', .88));
+      if (!bl || bl.size >= file.size) return file;
+      if (await blank(bl)) continue;
+      return new File([bl], file.name.replace(/\.\w+$/, png ? '.png' : '.jpg'), {type: bl.type});
+    } catch (e) {}
+  }
+  return file;
 }
 // ---------- video helpers for the portfolio form: a second popup over the open one, frame grab for the cover
 function subModal(html) {
