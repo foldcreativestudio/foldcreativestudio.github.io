@@ -14,13 +14,47 @@
     return sbP;
   }
   const hasSession = () => { try { return !!JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) { return false; } };
+  async function consumeOAuth(sb) {
+    // OAuth (Google) return: Supabase sends ?code= (PKCE) or #access_token= (implicit).
+    // detectSessionInUrl is off, so exchange/store the session here, then clean the URL.
+    const q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.slice(1));
+    const code = q.get('code'), at = h.get('access_token'), rt = h.get('refresh_token');
+    if (!code && !at) return;
+    try {
+      if (code) await sb.auth.exchangeCodeForSession(code);
+      else if (at && rt) await sb.auth.setSession({access_token:at, refresh_token:rt});
+    } catch (e) { /* fall through: no session -> auth form */ }
+    q.delete('code'); q.delete('state');
+    const qs = q.toString();
+    history.replaceState(null, '', location.pathname + (qs ? '?' + qs : ''));
+  }
   async function me() {
-    if (!hasSession()) return null;
+    const oauthReturn = /[?&#](code|access_token)=/.test(location.search + location.hash);
+    if (!oauthReturn && !hasSession()) return null;
     const sb = await client();
+    if (oauthReturn) await consumeOAuth(sb);
     const { data } = await sb.auth.getSession();
     if (!data.session) return null;
-    const { data: c } = await sb.from('customers').select('*').eq('id', data.session.user.id).maybeSingle();
+    const u = data.session.user;
+    let { data: c } = await sb.from('customers').select('*').eq('id', u.id).maybeSingle();
+    if (!c) {
+      // First Google sign-in: ensure a customers row (free-design window runs from its created_at).
+      // Normally the DB trigger creates it; this is the safety net (needs the self-insert policy).
+      const meta = u.user_metadata || {};
+      const providers = (u.app_metadata && u.app_metadata.providers) || [u.app_metadata && u.app_metadata.provider];
+      if (providers.includes('google')) {
+        await sb.from('customers').insert({id:u.id,
+          full_name:String(meta.full_name || meta.name || (u.email || '').split('@')[0] || '').slice(0, 120),
+          email:u.email || null, company:'', country:''});
+        ({ data: c } = await sb.from('customers').select('*').eq('id', u.id).maybeSingle());
+      }
+    }
     return c ? {...c, session:data.session} : null;
+  }
+  async function signInGoogle(redirectTo) {
+    const sb = await client();
+    const { error } = await sb.auth.signInWithOAuth({provider:'google', options:{redirectTo}});
+    if (error) throw error;
   }
   async function fn(body) {
     const c = window.FOLD_CONFIG || (await client(), window.FOLD_CONFIG);
@@ -44,5 +78,5 @@
     return me();
   }
   async function signOut() { const sb = await client(); await sb.auth.signOut(); }
-  window.FoldAccount = {client, me, signUp, signIn, signOut, hasSession, base};
+  window.FoldAccount = {client, me, signUp, signIn, signInGoogle, signOut, hasSession, base};
 })();
