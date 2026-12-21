@@ -5,11 +5,11 @@
 const SERVICES = {packaging:'تغليف', identity:'هوية بصرية', social:'سوشيال ميديا', motion:'موشن', aiad:'إعلان AI', mockup:'موكاب 3D', print:'طباعة', other:'أخرى'};
 const DEPTS = {management:'إدارة', design:'تصميم', motion:'موشن', video:'مونتاج', marketing:'ديجيتال ماركتينج', sales:'عملاء ومبيعات', print:'طباعة'};
 const ROLES = {admin:'أدمن (كل الصلاحيات)', finance:'إدارة وحسابات', member:'عضو تيم'};
-const STATUS = {new:'جديدة', todo:'لسه مبدأتش', in_progress:'شغالة', review:'مراجعة', revisions:'تعديلات', delivered:'اتسلمت', cancelled:'ملغية'};
-const BOARD_COLS = [['inbox',['new','todo'],'مستنية'],['in_progress',['in_progress'],'شغالة'],['review',['review'],'مراجعة'],['revisions',['revisions'],'تعديلات'],['delivered',['delivered'],'اتسلمت']];
+const STATUS = {new:'جديدة', todo:'لم تبدأ بعد', in_progress:'قيد التنفيذ', review:'مراجعة', revisions:'تعديلات', delivered:'تم التسليم', cancelled:'ملغية'};
+const BOARD_COLS = [['inbox',['new','todo'],'بانتظار البدء'],['in_progress',['in_progress'],'قيد التنفيذ'],['review',['review'],'مراجعة'],['revisions',['revisions'],'تعديلات'],['delivered',['delivered'],'اتسلمت']];
 const DURS = [[120,'ساعتين'],[420,'7 ساعات'],[1440,'يوم'],[2880,'يومين'],[4320,'3 أيام'],[10080,'أسبوع']];
 const COLORS = ['#5B00FF','#FF1E8A','#E7FF00','#1A1A1A'];
-const PRI = {1:'مستعجل', 2:'عادي', 3:'مش مستعجل'};
+const PRI = {1:'عاجل', 2:'عادي', 3:'غير عاجل'};
 
 const ICON = {
   site:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
@@ -58,16 +58,16 @@ function toast(msg, err) {
 function errMsg(e) {
   const m = (e && (e.message || e.error_description || e.msg)) || String(e);
   const map = {
-    'Invalid login credentials':'الإيميل أو كلمة السر غلط',
+    'Invalid login credentials':'البريد الإلكتروني أو كلمة المرور غير صحيحة',
     'only the admin can edit task details':'تعديل بيانات المهمة للأدمن بس',
-    'only the admin marks a task delivered':'التسليم للعميل بيأكده الأدمن',
-    'this task is not assigned to you':'المهمة دي مش معاك',
+    'only the admin marks a task delivered':'تأكيد التسليم للعميل من صلاحيات المسؤول',
+    'this task is not assigned to you':'هذه المهمة ليست مسندة إليك',
     'only the admin can change role, job or status':'الأدمن بس اللي يغير الوظيفة والصلاحيات',
-    'User already registered':'الإيميل ده متسجل قبل كده',
+    'User already registered':'هذا البريد مسجل بالفعل',
     'Password should be at least 6 characters':'كلمة السر لازم 6 حروف على الأقل',
-    'already been registered':'الإيميل ده متسجل قبل كده',
-    'already_setup':'حساب الأدمن معمول قبل كده، ادخل بيه',
-    'bad_email':'الإيميل مش مكتوب صح',
+    'already been registered':'هذا البريد مسجل بالفعل',
+    'already_setup':'حساب المسؤول موجود بالفعل، سُجّل الدخول به',
+    'bad_email':'البريد الإلكتروني غير صحيح',
     'short_password':'كلمة السر لازم 6 حروف على الأقل',
     'admin_only':'الحاجة دي للأدمن بس',
     'cannot_delete_self':'مينفعش تحذف نفسك',
@@ -83,12 +83,12 @@ function cdState(t, now = Date.now()) {
   if (t.status === 'delivered') {
     if (t.deadline && t.delivered_at) {
       const diff = new Date(t.deadline) - new Date(t.delivered_at);
-      return {cls:'done', text: diff >= 0 ? 'اتسلمت في الميعاد' : 'اتسلمت متأخر ' + spanText(diff).replace(/:\d\d$/, '')};
+      return {cls:'done', text: diff >= 0 ? 'تم التسليم في الموعد' : 'تم التسليم متأخرًا ' + spanText(diff).replace(/:\d\d$/, '')};
     }
-    return {cls:'done', text:'اتسلمت'};
+    return {cls:'done', text:'تم التسليم'};
   }
   if (!t.deadline) {
-    if (t.duration_min) return {cls:'wait', text:`${durLabel(t.duration_min)} · تبدأ لما تدوس ابدأ`, short: durLabel(t.duration_min)};
+    if (t.duration_min) return {cls:'wait', text:`${durLabel(t.duration_min)} · تبدأ عند الضغط على ابدأ`, short: durLabel(t.duration_min)};
     return {cls:'none', text:'من غير ميعاد'};
   }
   const left = new Date(t.deadline) - now;
@@ -360,7 +360,7 @@ function DemoAPI() {
       if (file.size > 1.5e6) throw new Error('في النسخة التجريبية الملف لازم يكون أقل من 1.5 ميجا');
       const data = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
       const f = {id:uid(), task_id:taskId, path:data, name:file.name, size:file.size, uploaded_by:me, created_at:nowIso()}; db.files.unshift(f);
-      try { save(); } catch (e) { db.files.shift(); throw new Error('مساحة النسخة التجريبية خلصت'); } return clone(f);
+      try { save(); } catch (e) { db.files.shift(); throw new Error('امتلأت مساحة النسخة التجريبية'); } return clone(f);
     },
     async fileUrl(f) { return f.path; },
     async deleteFile(f) { db.files = db.files.filter(x => x.id !== f.id); changed(); },
@@ -385,7 +385,7 @@ function DemoAPI() {
       }
       const m = {id:uid(), room, sender_id:me, body:body || '', file_path:path, file_name:file ? file.name : null, file_type:file ? file.type : null, created_at:nowIso()};
       db.messages = db.messages || []; db.messages.push(m);
-      try { save(); } catch (e) { db.messages.pop(); throw new Error('مساحة النسخة التجريبية خلصت'); }
+      try { save(); } catch (e) { db.messages.pop(); throw new Error('امتلأت مساحة النسخة التجريبية'); }
       if (subs && subs.onMessage) setTimeout(() => subs.onMessage(clone(m)), 30);
       return clone(m);
     },
@@ -403,7 +403,7 @@ function DemoAPI() {
     async msgFileUrl(m) { return m.file_path; },
     async portfolio() { return clone((db.portfolio || []).slice().sort((x, y) => x.sort - y.sort || (y.created_at > x.created_at ? 1 : -1))); },
     async savePortfolio(p) {
-      if (!isMgr()) throw new Error('مش مسموح');
+      if (!isMgr()) throw new Error('غير مسموح');
       db.portfolio = db.portfolio || [];
       if (p.id) { const i = db.portfolio.findIndex(x => x.id === p.id); db.portfolio[i] = {...db.portfolio[i], ...p, updated_at: nowIso()}; save(); return clone(db.portfolio[i]); }
       const row = {...p, id: uid(), created_at: nowIso(), updated_at: nowIso()}; db.portfolio.push(row); save(); return clone(row);
@@ -524,7 +524,7 @@ function renderSetup() {
   </div></div>`;
   $('#sgo').onclick = () => {
     const url = $('#su').value.trim(), key = $('#sk').value.trim();
-    if (!/^https:\/\/.+/.test(url) || key.length < 30) return toast('اتأكد من اللينك والمفتاح', true);
+    if (!/^https:\/\/.+/.test(url) || key.length < 30) return toast('تحقق من الرابط والمفتاح', true);
     localStorage.setItem('fold-cfg', JSON.stringify({url, key})); localStorage.removeItem('fold-mode'); location.reload();
   };
   $('#sdemo').onclick = () => { localStorage.setItem('fold-mode', 'demo'); location.reload(); };
@@ -549,8 +549,8 @@ function renderLogin() {
     return;
   }
   $('#app').innerHTML = `<div class="auth"><form class="authbox" id="lf">
-    <img src="logo.png" alt=""><h1>FOLD Team</h1><p class="muted small">ادخل بالإيميل وكلمة السر اللي محمد عملهملك</p>
-    <label class="f">الإيميل</label><input class="inp" id="le" type="email" dir="ltr" autocomplete="username" required>
+    <img src="logo.png" alt=""><h1>FOLD Team</h1><p class="muted small">سُجّل الدخول بالبريد الإلكتروني وكلمة المرور التي أنشأها لك محمد</p>
+    <label class="f">البريد الإلكتروني</label><input class="inp" id="le" type="email" dir="ltr" autocomplete="username" required>
     <label class="f">كلمة السر</label><input class="inp" id="lp" type="password" dir="ltr" autocomplete="current-password" required>
     <div class="actions"><button class="btn lime big" style="flex:1;justify-content:center">دخول</button></div>
     <div class="actions" style="justify-content:space-between"><button type="button" class="btn ghost sm" id="lforgot">نسيت كلمة السر</button><button type="button" class="btn ghost sm" id="lcfg">إعدادات السيرفر</button></div>
@@ -560,17 +560,17 @@ function renderLogin() {
     try { await S.api.signIn($('#le').value.trim(), $('#lp').value); await enter(); } catch (er) { toast(errMsg(er), true); b.disabled = false; }
   };
   $('#lforgot').onclick = async () => {
-    const em = $('#le').value.trim(); if (!em) return toast('اكتب إيميلك الأول', true);
-    try { await S.api.resetPassword(em); toast('بعتنالك لينك على الإيميل'); } catch (er) { toast(errMsg(er), true); }
+    const em = $('#le').value.trim(); if (!em) return toast('اكتب بريدك الإلكتروني أولًا', true);
+    try { await S.api.resetPassword(em); toast('أرسلنا رابطًا إلى بريدك الإلكتروني'); } catch (er) { toast(errMsg(er), true); }
   };
   $('#lcfg').onclick = () => { if (!window.FOLD_CONFIG || !window.FOLD_CONFIG.url) { localStorage.removeItem('fold-cfg'); renderSetup(); } else toast('السيرفر متظبط من الملف'); };
 }
 function renderBootstrap() {
   $('#app').innerHTML = `<div class="auth"><form class="authbox" id="bf">
     <img src="logo.png" alt=""><h1>أهلاً بيك في FOLD Team</h1>
-    <p class="small">أول مرة؟ اعمل حسابك إنت. أول حساب بيبقى الأدمن، وبعدين تضيف التيم من جوه البرنامج.</p>
+    <p class="small">أول مرة؟ أنشئ حسابك بنفسك. يصبح أول حساب هو المسؤول، ثم تضيف الفريق من داخل البرنامج.</p>
     <label class="f">اسمك</label><input class="inp" id="bn" required value="">
-    <label class="f">إيميلك</label><input class="inp" id="be" type="email" dir="ltr" autocomplete="username" required>
+    <label class="f">بريدك الإلكتروني</label><input class="inp" id="be" type="email" dir="ltr" autocomplete="username" required>
     <label class="f">اختار كلمة سر (6 حروف أو أكتر)</label><input class="inp" id="bp" type="password" dir="ltr" autocomplete="new-password" minlength="6" required>
     <div class="actions"><button class="btn lime big" style="flex:1;justify-content:center">اعمل حسابي وادخل</button></div>
   </form></div>`;
@@ -582,8 +582,8 @@ function renderBootstrap() {
   };
 }
 function renderPending() {
-  $('#app').innerHTML = `<div class="auth"><div class="authbox"><img src="logo.png" alt=""><h1>مستني التفعيل</h1>
-  <p>حسابك اتعمل بس لسه الأدمن مفعّلهوش. كلم محمد يفعّله من صفحة التيم.</p>
+  $('#app').innerHTML = `<div class="auth"><div class="authbox"><img src="logo.png" alt=""><h1>بانتظار التفعيل</h1>
+  <p>تم إنشاء حسابك ولم يُفعَّل بعد. تواصل مع محمد لتفعيله من صفحة الفريق.</p>
   <div class="actions"><button class="btn" id="lo" style="flex:1;justify-content:center">خروج</button></div></div></div>`;
   $('#lo').onclick = async () => { await S.api.signOut(); renderLogin(); };
 }
@@ -648,7 +648,7 @@ function taskCard(t) {
     <div class="row"><span class="chip">${esc(SERVICES[t.service] || t.service)}</span>${t.priority == 1 ? '<span class="chip st-revisions">مستعجل</span>' : ''}${t.source === 'brief' ? '<span class="chip st-new">من البريف</span>' : ''}</div>
     <div class="t">${esc(t.title)}</div>
     <div class="c">${esc(c ? (c.company || c.name) : 'من غير عميل')}</div>
-    <div class="row">${cdHtml(t)}<span class="who">${avHtml(p, 'sm')}${esc(p ? p.full_name : 'مش متوزعة')}</span></div>
+    <div class="row">${cdHtml(t)}<span class="who">${avHtml(p, 'sm')}${esc(p ? p.full_name : 'غير مسندة')}</span></div>
     ${canStart ? `<button class="btn vio sm startbtn" data-start="${t.id}">ابدأ الشغل وشغّل العداد</button>` : ''}
   </div>`;
 }
@@ -658,12 +658,12 @@ function renderTasks() {
   const cf = S.clientFilter && client(S.clientFilter);
   $('#main').innerHTML = `
     <div class="head"><h1>المهام</h1>${cf ? `<span class="chip st-review">${esc(cf.company || cf.name)} <a href="#" id="clrc" style="color:inherit">✕</a></span>` : ''}
-      <span class="sp"></span><button class="btn vio" id="shareBrief">${ICON.share.replace('<svg', '<svg width="18" height="18"')} ابعت البريف لعميل</button>${isMgr() ? `<button class="btn lime" id="newTask">+ مهمة جديدة</button>` : ''}</div>
+      <span class="sp"></span><button class="btn vio" id="shareBrief">${ICON.share.replace('<svg', '<svg width="18" height="18"')} أرسل طلب المشروع إلى عميل</button>${isMgr() ? `<button class="btn lime" id="newTask">+ مهمة جديدة</button>` : ''}</div>
     <div class="head tools">
       <select class="inp" id="who" style="width:auto">
         <option value="all">كل التيم</option><option value="mine">مهامي أنا</option>
         ${people.map(p => `<option value="${p.id}">${esc(p.full_name)} · ${esc(p.job_title)}</option>`).join('')}
-        <option value="none">مش متوزعة</option></select>
+        <option value="none">غير مسندة</option></select>
       <input class="inp search" id="q" placeholder="دور على مهمة أو عميل" value="${esc(S.q)}">
       <span class="sp"></span>
       <div class="seg"><button data-l="board" class="${S.layout === 'board' ? 'on' : ''}">لوحة</button><button data-l="list" class="${S.layout === 'list' ? 'on' : ''}">قائمة</button></div>
@@ -743,7 +743,7 @@ function taskForm(t) {
       <div><label class="f">الخدمة</label><select class="inp" id="fs">${Object.entries(SERVICES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
     </div>
     <div class="grid2">
-      <div><label class="f">مع مين</label><select class="inp" id="fa"><option value="">— لسه —</option>${S.profiles.filter(p => p.active).map(p => `<option value="${p.id}">${esc(p.full_name)} · ${esc(p.job_title)}</option>`).join('')}</select></div>
+      <div><label class="f">المسند إليه</label><select class="inp" id="fa"><option value="">— لم يُسند بعد —</option>${S.profiles.filter(p => p.active).map(p => `<option value="${p.id}">${esc(p.full_name)} · ${esc(p.job_title)}</option>`).join('')}</select></div>
       <div><label class="f">الأولوية</label><select class="inp" id="fp">${Object.entries(PRI).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
     </div>
     <label class="f">ميعاد التسليم</label>
@@ -752,8 +752,8 @@ function taskForm(t) {
       <div id="fcustom" hidden style="margin-top:8px;display:flex;gap:8px;align-items:center"><input class="inp" id="fdd" type="number" min="0" style="width:90px" placeholder="أيام"> يوم <input class="inp" id="fdh" type="number" min="0" max="23" style="width:90px" placeholder="ساعات"> ساعة</div></div>
     <div id="fdate" style="margin-top:10px"><input class="inp" id="fd" type="datetime-local" value="${esc(toLocalInput(t.deadline))}"></div>
     <label class="f">التفاصيل</label><textarea class="inp" id="fdesc" placeholder="المطلوب بالظبط، المقاسات، الملاحظات">${esc(t.description)}</textarea>
-    <label class="f">لينك فولدر Drive</label><input class="inp" id="fdrive" dir="ltr" value="${esc(t.drive_url)}" placeholder="https://drive.google.com/...">
-    ${isMgr() ? `<div class="sec"><h3>الفلوس <span class="small muted">(إنت وأحمد بس اللي شايفينها)</span></h3><div class="money">
+    <label class="f">رابط مجلد Drive</label><input class="inp" id="fdrive" dir="ltr" value="${esc(t.drive_url)}" placeholder="https://drive.google.com/...">
+    ${isMgr() ? `<div class="sec"><h3>الأمور المالية <span class="small muted">(أنت وأحمد فقط من يرى هذا)</span></h3><div class="money">
       <div><label class="f">السعر</label><input class="inp" id="fpr" type="number" min="0" value="${esc(fin.price ?? '')}"></div>
       <div><label class="f">المدفوع</label><input class="inp" id="fpd" type="number" min="0" value="${esc(fin.paid ?? '')}"></div>
       <div><label class="f">العملة</label><select class="inp" id="fcur"><option>EGP</option><option>USD</option><option>SAR</option><option>AED</option></select></div></div></div>` : ''}
@@ -795,7 +795,7 @@ function taskForm(t) {
     } catch (e) { toast(errMsg(e), true); b.disabled = false; }
   };
   if ($('#fdel', m)) $('#fdel', m).onclick = async () => {
-    if (!confirm('متأكد إنك عايز تمسح المهمة دي؟ مش هترجع تاني.')) return;
+    if (!confirm('هل أنت متأكد من حذف هذه المهمة؟ لن يمكن التراجع.')) return;
     try { await S.api.deleteTask(t.id); closeModal(); toast('اتمسحت'); refresh(); } catch (e) { toast(errMsg(e), true); }
   };
 }
@@ -835,17 +835,17 @@ async function copyText(txt, msg) {
 }
 async function openTask(id, keepScroll) {
   let t = S.tasks.find(x => x.id === id);
-  if (!t) { await refresh(); t = S.tasks.find(x => x.id === id); if (!t) return toast('المهمة مش موجودة', true); }
+  if (!t) { await refresh(); t = S.tasks.find(x => x.id === id); if (!t) return toast('المهمة غير موجودة', true); }
   const prevScroll = keepScroll && $('#ov') ? $('#ov').scrollTop : 0;
   S.openTaskId = id;
   const c = client(t.client_id), p = prof(t.assignee_id), mine = t.assignee_id === S.me.id, mgr = isMgr(), fin = S.finance[t.id];
   const s = cdState(t);
   const acts = [];
   if ((mine || mgr) && ['new','todo'].includes(t.status) && t.assignee_id) acts.push(`<button class="btn vio big" data-s="in_progress">ابدأ الشغل وشغّل العداد</button>`);
-  if ((mine || mgr) && ['in_progress','revisions'].includes(t.status)) acts.push(`<button class="btn lime big" data-s="review">خلصت، ابعت للمراجعة</button>`);
-  if (mgr && t.status === 'review') { acts.push(`<button class="btn lime big" data-s="delivered">اتسلمت للعميل</button>`); acts.push(`<button class="btn mag" data-s="revisions">رجّعها بتعديلات</button>`); }
+  if ((mine || mgr) && ['in_progress','revisions'].includes(t.status)) acts.push(`<button class="btn lime big" data-s="review">انتهيت، أرسل للمراجعة</button>`);
+  if (mgr && t.status === 'review') { acts.push(`<button class="btn lime big" data-s="delivered">تم التسليم للعميل</button>`); acts.push(`<button class="btn mag" data-s="revisions">رجّعها بتعديلات</button>`); }
   if (mgr && t.status === 'new') acts.push(`<button class="btn" data-s="todo">اتراجعت، جاهزة للتوزيع</button>`);
-  if (mgr && ['delivered','cancelled'].includes(t.status)) acts.push(`<button class="btn" data-s="revisions">افتحها تاني</button>`);
+  if (mgr && ['delivered','cancelled'].includes(t.status)) acts.push(`<button class="btn" data-s="revisions">أعد فتحها</button>`);
   if (mgr && !['delivered','cancelled'].includes(t.status)) acts.push(`<button class="btn ghost" data-s="cancelled">إلغاء</button>`);
   const briefHtml = briefBlock(t);
   const m = modal(`
@@ -853,12 +853,12 @@ async function openTask(id, keepScroll) {
     <h2 style="margin-top:8px">${esc(t.title)}</h2>
     <div class="muted">${c ? esc(c.company ? c.company + ' · ' + c.name : c.name) : 'من غير عميل'}</div>
     <div class="bigcd ${s.cls}" id="bigcd" data-id="${t.id}">${ICON.clock.replace('<svg', '<svg width="34" height="34"')}<div><div class="num">${esc(s.text)}</div>
-      <div class="small">${t.deadline ? 'التسليم: ' + esc(fmtDate(t.deadline)) : t.duration_min ? 'المدة: ' + esc(durLabel(t.duration_min)) + '، العداد يبدأ مع أول ضغطة على ابدأ' : 'لسه متحددش ميعاد'}</div></div></div>
+      <div class="small">${t.deadline ? 'التسليم: ' + esc(fmtDate(t.deadline)) : t.duration_min ? 'المدة: ' + esc(durLabel(t.duration_min)) + '، يبدأ العداد مع أول ضغطة على ابدأ' : 'لسه متحددش ميعاد'}</div></div></div>
     <div class="actions">${acts.join('')}${mgr ? '<span class="sp"></span><button class="btn ghost" id="tedit">تعديل</button>' : ''}</div>
     <div class="sec"><dl class="kv">
-      <dt>مع مين</dt><dd style="display:flex;align-items:center;gap:6px">${avHtml(p, 'sm')}${esc(p ? p.full_name + ' · ' + p.job_title : 'مش متوزعة لسه')}</dd>
+      <dt>المسند إليه</dt><dd style="display:flex;align-items:center;gap:6px">${avHtml(p, 'sm')}${esc(p ? p.full_name + ' · ' + p.job_title : 'غير مسندة بعد')}</dd>
       ${t.started_at ? `<dt>بدأت</dt><dd>${esc(fmtDate(t.started_at))}</dd>` : ''}
-      ${t.delivered_at ? `<dt>اتسلمت</dt><dd>${esc(fmtDate(t.delivered_at))}</dd>` : ''}
+      ${t.delivered_at ? `<dt>تم التسليم</dt><dd>${esc(fmtDate(t.delivered_at))}</dd>` : ''}
       ${t.duration_min ? `<dt>المدة</dt><dd>${esc(durLabel(t.duration_min))}</dd>` : ''}
       <dt>اتضافت</dt><dd>${esc(fmtDay(t.created_at))}${t.created_by && prof(t.created_by) ? ' · ' + esc(prof(t.created_by).full_name) : ''}${t.source === 'brief' ? ' · من فورم البريف' : ''}</dd>
       ${c && c.phone && mgr ? `<dt>العميل</dt><dd><a href="https://wa.me/${esc(c.phone.replace(/\D/g, '').replace(/^0/, '20'))}" target="_blank" rel="noopener">واتساب ${esc(c.phone)}</a></dd>` : ''}
@@ -869,7 +869,7 @@ async function openTask(id, keepScroll) {
     <div class="sec"><h3>الملفات</h3><div id="tfiles"><span class="muted small">بيحمّل…</span></div>
       <label class="btn sm" style="margin-top:6px">+ ارفع ملف<input type="file" id="tup" hidden multiple></label></div>
     <div class="sec"><h3>التعليقات</h3><div id="tcm"><span class="muted small">بيحمّل…</span></div>
-      <div style="display:flex;gap:8px;margin-top:8px"><textarea class="inp" id="tcmt" style="min-height:44px" placeholder="اكتب تعليق أو ملاحظة"></textarea><button class="btn vio" id="tcms">ابعت</button></div></div>
+      <div style="display:flex;gap:8px;margin-top:8px"><textarea class="inp" id="tcmt" style="min-height:44px" placeholder="اكتب تعليق أو ملاحظة"></textarea><button class="btn vio" id="tcms">أرسل</button></div></div>
     <div class="sec"><h3>اللي حصل</h3><div id="tlog" class="small muted">…</div></div>`, '', 'taskModal');
   if (prevScroll) $('#ov').scrollTop = prevScroll;
   if ($('#bfcopy', m)) $('#bfcopy', m).onclick = () => copyText(`${t.title}\n\n${briefText(t)}`, 'البريف اتنسخ');
@@ -879,7 +879,7 @@ async function openTask(id, keepScroll) {
   });
   if ($('#tedit', m)) $('#tedit', m).onclick = () => taskForm(t);
   if ($('#tdrive', m)) $('#tdrive', m).onclick = async () => {
-    const v = prompt('لينك فولدر Drive', t.drive_url || ''); if (v === null) return;
+    const v = prompt('رابط مجلد Drive', t.drive_url || ''); if (v === null) return;
     try { await S.api.patchTask(t.id, {drive_url:v.trim() || null}); await refresh(); } catch (e) { toast(errMsg(e), true); }
   };
   $('#tup', m).onchange = async e => {
@@ -899,7 +899,7 @@ async function loadFiles(id) {
   const box = $('#tfiles'); if (!box) return;
   try {
     const fs = await S.api.files(id);
-    box.innerHTML = fs.map(f => `<div class="file"><a href="#" data-f="${f.id}">${esc(f.name)}</a><span class="small muted">${f.size ? (f.size / 1048576).toFixed(1) + ' MB' : ''} · ${esc((prof(f.uploaded_by) || {}).full_name || '')}</span>${(f.uploaded_by === S.me.id || isAdmin()) ? `<button class="btn ghost sm" data-fd="${f.id}">مسح</button>` : ''}</div>`).join('') || '<span class="muted small">مفيش ملفات</span>';
+    box.innerHTML = fs.map(f => `<div class="file"><a href="#" data-f="${f.id}">${esc(f.name)}</a><span class="small muted">${f.size ? (f.size / 1048576).toFixed(1) + ' MB' : ''} · ${esc((prof(f.uploaded_by) || {}).full_name || '')}</span>${(f.uploaded_by === S.me.id || isAdmin()) ? `<button class="btn ghost sm" data-fd="${f.id}">حذف</button>` : ''}</div>`).join('') || '<span class="muted small">مفيش ملفات</span>';
     $$('[data-f]', box).forEach(a => a.onclick = async e => { e.preventDefault(); const f = fs.find(x => x.id === a.dataset.f); try { const u = await S.api.fileUrl(f); const l = document.createElement('a'); l.href = u; l.download = f.name; l.target = '_blank'; l.rel = 'noopener'; document.body.appendChild(l); l.click(); l.remove(); } catch (er) { toast(errMsg(er), true); } });
     $$('[data-fd]', box).forEach(b => b.onclick = async () => { if (!confirm('تمسح الملف؟')) return; try { await S.api.deleteFile(fs.find(x => x.id === b.dataset.fd)); loadFiles(id); } catch (er) { toast(errMsg(er), true); } });
   } catch (e) { box.innerHTML = `<span class="muted small">${esc(errMsg(e))}</span>`; }
@@ -928,7 +928,7 @@ function renderClients() {
         <dl class="kv"><dt>المهام</dt><dd>${act.length} شغالة من ${ts.length}</dd>${c.phone && isMgr() ? `<dt>واتساب</dt><dd><a href="https://wa.me/${esc(c.phone.replace(/\D/g, '').replace(/^0/, '20'))}" target="_blank" rel="noopener" dir="ltr">${esc(c.phone)}</a></dd>` : ''}${money && money.p ? `<dt>الحساب</dt><dd>${fmtNum(money.d)} من ${fmtNum(money.p)} ج.م</dd>` : ''}${c.source === 'brief' ? '<dt>جه من</dt><dd>فورم البريف</dd>' : ''}</dl>
         ${c.notes ? `<p class="small" style="white-space:pre-wrap">${esc(c.notes)}</p>` : ''}
         <div class="actions"><button class="btn sm vio" data-ct="${c.id}">مهامه</button>${isMgr() ? `<button class="btn sm" data-ce="${c.id}">تعديل</button><button class="btn sm lime" data-cn="${c.id}">+ مهمة له</button>` : ''}</div></div>`;
-    }).join('') || '<div class="empty">مفيش عملاء لسه</div>'}</div>`;
+    }).join('') || '<div class="empty">لا يوجد عملاء بعد</div>'}</div>`;
   $('#cq').oninput = debounce(e => { S.q = e.target.value; renderClients(); $('#cq').focus(); $('#cq').setSelectionRange(99, 99); }, 250);
   if ($('#newC')) $('#newC').onclick = () => clientForm(null, () => renderClients());
   $$('[data-ct]').forEach(b => b.onclick = () => { S.clientFilter = b.dataset.ct; S.who = 'all'; S.q = ''; S.view = 'tasks'; render(); });
@@ -940,7 +940,7 @@ function clientForm(c, done) {
   const m = modal(`<h2>${c.id ? 'تعديل عميل' : 'عميل جديد'}</h2>
     <div class="grid2"><div><label class="f">اسم الشخص</label><input class="inp" id="cn" value="${esc(c.name)}"></div><div><label class="f">الشركة / البراند</label><input class="inp" id="cc" value="${esc(c.company)}"></div></div>
     <div class="grid2"><div><label class="f">الموبايل / واتساب</label><input class="inp" id="cp" dir="ltr" value="${esc(c.phone)}"></div><div><label class="f">البلد</label><input class="inp" id="cco" value="${esc(c.country)}" list="countries"><datalist id="countries"><option>مصر</option><option>السعودية</option><option>الإمارات</option><option>الكويت</option><option>قطر</option></datalist></div></div>
-    <label class="f">النشاط</label><input class="inp" id="ci" value="${esc(c.industry)}" placeholder="مصنع أغذية، عيادة، عقارات، براند ملابس…">
+    <label class="f">النشاط</label><input class="inp" id="ci" value="${esc(c.industry)}" placeholder="مصنع أغذية، عيادة، عقارات، علامة ملابس…">
     <label class="f">ملاحظات</label><textarea class="inp" id="cno">${esc(c.notes)}</textarea>
     <div class="actions"><button class="btn lime big" id="csave">حفظ</button>${c.id && isAdmin() ? '<span class="sp"></span><button class="btn ghost" id="cdel">مسح العميل</button>' : ''}</div>`, 'narrow');
   $('#csave', m).onclick = async () => {
@@ -959,13 +959,13 @@ function clientForm(c, done) {
 function renderTeam() {
   const people = S.profiles.slice().sort((a, b) => (b.active - a.active) || (a.role === 'admin' ? -1 : b.role === 'admin' ? 1 : 0));
   const unassigned = S.tasks.filter(t => !t.assignee_id && !['delivered','cancelled'].includes(t.status));
-  $('#main').innerHTML = `<div class="head"><h1>التيم</h1><span class="muted">مين معاه إيه دلوقتي</span><span class="sp"></span>${isAdmin() ? '<button class="btn lime" id="addM">+ عضو جديد</button>' : ''}</div>
+  $('#main').innerHTML = `<div class="head"><h1>الفريق</h1><span class="muted">مهام كل عضو حاليًا</span><span class="sp"></span>${isAdmin() ? '<button class="btn lime" id="addM">+ عضو جديد</button>' : ''}</div>
     <div class="panels">${people.filter(p => p.active || isAdmin()).map(p => {
       const act = S.tasks.filter(t => t.assignee_id === p.id && !['delivered','cancelled'].includes(t.status)).sort(sortTasks);
       const late = act.filter(t => t.deadline && new Date(t.deadline) < Date.now()).length;
       return `<div class="panel" ${!p.active ? 'style="opacity:.6;border-style:dashed"' : ''}><div class="pm">${avHtml(p, 'lg')}<div><h3>${esc(p.full_name)}</h3><div class="small"><b>${esc(p.job_title || '—')}</b> · ${esc(DEPTS[p.department] || p.department)}</div><div class="small muted">${esc(ROLES[p.role])}${!p.active ? ' · مش مفعّل' : ''}</div></div></div>
         <div class="chips" style="margin-top:10px"><span class="chip st-in_progress">${act.length} مهمة معاه</span>${late ? `<span class="chip st-revisions">${late} متأخرة</span>` : ''}</div>
-        <div style="margin-top:8px">${act.map(t => `<div class="mini" data-task="${t.id}"><span class="tt">${esc(t.title)}</span>${cdHtml(t)}</div>`).join('') || '<div class="small muted" style="padding:8px 0">فاضي دلوقتي</div>'}</div>
+        <div style="margin-top:8px">${act.map(t => `<div class="mini" data-task="${t.id}"><span class="tt">${esc(t.title)}</span>${cdHtml(t)}</div>`).join('') || '<div class="small muted" style="padding:8px 0">فارغ حاليًا</div>'}</div>
         <div class="actions">${isAdmin() ? `<button class="btn sm" data-pe="${p.id}">تعديل</button>` : ''}<button class="btn sm vio" data-pt="${p.id}">كل مهامه</button>${p.id !== S.me.id && p.active ? `<button class="btn sm lime" data-pm="${p.id}">ابعتله رسالة</button>` : ''}</div>
       </div>`;
     }).join('')}
@@ -985,11 +985,11 @@ function memberForm(p) {
     <div class="grid2"><div><label class="f">اسم الوظيفة</label><input class="inp" id="mj" value="${esc(p.job_title)}" placeholder="Creative Designer" list="jobs"><datalist id="jobs"><option>Creative Designer</option><option>Graphic Designer</option><option>Motion Designer</option><option>Video Editor</option><option>Digital Marketing Specialist</option><option>Content Creator</option><option>Account Manager</option></datalist></div>
     <div><label class="f">القسم</label><select class="inp" id="md">${Object.entries(DEPTS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div></div>
     <label class="f">الصلاحية</label><select class="inp" id="mr">${Object.entries(ROLES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
-    <p class="small muted" style="margin:6px 0 0">عضو تيم: يشوف كل المهام ومع مين، ويحرّك مهامه بس، ومش بيشوف الفلوس. إدارة وحسابات: يضيف عملاء ومهام ويشوف الفلوس.</p>
+    <p class="small muted" style="margin:6px 0 0">عضو فريق: يرى كل المهام والمسند إليه، ويحرّك مهامه فقط، ولا يرى الأمور المالية. إدارة وحسابات: يضيف عملاء ومهام ويشوف الفلوس.</p>
     <label class="f">لونه في البرنامج</label><div class="pick" id="mc">${COLORS.map(c => `<button type="button" data-c="${c}" style="background:${c};width:42px;height:42px;padding:0"></button>`).join('')}</div>
-    ${isNew ? `<div class="grid2"><div><label class="f">الإيميل (هيدخل بيه)</label><input class="inp" id="me" type="email" dir="ltr"></div><div><label class="f">كلمة سر مؤقتة</label><input class="inp" id="mp" dir="ltr" value="${esc('fold-' + Math.random().toString(36).slice(2, 8))}"></div></div>
-      <p class="small muted">ابعتله الإيميل وكلمة السر دول، ويغيّر كلمة السر من حسابه أول ما يدخل.</p>` :
-      `<label class="f">الحالة</label><div class="pick" id="ma"><button type="button" data-a="1">مفعّل</button><button type="button" data-a="0">موقوف (مش هيقدر يدخل يشوف حاجة)</button></div>
+    ${isNew ? `<div class="grid2"><div><label class="f">البريد الإلكتروني (لتسجيل الدخول)</label><input class="inp" id="me" type="email" dir="ltr"></div><div><label class="f">كلمة سر مؤقتة</label><input class="inp" id="mp" dir="ltr" value="${esc('fold-' + Math.random().toString(36).slice(2, 8))}"></div></div>
+      <p class="small muted">أرسل له البريد الإلكتروني وكلمة المرور هذين، وسيغيّر كلمة المرور من حسابه عند أول دخول.</p>` :
+      `<label class="f">الحالة</label><div class="pick" id="ma"><button type="button" data-a="1">مفعّل</button><button type="button" data-a="0">موقوف (لن يستطيع تسجيل الدخولوف حاجة)</button></div>
       ${p.id !== S.me.id ? `<label class="f">نسي كلمة السر؟ اعمله واحدة جديدة</label><div style="display:flex;gap:8px"><input class="inp" id="mnp" dir="ltr" placeholder="كلمة سر جديدة"><button type="button" class="btn" id="mnps">تغيير</button></div>` : ''}`}
     <div class="actions"><button class="btn lime big" id="msave">${isNew ? 'إضافة للتيم' : 'حفظ'}</button>${!isNew && p.id !== S.me.id ? '<span class="sp"></span><button class="btn ghost" id="mdel" style="color:var(--mag);border-color:var(--mag)">حذف من التيم</button>' : ''}</div>`, 'narrow');
   $('#md', m).value = p.department; $('#mr', m).value = p.role;
@@ -998,7 +998,7 @@ function memberForm(p) {
   $$('#mc button', m).forEach(b => b.onclick = () => { color = b.dataset.c; paint(); });
   if ($('#mdel', m)) $('#mdel', m).onclick = async () => {
     const open = S.tasks.filter(t => t.assignee_id === p.id && !['delivered','cancelled'].includes(t.status)).length;
-    const msg = `متأكد إنك عايز تحذف ${p.full_name} نهائي؟\n\n- مش هيقدر يدخل البرنامج تاني.\n- رسايله في الشات وتعليقاته هتتمسح.\n` + (open ? `- معاه ${open} مهمة شغالة، هيبقوا "مش متوزعة" وتوزعهم على حد تاني.\n` : '') + `\nلو عايز توقفه بس وتحتفظ بشغله، اختار "موقوف" بدل الحذف.`;
+    const msg = `هل أنت متأكد من حذف ${p.full_name} نهائي؟\n\n- مش هيقدر يدخل البرنامج تاني.\n- رسايله في الشات وتعليقاته هتتمسح.\n` + (open ? `- معاه ${open} مهمة شغالة، هيبقوا "مش متوزعة" وتوزعهم على حد تاني.\n` : '') + `\nلو عايز توقفه بس وتحتفظ بشغله، اختار "موقوف" بدل الحذف.`;
     if (!confirm(msg)) return;
     try { await S.api.deleteMember(p.id); toast(`${p.full_name} اتحذف من التيم`); S.profiles = await S.api.profiles(); closeModal(); await refresh(); } catch (e) { toast(errMsg(e), true); }
   };
@@ -1016,9 +1016,9 @@ function memberForm(p) {
     try {
       if (isNew) {
         row.email = $('#me', m).value.trim(); row.password = $('#mp', m).value;
-        if (!/^\S+@\S+\.\S+$/.test(row.email)) { b.disabled = false; return toast('اكتب إيميل صحيح', true); }
+        if (!/^\S+@\S+\.\S+$/.test(row.email)) { b.disabled = false; return toast('اكتب بريدًا إلكترونيًا صحيحًا', true); }
         await S.api.addMember(row);
-        toast(`${row.full_name} اتضاف. ابعتله: ${row.email} / ${row.password}`);
+        toast(`${row.full_name} تمت إضافته. أرسل له: ${row.email} / ${row.password}`);
       } else { await S.api.updateProfile(p.id, {...row, active}); toast('اتحفظ'); }
       S.profiles = await S.api.profiles(); closeModal(); render();
     } catch (e) { toast(errMsg(e), true); b.disabled = false; }
@@ -1049,19 +1049,19 @@ function renderReports() {
     const cur = {};
     created.forEach(t => { const f = S.finance[t.id]; if (!f) return; const c = cur[f.currency] = cur[f.currency] || {p:0, d:0}; c.p += +f.price; c.d += +f.paid; });
     const owed = {}; S.tasks.forEach(t => { const f = S.finance[t.id]; if (f && f.price - f.paid > 0 && t.status !== 'cancelled') owed[f.currency] = (owed[f.currency] || 0) + (f.price - f.paid); });
-    moneyHtml = `<div class="sec"><h3>الفلوس <span class="small muted">(إنت وأحمد بس)</span></h3><table class="t"><tr><th>العملة</th><th>شغل اتعمل الشهر ده</th><th>اتدفع منه</th><th>كل الفلوس اللي لسه برّه</th></tr>
+    moneyHtml = `<div class="sec"><h3>الأمور المالية <span class="small muted">(أنت وأحمد فقط)</span></h3><table class="t"><tr><th>العملة</th><th>عمل منجز هذا الشهر</th><th>اتدفع منه</th><th>كل الفلوس اللي لسه برّه</th></tr>
       ${[...new Set([...Object.keys(cur), ...Object.keys(owed)])].map(c => `<tr><td><b>${esc(c)}</b></td><td>${fmtNum((cur[c] || {}).p)}</td><td>${fmtNum((cur[c] || {}).d)}</td><td><b style="color:var(--mag)">${fmtNum(owed[c])}</b></td></tr>`).join('') || '<tr><td colspan="4" class="muted">مفيش أسعار متسجلة</td></tr>'}</table></div>`;
   }
   $('#main').innerHTML = `<div class="head"><h1>التقارير</h1><span class="sp"></span><input class="inp" type="month" id="rm" value="${S.month}" style="width:auto"></div>
     <div class="stats">
-      <div class="stat vio"><div class="l">اتسلم الشهر ده</div><div class="v">${fmtNum(delivered.length)}</div></div>
+      <div class="stat vio"><div class="l">تم تسليمه هذا الشهر</div><div class="v">${fmtNum(delivered.length)}</div></div>
       <div class="stat lime"><div class="l">في الميعاد</div><div class="v">${pct(delivered.filter(onTime).length, delivered.length)}%</div></div>
-      <div class="stat"><div class="l">شغالين عليه دلوقتي</div><div class="v">${fmtNum(active.length)}</div></div>
-      <div class="stat mag"><div class="l">متأخر دلوقتي</div><div class="v">${fmtNum(lateNow.length)}</div></div>
+      <div class="stat"><div class="l">قيد التنفيذ حاليًا</div><div class="v">${fmtNum(active.length)}</div></div>
+      <div class="stat mag"><div class="l">متأخر حاليًا</div><div class="v">${fmtNum(lateNow.length)}</div></div>
       <div class="stat"><div class="l">مهام جديدة الشهر ده</div><div class="v">${fmtNum(created.length)}</div></div>
     </div>
     <div class="panel"><h3 style="font-size:20px;margin-bottom:10px">كل واحد في التيم</h3><div style="overflow-x:auto"><table class="t">
-      <tr><th>الاسم</th><th>اتسلم</th><th>في الميعاد</th><th>اتأخر</th><th>معاه دلوقتي</th><th>متأخر دلوقتي</th><th>متوسط وقت المهمة</th></tr>
+      <tr><th>الاسم</th><th>اتسلم</th><th>في الميعاد</th><th>اتأخر</th><th>لديه حاليًا</th><th>متأخر حاليًا</th><th>متوسط وقت المهمة</th></tr>
       ${rows.map(r => `<tr><td style="display:flex;align-items:center;gap:8px">${avHtml(r.p, 'sm')}<span><b>${esc(r.p.full_name)}</b><br><span class="small muted">${esc(r.p.job_title)}</span></span></td><td>${r.d}</td><td><div class="bar" title="${pct(r.ok, r.d)}%"><i style="width:${pct(r.ok, r.d)}%"></i></div><span class="small">${r.d ? pct(r.ok, r.d) + '%' : '—'}</span></td><td>${r.late || '—'}</td><td>${r.act}</td><td>${r.lateNow ? `<b style="color:var(--mag)">${r.lateNow}</b>` : '—'}</td><td>${r.avg ? (r.avg >= 24 ? (r.avg / 24).toFixed(1) + ' يوم' : r.avg.toFixed(1) + ' ساعة') : '—'}</td></tr>`).join('')}
     </table></div></div>
     <div class="sec"><h3>الشغل حسب الخدمة (مهام الشهر)</h3>${bySvc.map(([k, n]) => `<div style="display:flex;align-items:center;gap:10px;margin:6px 0"><span style="width:110px;font-weight:700">${SERVICES[k]}</span><div class="bar" style="flex:1"><i style="width:${n / maxSvc * 100}%;background:${['#5B00FF','#FF1E8A','#E7FF00','#1A1A1A'][Object.keys(SERVICES).indexOf(k) % 4]}"></i></div><b>${n}</b></div>`).join('') || '<span class="muted">مفيش مهام الشهر ده</span>'}</div>
@@ -1110,9 +1110,9 @@ function renderChat() {
       <div class="roomh"><button class="btn ghost sm back" id="chatBack">→ رجوع</button><span id="roomAv"></span><div><h3 id="roomTitle"></h3><div class="small muted" id="roomSub"></div></div></div>
       <div class="msgs" id="msgs"><div class="empty">بيحمّل…</div></div>
       <div class="composer">
-        <label class="iconbtn attach" title="ابعت ملف أو صورة">${ICON.clip}<input type="file" id="chatFile" hidden></label>
+        <label class="iconbtn attach" title="أرسل ملفًا أو صورة">${ICON.clip}<input type="file" id="chatFile" hidden></label>
         <textarea class="inp" id="chatInput" rows="1" placeholder="اكتب رسالة…"></textarea>
-        <button class="iconbtn sendbtn" id="chatSend" aria-label="ابعت">${ICON.send}</button>
+        <button class="iconbtn sendbtn" id="chatSend" aria-label="إرسال">${ICON.send}</button>
       </div>
     </section></div>`;
   paintRooms();
@@ -1162,7 +1162,7 @@ function paintMsgs(keepBottom) {
     const isImg = m.file_path && /^image\//.test(m.file_type || '');
     const file = m.file_path ? (isImg ? `<img class="mimg" data-mf="${m.id}" alt="${esc(m.file_name)}">` : `<a href="#" class="mfile" data-mf="${m.id}">${ICON.clip.replace('<svg', '<svg width="16" height="16"')} ${esc(m.file_name)}</a>`) : '';
     return head + `<div class="msg ${mine ? 'me' : ''} ${cont ? 'cont' : ''}">${!mine ? (cont ? '<span class="avsp"></span>' : m.sender_id ? avHtml(p, 'sm') : siteAv(m.room, 'sm')) : ''}<div class="bub" data-mid="${m.id}">${!mine && !cont && isGroup(S.room) ? `<b class="who">${esc(m.sender_id ? (p ? p.full_name : '') : 'الموقع')}</b>` : ''}${file}${m.body ? `<div class="tx">${esc(m.body).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>')}</div>` : ''}<span class="tm">${d.toLocaleTimeString('ar-EG-u-nu-latn', {hour:'numeric', minute:'2-digit'})}</span></div></div>`;
-  }).join('') || `<div class="empty">${S.room === 'general' ? 'ابدأ الكلام مع التيم' : SITE_ROOMS[S.room] ? 'لسه مفيش طلبات هنا. أول ما عميل يطلب من الموقع هيظهر هنا.' : 'مفيش رسايل لسه. قول أهلاً 👋'}</div>`;
+  }).join('') || `<div class="empty">${S.room === 'general' ? 'ابدأ المحادثة مع الفريق' : SITE_ROOMS[S.room] ? 'لا توجد طلبات هنا بعد. عند أول طلب من عميل عبر الموقع هيظهر هنا.' : 'مفيش رسايل لسه. قول أهلاً 👋'}</div>`;
   $$('[data-mf]', box).forEach(async el => {
     const m = S.msgs.find(x => x.id === el.dataset.mf);
     if (el.tagName === 'IMG') { try { el.src = await S.api.msgFileUrl(m); el.onload = () => { if (atBottom || !keepBottom) box.scrollTop = box.scrollHeight; }; el.onclick = () => window.open(el.src, '_blank', 'noopener'); } catch (e) {} }
@@ -1178,7 +1178,7 @@ let sending = false;
 async function sendChat(file) {
   const inp = $('#chatInput'); const body = inp.value.trim();
   if ((!body && !file) || sending) return;
-  if (file && file.size > 50 * 1024 * 1024) return toast('الملف أكبر من 50 ميجا، حطه على Drive وابعت اللينك', true);
+  if (file && file.size > 50 * 1024 * 1024) return toast('الملف أكبر من 50 ميجابايت، ضعه على Drive وأرسل الرابط', true);
   sending = true; $('#chatSend').disabled = true;
   if (file) toast('بيرفع ' + file.name);
   try {
@@ -1220,7 +1220,7 @@ function meModal() {
     <div class="sec"><h3>لوني</h3><div class="pick" id="mc">${COLORS.map(c => `<button type="button" data-c="${c}" style="background:${c};width:42px;height:42px;padding:0"></button>`).join('')}</div></div>
     ${!S.api.demo ? `<div class="sec"><h3>تغيير كلمة السر</h3><input class="inp" id="np1" type="password" dir="ltr" placeholder="كلمة السر الجديدة" autocomplete="new-password"><div class="actions"><button class="btn" id="npsave">تغيير</button></div></div>` : ''}
     <div class="sec"><h3>الإشعارات</h3><p class="small muted" style="margin:0 0 8px">${'Notification' in window ? (Notification.permission === 'granted' ? 'إشعارات الجهاز شغالة.' : 'إشعارات الجهاز مقفولة.') : 'الجهاز ده مش بيدعم الإشعارات.'}</p>${'Notification' in window && Notification.permission !== 'granted' ? '<button class="btn vio sm" id="mperm">شغّل الإشعارات</button>' : ''}</div>
-    <div class="sec"><h3>تسطيب البرنامج</h3><p class="small" style="margin:0">على الكمبيوتر: افتح البرنامج من Chrome أو Edge، ودوس على أيقونة التسطيب اللي في آخر شريط العنوان. على الأندرويد: من القايمة اختار "إضافة إلى الشاشة الرئيسية". على الآيفون: من Safari دوس مشاركة وبعدين "إضافة إلى الشاشة الرئيسية".</p>${S.installEvt ? '<div class="actions"><button class="btn lime" id="minst">سطّب البرنامج دلوقتي</button></div>' : ''}</div>
+    <div class="sec"><h3>تثبيت البرنامج</h3><p class="small" style="margin:0">على الكمبيوتر: افتح البرنامج من Chrome أو Edge، واضغط على أيقونةة التسطيب اللي في آخر شريط العنوان. على الأندرويد: من القايمة اختار "إضافة إلى الشاشة الرئيسية". على الآيفون: من Safari دوس مشاركة وبعدين "إضافة إلى الشاشة الرئيسية".</p>${S.installEvt ? '<div class="actions"><button class="btn lime" id="minst">سطّب البرنامج دلوقتي</button></div>' : ''}</div>
     <div class="actions"><button class="btn mag" id="mout">تسجيل خروج</button></div>`, 'narrow');
   let color = p.color;
   const paint = () => $$('#mc button', m).forEach(b => b.classList.toggle('on', b.dataset.c.toUpperCase() === (color || '').toUpperCase()));
@@ -1242,27 +1242,27 @@ const LINKS = {
 };
 const SHARE_MSG = {
   brief: 'أهلاً بحضرتك 👋\nعشان نفهم طلبك بالظبط، جاوب على البريف ده (دقيقتين بس، أغلبه ضغطات):\n',
-  work: 'أهلاً بحضرتك 👋\nدي صفحة أعمال FOLD Creative Studio: مين إحنا، خدماتنا، وشغلنا اللي عملناه:\n',
+  work: 'مرحبًا بك 👋\nهذه صفحة أعمال FOLD Creative Studio: من نحن، وخدماتنا، وأعمالنا المنشورة:\n',
 };
 function shareRow(kind, title, desc) {
   const url = LINKS[kind]();
   return `<div class="shr"><div class="shr-h"><b>${title}</b><span class="muted small">${desc}</span></div>
     <div class="shr-url" dir="ltr">${esc(url)}</div>
     <div class="actions" style="margin-top:8px">
-      <button class="btn sm lime" data-sh="copy" data-k="${kind}">انسخ اللينك</button>
-      <a class="btn sm vio" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(SHARE_MSG[kind] + url)}">ابعت على واتساب</a>
+      <button class="btn sm lime" data-sh="copy" data-k="${kind}">انسخ الرابط</button>
+      <a class="btn sm vio" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(SHARE_MSG[kind] + url)}">أرسل عبر واتساب</a>
       ${navigator.share ? `<button class="btn sm" data-sh="native" data-k="${kind}">شير</button>` : ''}
       <a class="btn sm ghost" target="_blank" rel="noopener" href="${esc(url)}">افتحه</a></div></div>`;
 }
 function bindShare(root) {
   $$('[data-sh]', root).forEach(b => b.onclick = async () => {
     const k = b.dataset.k, url = LINKS[k]();
-    if (b.dataset.sh === 'copy') return copyText(url, 'اللينك اتنسخ');
+    if (b.dataset.sh === 'copy') return copyText(url, 'تم نسخ الرابط');
     try { await navigator.share({title: k === 'brief' ? 'بريف FOLD Studio' : 'أعمال FOLD Studio', text: SHARE_MSG[k], url}); } catch (e) {}
   });
 }
 function shareModal() {
-  const m = modal(`<h2>ابعت للعميل</h2><p class="muted" style="margin-top:0">أي حد في التيم يقدر يبعت اللينكات دي. البريف بيفتح فاضي كل مرة، ولما العميل يبعته بيتحول لمهمة هنا لوحده.</p>
+  const m = modal(`<h2>أرسل إلى العميل</h2><p class="muted" style="margin-top:0">يمكن لأي عضو في الفريق إرسال هذه الروابط. يفتح طلب المشروع فارغًا كل مرة، وعندما يرسل العميل يبعته بيتحول لمهمة هنا لوحده.</p>
     ${shareRow('brief', 'البريف', 'العميل يختار الخدمة ويجاوب على أسئلتها')}
     ${shareRow('work', 'صفحة أعمالنا', 'مين إحنا، خدماتنا، وكل المشاريع')}`, 'narrow');
   bindShare(m);
@@ -1354,7 +1354,7 @@ function listAdder(sel, kind) {
 // admin panel: see / add / remove the extra items
 async function listsModal() {
   await loadLists();
-  const m = modal(`<h2>🧩 البنود</h2><p class="muted small" style="margin-top:-4px">زوّد أو عدّل خدمات أو مجالات أو برامج. ✏️ يغيّر الاسم (حتى البنود الأساسية)، و× يمسح اللي إنت ضايفه. التغيير بيظهر في الفورم وفي الموقع على طول. ده ليك إنت بس.</p><div id="lsts"></div>`, 'narrow');
+  const m = modal(`<h2>🧩 البنود</h2><p class="muted small" style="margin-top:-4px">أضف أو عدّل الخدمات أو المجالات أو البرامج. ✏️ يغيّر الاسم (حتى البنود الأساسية)، و× يمسح اللي إنت ضايفه. التغيير بيظهر في الفورم وفي الموقع على طول. ده ليك إنت بس.</p><div id="lsts"></div>`, 'narrow');
   const box = document.createElement('div'); $('#lsts', m).appendChild(box);
   listEditor(box, ['cats', 'inds', 'tools'], () => { if (S.view === 'work') paintWork(); });
 }
@@ -1395,11 +1395,11 @@ async function loadWork(force) {
 async function renderWork() {
   const mgr = isMgr();
   $('#main').innerHTML = `<div class="head"><h1>أعمالنا</h1><span class="muted">البورتفوليو اللي العميل بيشوفه</span><span class="sp"></span>
-      <button class="btn vio" id="wshare">${ICON.share.replace('<svg', '<svg width="18" height="18"')} ابعت للعميل</button>
+      <button class="btn vio" id="wshare">${ICON.share.replace('<svg', '<svg width="18" height="18"')} أرسل إلى العميل</button>
       ${isAdmin() ? '<button class="btn vio" id="worders">📊 طلبات الباقات</button><button class="btn" id="wlists">🧩 البنود</button>' : ''}${mgr ? '<button class="btn" id="wprice">الباقات والعروض</button><button class="btn" id="wabout">تعريف الاستوديو</button><button class="btn" id="wptn">🤝 شركات بنشتغل معاها</button><button class="btn lime" id="wnew">+ مشروع جديد</button>' : ''}</div>
-    <div class="wk-tip">${shareRow('work', 'لينك صفحة أعمالنا', 'ده اللي تبعته لأي عميل: تعريف بينا + الخدمات + كل المشاريع المنشورة')}</div>
+    <div class="wk-tip">${shareRow('work', 'رابط صفحة أعمالنا', 'هذا ما ترسله لأي عميل: تعريف بنا + الخدمات + كل المشاريع المنشورة')}</div>
     <div class="pick" id="wcats" style="margin:14px 0"></div>
-    <p class="small muted" id="wordhint" hidden style="margin:0 0 10px">↕️ رتّب المشاريع زي ما تحب: اسحب الكارت بالماوس (أو من ⠿ على الموبايل)، أو استخدم الأسهم، أو دوس على الرقم واكتب مكانه. نفس الترتيب بيظهر في الموقع.</p>
+    <p class="small muted" id="wordhint" hidden style="margin:0 0 10px">↕️ رتّب المشاريع كما تريد: اسحب البطاقة بالفأرة (أو من ⠿ على الهاتف)، أو استخدم الأسهم، أو دوس على الرقم واكتب مكانه. نفس الترتيب بيظهر في الموقع.</p>
     <div id="wgrid" class="wk-grid"><div class="empty">بيحمّل…</div></div>`;
   bindShare($('.wk-tip'));
   $('#wshare').onclick = shareModal;
@@ -1424,7 +1424,7 @@ function paintWork() {
         <div class="wk-badges">${p.featured ? '<span class="chip st-review">★ مميز</span>' : ''}${!p.published ? '<span class="chip wk-priv">🔒 مخفي من الموقع</span>' : ''}${(p.gallery || []).length ? `<span class="chip">${p.gallery.length + (p.cover_path ? 1 : 0)} ملف</span>` : ''}${p.video_url ? `<span class="chip">${p.video_hidden ? '🔒' : '▶'} فيديو</span>` : ''}${p.views ? `<span class="chip" title="${p.views.toLocaleString('en')} مشاهدة على الموقع">👁 ${p.views.toLocaleString('en')}</span>` : ''}${(p.gallery || []).some(g => g.hidden) ? `<span class="chip">🔒 ${p.gallery.filter(g => g.hidden).length} خاص</span>` : ''}</div></div>
       <div class="wk-b"><span class="chip">${esc(WORK_CATS[p.category] || p.category)}</span><div class="t">${esc(p.title)}</div><div class="small muted">${esc([p.client, p.year].filter(Boolean).join(' · '))}</div>
       ${mgr ? `<div class="wk-ord"><button class="btn sm ghost" data-up="${p.id}" ${i === 0 ? 'disabled' : ''} title="قدّم">→</button><button class="btn sm ghost" data-dn="${p.id}" ${i === list.length - 1 ? 'disabled' : ''} title="أخّر">←</button><span class="sp"></span><button class="btn sm ${p.published ? '' : 'lime'}" data-pub="${p.id}">${p.published ? '🔒 اخفيه' : '👁 اظهره'}</button></div>` : ''}</div></div>`;
-  }).join('') || `<div class="empty" style="grid-column:1/-1">مفيش مشاريع لسه${mgr ? '. دوس "+ مشروع جديد" وارفع أول شغل.' : ''}</div>`;
+  }).join('') || `<div class="empty" style="grid-column:1/-1">لا توجد مشاريع بعد${mgr ? '. اضغط "+ مشروع جديد" وارفع أول عمل.' : ''}</div>`;
   if (mgr && list.length) {
     const hint = $('#wordhint'); if (hint) hint.hidden = false;
     workSortable(g, list);
@@ -1494,7 +1494,7 @@ async function reorderWork(list, ids) {
   slots.forEach((at, k) => { all[at] = byId[ids[k]]; });
   paintWork();
   const changed = all.map((p, k) => [p, (k + 1) * 10]).filter(([p, s]) => p.sort !== s);
-  try { await Promise.all(changed.map(([p, s]) => { p.sort = s; return S.api.savePortfolio({id:p.id, sort:s}); })); if (changed.length) toast('الترتيب اتحفظ ✓ وبقى كده في الموقع'); } catch (e) { toast(errMsg(e), true); }
+  try { await Promise.all(changed.map(([p, s]) => { p.sort = s; return S.api.savePortfolio({id:p.id, sort:s}); })); if (changed.length) toast('تم حفظ الترتيب ✓ وأصبح كذلك في الموقع'); } catch (e) { toast(errMsg(e), true); }
 }
 async function shrinkImage(file, max = 2200) {
   if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size < 450e3) return file;
@@ -1534,7 +1534,7 @@ function pickVideoFrame(src, name) {
   return new Promise(resolve => {
     const url = src instanceof Blob ? URL.createObjectURL(src) : src;
     const {el, close} = subModal(`<h2>📸 اختار صورة الغلاف من الفيديو</h2>
-      <p class="muted" style="margin-top:-6px">شغّل أو اسحب لحد اللقطة اللي عايزها، وبعدين دوس "خد اللقطة دي".</p>
+      <p class="muted" style="margin-top:-6px">شغّل أو اسحب حتى اللقطة التي تريدها، ثم اضغط "اختر هذه اللقطة".</p>
       <video id="vfv" controls playsinline preload="auto" style="width:100%;max-height:55vh;border-radius:12px;background:#000"></video>
       <input type="range" id="vfr" min="0" max="1000" value="0" style="width:100%;margin-top:8px">
       <div class="actions"><button class="btn lime big" id="vfok">خد اللقطة دي</button><span class="small muted" id="vft"></span></div>`);
@@ -1556,7 +1556,7 @@ function pickVideoFrame(src, name) {
         const bl = await new Promise(res => c.toBlob(res, 'image/jpeg', .92));
         if (!bl) throw new Error('x');
         finish(new File([bl], (name || 'video').replace(/\.\w+$/, '') + '-cover.jpg', {type:'image/jpeg'}));
-      } catch (e) { toast('مقدرناش ناخد لقطة من الفيديو ده. جرّب تختار الفيديو من جهازك.', true); }
+      } catch (e) { toast('تعذّر أخذ لقطة من هذا الفيديو. جرّب اختيار الفيديو من جهازك.', true); }
     };
   });
 }
@@ -1577,10 +1577,10 @@ function workForm(p) {
     <label class="f">وصف قصير (هيظهر للعميل)</label><textarea class="inp" id="ws" placeholder="المشكلة، الفكرة، والنتيجة في سطرين">${esc(p.summary)}</textarea>
     <label class="f">صورة الغلاف</label>
     <div class="wk-cover" id="wcov"></div>
-    <label class="f">باقي الصور والفيديوهات (رتّبها بالسهم →)</label>
+    <label class="f">بقية الصور والفيديوهات (رتّبها بالسهم →)</label>
     <div class="wk-gal" id="wgal"></div>
     <label class="btn sm" style="margin-top:8px">+ ضيف صور أو فيديو<input type="file" id="wgf" accept="image/*,video/mp4,video/webm,video/quicktime" multiple hidden></label>
-    <label class="f">لينك فيديو (يوتيوب، فيسبوك، Drive) لو موجود</label><input class="inp" id="wv" dir="ltr" value="${esc(p.video_url)}" placeholder="https://">
+    <label class="f">رابط فيديو (يوتيوب، فيسبوك، Drive) إن وجد</label><input class="inp" id="wv" dir="ltr" value="${esc(p.video_url)}" placeholder="https://">
     <label class="ck small" id="wvhl" style="margin-top:6px" ${p.video_url ? '' : 'hidden'}><input type="checkbox" id="wvh" ${p.video_hidden ? 'checked' : ''}> 🔒 لينك الفيديو ده بس خاص (باقي المشروع يفضل ظاهر)</label>
     <div class="small muted" style="margin-top:4px">🔒 على أي صورة أو فيديو فوق = خاص: يفضل عندك هنا ومايظهرش للعملاء في الموقع.</div>
     <div class="chips" style="margin-top:14px;gap:16px">
@@ -1599,7 +1599,7 @@ function workForm(p) {
   $$('[data-wle]', m).forEach(b => b.onclick = () => {
     const n = b.dataset.wle, box = $('#wle', m);
     if (!box.hidden && box.dataset.k === n) { box.hidden = true; return; }
-    box.dataset.k = n; box.hidden = false; $('#wleT', m).textContent = '✏️ ' + LIST_NAMES[n] + ': دوس ✏️ عشان تغيّر الاسم، أو ضيف جديد تحت';
+    box.dataset.k = n; box.hidden = false; $('#wleT', m).textContent = '✏️ ' + LIST_NAMES[n] + ': اضغط ✏️ لتغيير الاسم، أو أضف عنصرًا جديدًا بالأسفل';
     listEditor($('#wleB', m), [n], onList);
     (n === 'tools' ? $('#wtools', m) : b.closest('.grid2')).after(box);
     box.scrollIntoView({block:'nearest', behavior:'smooth'});
@@ -1614,7 +1614,7 @@ function workForm(p) {
       <input type="file" id="wcvf" accept="video/*" hidden>`;
     $('#wcf', m).onchange = e => { if (e.target.files[0]) { coverFile = e.target.files[0]; paintCover(); } };
     if ($('#wcx', m)) $('#wcx', m).onclick = () => { if (p.cover_path) removed.push(p.cover_path); p.cover_path = null; coverFile = null; paintCover(); };
-    const useFrame = async (src, name) => { const f = await pickVideoFrame(src, name); if (f) { coverFile = f; paintCover(); toast('اللقطة بقت الغلاف، متنساش تدوس حفظ'); } };
+    const useFrame = async (src, name) => { const f = await pickVideoFrame(src, name); if (f) { coverFile = f; paintCover(); toast('أصبحت اللقطة هي الغلاف، لا تنسَ الضغط على حفظ'); } };
     $('#wcvf', m).onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) useFrame(f, f.name); };
     $('#wcv', m).onclick = () => {
       const yt = ($('#wv', m).value.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{6,})/) || [])[1];
@@ -1642,8 +1642,8 @@ function workForm(p) {
   const paintGal = () => {
     const it = items();
     $('#wgal', m).innerHTML = it.map((o, i) => `<figure class="${o.priv ? 'priv' : ''}">${o.vid ? `<video src="${esc(o.src)}" muted preload="metadata"></video><span class="vb">▶</span>` : `<img src="${esc(o.src)}" alt="">`}
-      <div class="gb">${o.vid ? `<button type="button" data-gc="${i}" title="خد غلاف من الفيديو ده">📸</button>` : ''}${i ? `<button type="button" data-gl="${i}" title="قدّم">→</button>` : ''}<button type="button" data-gh="${i}" title="${o.priv ? 'خاص: دوس عشان يظهر في الموقع' : 'اخفيه من الموقع (خاص)'}">${o.priv ? '🔒' : '👁'}</button><button type="button" data-gx="${i}" title="شيل">×</button></div>${o.x ? '<span class="nw">جديد</span>' : ''}${o.priv ? '<span class="pv">🔒 خاص</span>' : ''}</figure>`).join('') || '<div class="small muted">لسه مفيش</div>';
-    $$('[data-gc]', m).forEach(b => b.onclick = async () => { const o = items()[+b.dataset.gc]; const f = await pickVideoFrame(o.x ? o.x.file : o.src, o.x ? o.x.file.name : 'video'); if (f) { coverFile = f; paintCover(); toast('اللقطة بقت الغلاف، متنساش تدوس حفظ'); } });
+      <div class="gb">${o.vid ? `<button type="button" data-gc="${i}" title="اختر غلافًا من هذا الفيديو">📸</button>` : ''}${i ? `<button type="button" data-gl="${i}" title="قدّم">→</button>` : ''}<button type="button" data-gh="${i}" title="${o.priv ? 'خاص: دوس عشان يظهر في الموقع' : 'اخفيه من الموقع (خاص)'}">${o.priv ? '🔒' : '👁'}</button><button type="button" data-gx="${i}" title="شيل">×</button></div>${o.x ? '<span class="nw">جديد</span>' : ''}${o.priv ? '<span class="pv">🔒 خاص</span>' : ''}</figure>`).join('') || '<div class="small muted">لسه مفيش</div>';
+    $$('[data-gc]', m).forEach(b => b.onclick = async () => { const o = items()[+b.dataset.gc]; const f = await pickVideoFrame(o.x ? o.x.file : o.src, o.x ? o.x.file.name : 'video'); if (f) { coverFile = f; paintCover(); toast('أصبحت اللقطة هي الغلاف، لا تنسَ الضغط على حفظ'); } });
     $$('[data-gh]', m).forEach(b => b.onclick = () => { const o = items()[+b.dataset.gh], t = o.g || o.x; if (t.hidden) delete t.hidden; else t.hidden = true; paintGal(); });
     $$('[data-gx]', m).forEach(b => b.onclick = () => { const o = items()[+b.dataset.gx]; if (o.g) { removed.push(o.g.path); p.gallery.splice(p.gallery.indexOf(o.g), 1); } else pending.splice(pending.indexOf(o.x), 1); paintGal(); });
     $$('[data-gl]', m).forEach(b => b.onclick = () => {
@@ -1659,11 +1659,11 @@ function workForm(p) {
     const mb = Math.round(file.size / 1048576);
     const {el, close} = subModal(`<h2>🎬 الفيديو ده ${mb} ميجا</h2>
       <p>السيرفر المجاني بياخد ملفات لحد 48 ميجا بس، فعشان الفيديو يفضل <b>بجودته الكاملة</b> من غير ضغط:</p>
-      <ol style="padding-inline-start:20px;line-height:1.9;margin:6px 0 10px"><li>ارفعه على يوتيوب <b>Unlisted (غير مدرج)</b> أو Google Drive.</li><li>حط اللينك في خانة <b>"لينك فيديو"</b> تحت. الموقع بيعرضه جوه صفحة المشروع بجودته.</li><li>اختار الغلاف من الفيديو اللي على جهازك بزرار 📸 تحت.</li></ol>
-      <p class="small muted">أو ابعتهولي في الشات وأنا أرفعه على الموقع نفسه بجودته (لحد 100 ميجا).</p>
-      <div class="actions"><button class="btn lime big" id="bvc">📸 اختار الغلاف منه دلوقتي</button><button class="btn ghost" id="bvx">تمام</button></div>`);
+      <ol style="padding-inline-start:20px;line-height:1.9;margin:6px 0 10px"><li>ارفعه على يوتيوب <b>Unlisted (غير مدرج)</b> أو Google Drive.</li><li>ضع الرابط في خانة <b>"لينك فيديو"</b> تحت. الموقع بيعرضه جوه صفحة المشروع بجودته.</li><li>اختار الغلاف من الفيديو اللي على جهازك بزرار 📸 تحت.</li></ol>
+      <p class="small muted">أو أرسله لي في المحادثة وسأرفعه على الموقع نفسه بجودته (حتى 100 ميجابايت).</p>
+      <div class="actions"><button class="btn lime big" id="bvc">📸 اختر الغلاف منه الآن</button><button class="btn ghost" id="bvx">تمام</button></div>`);
     $('#bvx', el).onclick = close;
-    $('#bvc', el).onclick = async () => { close(); const f = await pickVideoFrame(file, file.name); if (f) { coverFile = f; paintCover(); toast('اللقطة بقت الغلاف، متنساش تدوس حفظ'); } };
+    $('#bvc', el).onclick = async () => { close(); const f = await pickVideoFrame(file, file.name); if (f) { coverFile = f; paintCover(); toast('أصبحت اللقطة هي الغلاف، لا تنسَ الضغط على حفظ'); } };
     $('#wv', m).focus();
   };
   $('#wgf', m).onchange = async e => {
@@ -1715,13 +1715,13 @@ async function renderSite() {
   const box = $('#sbody'), day = d => new Date(d).toLocaleDateString('ar-EG-u-nu-latn', {day:'numeric', month:'short'});
   if (tab === 'support') {
     box.innerHTML = tickets.map(t => { const ms = (t.ticket_messages || []).sort((a, b) => a.created_at < b.created_at ? -1 : 1), last = ms[ms.length - 1];
-      return `<div class="st-row ${t.status}" data-tk="${t.id}"><div><b>${esc(t.subject)}</b><div class="small muted">${esc(name(t.customer_id))} · ${day(t.updated_at)}${last ? ' · ' + (last.staff ? 'آخر رد مننا' : '<b style="color:var(--mag)">مستني ردنا</b>') : ''}</div></div><span class="sp"></span><span class="chip ${t.status === 'open' ? 'mag' : ''}">${t.status === 'open' ? 'مفتوحة' : 'اتحلّت'}</span></div>`; }).join('')
+      return `<div class="st-row ${t.status}" data-tk="${t.id}"><div><b>${esc(t.subject)}</b><div class="small muted">${esc(name(t.customer_id))} · ${day(t.updated_at)}${last ? ' · ' + (last.staff ? 'آخر رد منا' : '<b style="color:var(--mag)">مستني ردنا</b>') : ''}</div></div><span class="sp"></span><span class="chip ${t.status === 'open' ? 'mag' : ''}">${t.status === 'open' ? 'مفتوحة' : 'اتحلّت'}</span></div>`; }).join('')
       || '<div class="empty">مفيش مشاكل من العملاء 🎉</div>';
     $$('[data-tk]', box).forEach(r => r.onclick = () => ticketModal(tickets.find(t => t.id === r.dataset.tk), name));
   } else if (tab === 'comments') {
     box.innerHTML = comments.map(c => `<div class="st-row ${c.hidden ? 'closed' : ''}"><div style="flex:1"><b>${esc(c.author_name)}</b> <span class="small muted">على "${esc((c.portfolio_items || {}).title || '')}" · ${day(c.created_at)}${c.hidden ? ' · مخفي' : ''}</span><div style="white-space:pre-wrap">${esc(c.body)}</div></div>
-      <div class="actions" style="margin:0;flex:none">${c.staff ? '' : `<button class="btn sm" data-cr="${c.item_id}">رد</button>`}<button class="btn sm ghost" data-ch="${c.id}" data-hv="${c.hidden ? 0 : 1}">${c.hidden ? 'إظهار' : 'إخفاء'}</button><button class="btn sm ghost" data-cd="${c.id}">مسح</button></div></div>`).join('')
-      || '<div class="empty">لسه مفيش تعليقات على الشغل</div>';
+      <div class="actions" style="margin:0;flex:none">${c.staff ? '' : `<button class="btn sm" data-cr="${c.item_id}">رد</button>`}<button class="btn sm ghost" data-ch="${c.id}" data-hv="${c.hidden ? 0 : 1}">${c.hidden ? 'إظهار' : 'إخفاء'}</button><button class="btn sm ghost" data-cd="${c.id}">حذف</button></div></div>`).join('')
+      || '<div class="empty">لا توجد تعليقات على العمل بعد</div>';
     $$('[data-ch]', box).forEach(b => b.onclick = async () => { try { await S.api.hideComment(b.dataset.ch, b.dataset.hv === '1'); renderSite(); } catch (e) { toast(errMsg(e), true); } });
     $$('[data-cd]', box).forEach(b => b.onclick = async () => { if (!confirm('تمسح التعليق؟')) return; try { await S.api.deleteComment(b.dataset.cd); renderSite(); } catch (e) { toast(errMsg(e), true); } });
     $$('[data-cr]', box).forEach(b => b.onclick = () => {
@@ -1755,20 +1755,20 @@ async function renderMembers(box, members, orders, day) {
     : r.offer_state === 'applied' ? `<span class="ofs ok">✅ أخد: ${esc(r.offer || 'خصم')}</span>`
     : r.offer_state === 'skipped' ? '<span class="ofs no">من غير خصم</span>'
     : r.due ? `<span class="ofs wait">⚠️ يستحق: ${esc(r.due.title)}</span>` : '<span class="ofs no">مفيش عرض</span>';
-  box.innerHTML = (adm ? `<div class="mhelp">كل طلب عمله العميل وهو داخل على حسابه بيظهر تحت اسمه. <b>⚠️ يستحق</b> يعني العميل له عرض على الطلب ده ولسه محدش سجّل اتطبق ولا لأ: لما تطبّقه أو تقرر متطبّقوش، دوس <b>سجّل الخصم</b>.</div>
-    <div class="pick" id="memf" style="margin:0 0 12px">${[['all', 'الكل'], ['pend', '⚠️ مستني يتسجل خصمه'], ['got', '✅ أخدوا خصم'], ['none', 'لسه ما طلبوش']].map(([k, l]) => `<button data-mf="${k}" class="${k === F ? 'on' : ''}">${l} <span class="muted">${cnt(k)}</span></button>`).join('')}</div>`
+  box.innerHTML = (adm ? `<div class="mhelp">يظهر كل طلب أنشأه العميل أثناء تسجيل دخوله تحت اسمه. <b>⚠️ يستحق</b> يعني العميل له عرض على الطلب ده ولسه محدش سُجّل اتطبق ولا لأ: لما تطبّقه أو تقرر متطبّقوش، دوس <b>سُجّل الخصم</b>.</div>
+    <div class="pick" id="memf" style="margin:0 0 12px">${[['all', 'الكل'], ['pend', '⚠️ بانتظار تسجيل الخصم'], ['got', '✅ حصلوا على خصم'], ['none', 'لم يطلبوا بعد']].map(([k, l]) => `<button data-mf="${k}" class="${k === F ? 'on' : ''}">${l} <span class="muted">${cnt(k)}</span></button>`).join('')}</div>`
     : `<div class="small muted" style="margin-bottom:8px">${members.length} عضو</div>`)
     + (list.map(({m, rows, n, pend}) => { const ph = (m.phone || '').replace(/\D/g, ''), t = [...MTIERS].reverse().find(x => n >= x[0]), first = dueAt(0);
       return `<div class="mcard ${pend ? 'pend' : ''}"><div class="mh"><div><b>${esc(m.full_name)}</b>${m.company ? ` <span class="muted">· ${esc(m.company)}</span>` : ''}${adm ? ` <span class="tierc">${t[2]} ${t[1]}</span>` : ''}
           <div class="small muted" dir="ltr" style="text-align:right">${esc([m.phone, m.email].filter(Boolean).join(' · '))}</div>
-          <div class="small muted">سجّل ${day(m.created_at)}${m.country ? ' · ' + esc(m.country) : ''}${adm ? ` · ${n ? n + (n === 1 ? ' خطة' : ' خطط') : 'لسه ما طلبش'}` : ''}</div></div><span class="sp"></span>
-        <div class="actions" style="margin:0;flex:none">${ph ? `<a class="btn sm lime" target="_blank" rel="noopener" href="https://wa.me/${ph}">واتساب</a>` : ''}${m.email ? `<a class="btn sm vio" href="mailto:${esc(m.email)}?subject=${encodeURIComponent('من FOLD Creative Studio')}">إيميل</a>` : ''}${adm ? `<button class="btn sm ghost" data-mp="${m.id}">باسورد</button><button class="btn sm ghost" data-md="${m.id}">مسح</button>` : ''}</div></div>
-        ${adm ? (rows.length ? rows.map(r => `<div class="mo"><b dir="ltr">${ono(r.no)}</b><span>${esc(r.package)}</span>${r.price ? `<span class="muted">${esc(r.price)}</span>` : ''}<span class="muted small">${day(r.created_at)}</span><span class="sp"></span>${badge(r)}${r.offer_note ? `<span class="small muted">(${esc(r.offer_note)})</span>` : ''}${r.live ? `<button class="btn sm" data-of="${r.no}">${r.offer_state ? 'تعديل' : 'سجّل الخصم'}</button>` : ''}</div>`).join('')
-          : `<div class="mo muted small">لسه ما طلبش خطط${first ? ` · أول خطة هياخد معاها: <b>${esc(first.title)}</b>` : ''}</div>`) : ''}</div>`; }).join('')
-      || `<div class="empty">${members.length ? 'مفيش أعضاء في الفلتر ده' : 'لسه محدش عمل حساب على الموقع'}</div>`);
+          <div class="small muted">سُجّل ${day(m.created_at)}${m.country ? ' · ' + esc(m.country) : ''}${adm ? ` · ${n ? n + (n === 1 ? ' خطة' : ' خطط') : 'لسه ما طلبش'}` : ''}</div></div><span class="sp"></span>
+        <div class="actions" style="margin:0;flex:none">${ph ? `<a class="btn sm lime" target="_blank" rel="noopener" href="https://wa.me/${ph}">واتساب</a>` : ''}${m.email ? `<a class="btn sm vio" href="mailto:${esc(m.email)}?subject=${encodeURIComponent('من FOLD Creative Studio')}">إيميل</a>` : ''}${adm ? `<button class="btn sm ghost" data-mp="${m.id}">باسورد</button><button class="btn sm ghost" data-md="${m.id}">حذف</button>` : ''}</div></div>
+        ${adm ? (rows.length ? rows.map(r => `<div class="mo"><b dir="ltr">${ono(r.no)}</b><span>${esc(r.package)}</span>${r.price ? `<span class="muted">${esc(r.price)}</span>` : ''}<span class="muted small">${day(r.created_at)}</span><span class="sp"></span>${badge(r)}${r.offer_note ? `<span class="small muted">(${esc(r.offer_note)})</span>` : ''}${r.live ? `<button class="btn sm" data-of="${r.no}">${r.offer_state ? 'تعديل' : 'سُجّل الخصم'}</button>` : ''}</div>`).join('')
+          : `<div class="mo muted small">لم يطلب خططًا بعد${first ? ` · سيحصل مع أول خطة على: <b>${esc(first.title)}</b>` : ''}</div>`) : ''}</div>`; }).join('')
+      || `<div class="empty">${members.length ? 'لا يوجد أعضاء في هذا الفلتر' : 'لم ينشئ أحد حسابًا على الموقع بعد'}</div>`);
   $$('[data-md]', box).forEach(b => b.onclick = async () => { if (!confirm('تمسح حساب العميل ده؟ طلباته هتفضل في المهام.')) return; try { await S.api.customerFn({action:'delete_customer', user_id:b.dataset.md}); toast('اتمسح'); renderSite(); } catch (e) { toast(errMsg(e), true); } });
   $$('[data-mp]', box).forEach(b => b.onclick = async () => { const pw = prompt('الباسورد الجديد للعميل (6 حروف أو أرقام على الأقل):'); if (!pw) return; if (pw.length < 6) { toast('قصير', true); return; }
-    try { await S.api.customerFn({action:'set_password', user_id:b.dataset.mp, password:pw}); toast('اتغيّر، ابعتهوله واتساب'); } catch (e) { toast(errMsg(e), true); } });
+    try { await S.api.customerFn({action:'set_password', user_id:b.dataset.mp, password:pw}); toast('تم التغيير، أرسله له عبر واتساب'); } catch (e) { toast(errMsg(e), true); } });
   $$('[data-mf]', box).forEach(b => b.onclick = () => { S.memF = b.dataset.mf; renderMembers(box, members, orders, day); });
   $$('[data-of]', box).forEach(b => b.onclick = () => {
     const r = info.flatMap(x => x.rows).find(x => String(x.no) === b.dataset.of), who = info.find(x => x.rows.includes(r)).m;
@@ -1793,15 +1793,15 @@ async function ticketModal(t, name) {
   const m = modal(`<h2>${esc(t.subject)}</h2><div class="muted" style="margin-top:-6px">${esc(name(t.customer_id))}</div>
     <div class="tk-thread">${msgs.map(x => `<div class="tk-msg ${x.staff ? 'staff' : ''}">${esc(x.body)}<small>${x.staff ? 'إحنا' : 'العميل'} · ${esc(fmtDate(x.created_at))}</small></div>`).join('')}</div>
     <textarea class="inp" id="tkr" style="min-height:80px" placeholder="ردك للعميل، هيشوفه في حسابه على الموقع…"></textarea>
-    <div class="actions"><button class="btn lime big" id="tks">ابعت الرد</button><span class="sp"></span><button class="btn" id="tkc">${t.status === 'open' ? 'علّمها اتحلّت ✓' : 'افتحها تاني'}</button></div>`, 'narrow');
+    <div class="actions"><button class="btn lime big" id="tks">أرسل الرد</button><span class="sp"></span><button class="btn" id="tkc">${t.status === 'open' ? 'ضع علامة تم الحل ✓' : 'أعد فتحها'}</button></div>`, 'narrow');
   const th = $('.tk-thread', m); th.scrollTop = th.scrollHeight;
   $('#tks', m).onclick = async () => { const v = $('#tkr', m).value.trim(); if (!v) return; try { await S.api.replyTicket(t.id, v); closeModal(); toast('الرد وصل للعميل'); renderSite(); } catch (e) { toast(errMsg(e), true); } };
   $('#tkc', m).onclick = async () => { try { await S.api.setTicket(t.id, t.status === 'open' ? 'closed' : 'open'); closeModal(); renderSite(); } catch (e) { toast(errMsg(e), true); } };
 }
 // ---------- site analytics (admin): table site_visits, filled by assets/track.js
 const CTRY = {EG:'مصر', SA:'السعودية', AE:'الإمارات', KW:'الكويت', QA:'قطر', BH:'البحرين', OM:'عُمان', JO:'الأردن', LB:'لبنان', IQ:'العراق', SY:'سوريا', LY:'ليبيا', TN:'تونس', DZ:'الجزائر', MA:'المغرب', SD:'السودان', YE:'اليمن', PS:'فلسطين', TR:'تركيا', GB:'بريطانيا', FR:'فرنسا', DE:'ألمانيا', IT:'إيطاليا', ES:'إسبانيا', NL:'هولندا', US:'أمريكا', CA:'كندا', RU:'روسيا', IN:'الهند', PK:'باكستان', CN:'الصين', AU:'أستراليا', BR:'البرازيل'};
-const SRCN = {facebook:'فيسبوك', instagram:'إنستجرام', whatsapp:'واتساب', google:'جوجل', search:'محركات بحث تانية', tiktok:'تيك توك', x:'X / تويتر', direct:'دخل باللينك مباشرة', internal:'من صفحة تانية في الموقع'};
-const PAGEN = {brief:'البريف (الصفحة الرئيسية)', work:'شغلنا والباقات', account:'حسابات العملاء'};
+const SRCN = {facebook:'فيسبوك', instagram:'إنستجرام', whatsapp:'واتساب', google:'جوجل', search:'محركات بحث أخرى', tiktok:'تيك توك', x:'X / تويتر', direct:'دخل باللينك مباشرة', internal:'من صفحة تانية في الموقع'};
+const PAGEN = {brief:'طلب المشروع (الصفحة الرئيسية)', work:'أعمالنا والخطط', account:'حسابات العملاء'};
 const flag = c => c && c.length === 2 ? String.fromCodePoint(...[...c.toUpperCase()].map(x => 127397 + x.charCodeAt(0))) : '🌍';
 const fmtDur = s => !s ? '0ث' : s < 60 ? s + 'ث' : s < 3600 ? Math.floor(s / 60) + 'د' + (s % 60 ? ' ' + (s % 60) + 'ث' : '') : Math.floor(s / 3600) + 'س ' + Math.floor(s % 3600 / 60) + 'د';
 async function renderVisits(box) {
@@ -1823,7 +1823,7 @@ async function renderVisits(box) {
   const pageName = k => { const [b, id] = String(k).split('?p='); return id ? '🖼️ مشروع: ' + esc(((S.work || []).find(w => w.id === id) || {}).title || id.slice(0, 8)) : esc(PAGEN[b] || b); };
   const hours = Array(24).fill(0); V.forEach(v => hours[new Date(v.started_at).getHours()]++); const hm = Math.max(1, ...hours);
   const durBucket = v => { const d = v.dur || 0; return d < 10 ? '1|أقل من 10 ثواني' : d < 30 ? '2|10 – 30 ثانية' : d < 60 ? '3|30 ثانية – دقيقة' : d < 180 ? '4|1 – 3 دقايق' : '5|أكتر من 3 دقايق'; };
-  $('#vbody', box).innerHTML = !V.length ? `<div class="empty">لسه مفيش زيارات في الفترة دي. التسجيل شغال من النهارده، وزيارات الفريق نفسه مش بتتحسب.</div>` : `
+  $('#vbody', box).innerHTML = !V.length ? `<div class="empty">لا توجد زيارات في هذه الفترة بعد. التسجيل يعمل من اليوم، ولا تُحتسب زيارات الفريق نفسه.</div>` : `
     <div class="vk">
       <div class="panel"><small>زوار</small><b>${uniq}</b><span class="small muted">شخص مختلف</span></div>
       <div class="panel"><small>زيارات</small><b>${V.length}</b><span class="small muted">مرة فتحوا صفحة</span></div>
@@ -1832,15 +1832,15 @@ async function renderVisits(box) {
       <div class="panel"><small>ضغطوا واتساب</small><b>${wa}</b><span class="small muted">من ${clicks.length} ضغطة</span></div>
     </div>
     <div class="vg">
-      ${bars('🌍 من أنهي بلد', count(V, ctry), k => `${flag(k)} ${esc(CTRY[k] || k)}`)}
+      ${bars('🌍 من أي بلد', count(V, ctry), k => `${flag(k)} ${esc(CTRY[k] || k)}`)}
       ${bars('🔗 جم منين', count(V, v => v.src || 'direct'), k => esc(SRCN[k] || k))}
       ${bars('📄 الصفحات', count(V, v => v.page), pageName)}
       ${bars('👆 أكتر حاجات اتضغطت', count(clicks, c => c.l), k => esc(k), 12)}
       ${bars('📱 الأجهزة', count(V, v => (v.device === 'mobile' ? 'موبايل' : v.device === 'tablet' ? 'تابلت' : 'كمبيوتر') + ' · ' + (v.os || '')), k => esc(k))}
       ${bars('⏱️ قعدوا قد إيه', count(V, durBucket).sort((a, b) => a[0] < b[0] ? -1 : 1), k => esc(k.split('|')[1]))}
     </div>
-    <div class="panel vb"><h3>🕐 بيدخلوا إمتى (بتوقيتك)</h3><div class="vh">${hours.map((n, h) => `<span title="${h}:00 · ${n}"><i style="height:${n / hm * 100}%"></i><em>${h % 3 ? '' : h}</em></span>`).join('')}</div></div>
-    <div class="panel vb"><h3>آخر الزيارات <span class="small muted">(دوس على أي زيارة تشوف ضغط على إيه بالترتيب)</span></h3>
+    <div class="panel vb"><h3>🕐 متى يدخلون (بتوقيتك)</h3><div class="vh">${hours.map((n, h) => `<span title="${h}:00 · ${n}"><i style="height:${n / hm * 100}%"></i><em>${h % 3 ? '' : h}</em></span>`).join('')}</div></div>
+    <div class="panel vb"><h3>آخر الزيارات <span class="small muted">(اضغط على أي زيارة لترى ما تم الضغط عليه بالترتيب)</span></h3>
       ${V.slice(0, 60).map(v => `<div class="st-row" data-vi="${v.id}" style="cursor:pointer"><span style="font-size:20px">${flag(ctry(v))}</span><div style="flex:1"><b>${pageName(v.page)}</b><div class="small muted">${esc(CTRY[ctry(v)] || ctry(v) || v.tz || '')} · ${esc(SRCN[v.src] || v.src || '')} · ${v.device === 'mobile' ? '📱' : '💻'} ${esc(v.os || '')} · ${new Date(v.started_at).toLocaleString('ar-EG-u-nu-latn', {day:'numeric', month:'short', hour:'numeric', minute:'2-digit'})}${byVid[v.vid] > 1 ? ' · زائر راجع' : ''}</div></div><span class="chip">${fmtDur(v.dur)}</span><span class="chip ${(v.clicks || []).length ? 'mag' : ''}">${(v.clicks || []).length} ضغطة</span></div>`).join('')}
     </div>`;
   $$('[data-vi]', box).forEach(r => r.onclick = () => { const v = V.find(x => x.id === r.dataset.vi), cs = v.clicks || [];
@@ -1876,7 +1876,7 @@ async function priceGuide() {
   const m = modal(`<h2>دليل الأسعار</h2>
     <div class="pg-note"><b>قبل ما تدّي سعر:</b> ${esc(g.note || 'اقرأ البريف واعرف المطلوب بالظبط الأول، وبعدها حدد السعر للعميل.')}</div>
     ${cats.map(c => `<div class="pg-cat"><h3>${esc(WORK_CATS[c])}</h3>${items.filter(i => i.cat === c).map(i => `<div class="pg-row"><div><b>${esc(i.name)}</b><span>${esc(i.inc)}</span></div><div class="pg-p">$${esc(i.price)}<small>${esc(i.unit || 'متوسط')}</small></div></div>`).join('')}</div>`).join('') || '<div class="empty">لسه مفيش أسعار</div>'}
-    ${(pk.packages || []).length ? `<div class="pg-cat"><h3>الباقات اللي على الموقع</h3>${pk.packages.map(p => `<div class="pg-row"><div><b>${esc(p.name)}</b><span>${esc((p.inc || '').split('\n').join(' · '))}</span></div><div class="pg-p">${p.old_price ? `<s>$${esc(p.old_price)}</s> ` : ''}$${esc(p.price)}<small>شهرياً</small></div></div>`).join('')}</div>` : ''}
+    ${(pk.packages || []).length ? `<div class="pg-cat"><h3>الخطط المعروضة على الموقع</h3>${pk.packages.map(p => `<div class="pg-row"><div><b>${esc(p.name)}</b><span>${esc((p.inc || '').split('\n').join(' · '))}</span></div><div class="pg-p">${p.old_price ? `<s>$${esc(p.old_price)}</s> ` : ''}$${esc(p.price)}<small>شهرياً</small></div></div>`).join('')}</div>` : ''}
     <div class="small muted" style="margin-top:10px">الأسعار بالدولار. للعملاء في مصر حوّلها بسعر اليوم أو استخدم أسعارك بالجنيه.</div>
     ${isAdmin() ? '<div class="actions"><button class="btn lime" id="pgEdit">عدّل الأسعار</button><button class="btn" id="pgPk">عدّل الباقات والعرض</button></div>' : ''}`, 'narrow');
   if ($('#pgEdit', m)) { $('#pgEdit', m).onclick = () => guideForm(g); $('#pgPk', m).onclick = () => packagesForm(pk); }
@@ -1891,7 +1891,7 @@ async function paintOrders(box, pkgs) {
   const names = [...new Set([...pkgs.map(p => p.name), ...list.map(o => o.package)])];
   const row = n => { const os = list.filter(o => o.package === n), mo = os.filter(o => new Date(o.created_at) >= mon).length;
     return `<div class="oc"><b>${esc(n)}</b><span class="oc-n">${os.length}</span><small>${mo ? `${mo} الشهر ده` : 'مفيش الشهر ده'}${os[0] ? ` · آخر طلب ${new Date(os[0].created_at).toLocaleDateString('ar-EG-u-nu-latn', {day:'numeric', month:'short'})}` : ''}</small></div>`; };
-  box.innerHTML = `<h3>طلبات الباقات من الموقع <span class="muted small">(ليك إنت بس)</span></h3>
+  box.innerHTML = `<h3>طلبات الخطط من الموقع <span class="muted small">(لك أنت فقط)</span></h3>
     <div class="ocs">${names.map(row).join('')}</div><div class="small muted" style="margin-top:6px">الإجمالي: ${list.length} طلب</div>`;
 }
 async function ordersModal() {
@@ -1925,7 +1925,7 @@ async function packagesForm(v) {
   const m = modal(`<h2>الباقات والعروض</h2><p class="muted" style="margin-top:0">دي اللي بتظهر للعميل في صفحة أعمالنا. العميل يختار باقة ويبعتلك اسمها على واتساب.</p>
     <label class="f">الكلام اللي فوق الباقات</label><input class="inp" id="pn" value="${esc(v.note)}">
     <div class="grid2"><div><label class="f">اسم العرض</label><input class="inp" id="ot" value="${esc(v.offer_text)}" placeholder="عرض الافتتاح"></div>
-      <div><label class="f">العرض شغال لحد</label><input class="inp" id="ou" type="date" value="${esc(v.offer_until)}"></div></div>
+      <div><label class="f">العرض سارٍ حتى</label><input class="inp" id="ou" type="date" value="${esc(v.offer_until)}"></div></div>
     <label class="f">طرق الدفع (افصل بينهم بفاصلة)</label><input class="inp" id="pay" value="${esc((v.payments || []).join('، '))}" placeholder="إنستاباي، فودافون كاش">
     <p class="small muted">الخصم بيظهر على أي باقة ليها "السعر قبل الخصم"، ولما تاريخ العرض يعدّي، الباقة بترجع لسعرها القديم لوحدها.</p>
     <div id="ppk"></div><button class="btn sm" id="pkadd" style="margin-top:8px">+ باقة</button>
@@ -1954,15 +1954,15 @@ async function partnersForm() {
   let v = {};
   try { v = await S.api.siteContent('partners'); } catch (e) {}
   const list = (v.list || []).map(x => ({...x}));
-  const m = modal(`<h2>🤝 شركات بنشتغل معاها</h2><p class="muted" style="margin-top:0">بتظهر في صفحة أعمالنا فوق شغل نفس المجال، بلوجو الشركة ولينك صفحتهم.</p><div id="pl"></div>
+  const m = modal(`<h2>🤝 شركات نعمل معها</h2><p class="muted" style="margin-top:0">بتظهر في صفحة أعمالنا فوق شغل نفس المجال، بلوجو الشركة ورابط صفحتهم.</p><div id="pl"></div>
     <button class="btn" id="padd">+ شركة</button>
     <div class="actions"><button class="btn lime big" id="psave">حفظ</button></div>`, 'narrow');
   const paint = () => { $('#pl', m).innerHTML = list.map((x, i) => `<div class="card" style="padding:12px;margin-bottom:10px" data-i="${i}">
       <div class="grid2"><div><label class="f">اسم الشركة</label><input class="inp" data-k="name" value="${esc(x.name)}"></div>
       <div><label class="f">المجال</label><select class="inp" data-k="ind">${Object.entries(WORK_INDS).map(([k, l]) => `<option value="${k}" ${(x.ind || 'fmcg') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>
-      <label class="f">لينك صفحتهم</label><input class="inp" data-k="url" dir="ltr" value="${esc(x.url)}" placeholder="https://facebook.com/...">
+      <label class="f">رابط صفحتهم</label><input class="inp" data-k="url" dir="ltr" value="${esc(x.url)}" placeholder="https://facebook.com/...">
       <div style="display:flex;gap:10px;align-items:center;margin-top:8px">${x.logo ? `<img src="${esc(S.api.pubUrl(x.logo))}" style="height:44px;border-radius:8px;border:1px solid #ddd">` : ''}
-      <label class="btn sm">${x.logo ? 'غيّر اللوجو' : 'ارفع اللوجو'}<input type="file" accept="image/*" hidden data-logo></label><button class="btn sm ghost" data-del>مسح</button></div></div>`).join('') || '<p class="muted">لسه مفيش شركات.</p>';
+      <label class="btn sm">${x.logo ? 'غيّر الشعار' : 'ارفع الشعار'}<input type="file" accept="image/*" hidden data-logo></label><button class="btn sm ghost" data-del>حذف</button></div></div>`).join('') || '<p class="muted">لسه مفيش شركات.</p>';
     m.querySelectorAll('[data-i]').forEach(row => { const x = list[+row.dataset.i];
       row.querySelectorAll('[data-k]').forEach(inp => inp.oninput = inp.onchange = () => x[inp.dataset.k] = inp.value.trim());
       row.querySelector('[data-del]').onclick = () => { list.splice(+row.dataset.i, 1); paint(); };
@@ -1982,7 +1982,7 @@ async function aboutForm() {
     <label class="f">مين إحنا</label><textarea class="inp" id="aa" style="min-height:120px">${esc(v.about)}</textarea>
     <label class="f">براندات اشتغلنا معاها (افصل بينهم بفاصلة)</label><input class="inp" id="ac" value="${esc(v.clients)}" placeholder="Egy Food، ...">
     <div class="grid2"><div><label class="f">واتساب (بكود الدولة)</label><input class="inp" id="aw" dir="ltr" value="${esc(v.whatsapp)}"></div><div><label class="f">إنستجرام</label><input class="inp" id="ai" dir="ltr" value="${esc(v.instagram)}" placeholder="https://instagram.com/..."></div></div>
-    <div class="grid2"><div><label class="f">فيسبوك</label><input class="inp" id="af" dir="ltr" value="${esc(v.facebook)}"></div><div><label class="f">إيميل الاستوديو (بيظهر في تذكرة الطلب)</label><input class="inp" id="ae" type="email" dir="ltr" value="${esc(v.email)}" placeholder="hello@..."></div></div>
+    <div class="grid2"><div><label class="f">فيسبوك</label><input class="inp" id="af" dir="ltr" value="${esc(v.facebook)}"></div><div><label class="f">بريد الاستوديو الإلكتروني (يظهر في تذكرة الطلب)</label><input class="inp" id="ae" type="email" dir="ltr" value="${esc(v.email)}" placeholder="hello@..."></div></div>
     <div class="actions"><button class="btn lime big" id="asave">حفظ</button><a class="btn ghost" target="_blank" rel="noopener" href="${esc(LINKS.work())}">افتح الصفحة</a></div>`, 'narrow');
   $('#asave', m).onclick = async () => {
     const val = {...v, tagline:$('#at', m).value.trim(), about:$('#aa', m).value.trim(), clients:$('#ac', m).value.trim(), whatsapp:$('#aw', m).value.replace(/\D/g, ''), instagram:$('#ai', m).value.trim(), facebook:$('#af', m).value.trim(), email:$('#ae', m).value.trim()};

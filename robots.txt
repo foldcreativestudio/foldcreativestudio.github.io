@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
 Disallow: /team/
+Disallow: /setup/
 Sitemap: https://foldcreativestudio.github.io/sitemap.xml
