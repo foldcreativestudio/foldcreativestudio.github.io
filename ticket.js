@@ -72,12 +72,15 @@
     ctx.save(); ctx.fillStyle = C.ch; ctx.fill(rr(bx, by, bw, bh, 26)); ctx.restore();
     txt(ctx, 'الخطة', R - 34, by + 50, {size:28, color:'rgba(255,255,255,.6)'});
     txt(ctx, d.pkg, R - 34, by + 140, {size:84, font:'Melons', dir:'ltr', color:C.lime, max:520});
-    txt(ctx, '$' + d.price, bx + 34, by + 140, {size:84, font:'Melons', dir:'ltr', align:'left', color:C.w});
-    ctx.save(); ctx.font = '84px Melons'; const prw = ctx.measureText('$' + d.price).width; ctx.restore();
-    txt(ctx, '/ شهرياً', bx + 34 + prw + 14, by + 138, {size:30, align:'left', color:'rgba(255,255,255,.7)'});
+    const priceTxt = d.priceLabel || ('$' + d.price);
+    const priceSize = priceTxt.length > 7 ? 58 : 84;
+    txt(ctx, priceTxt, bx + 34, by + 140, {size:priceSize, font:'Melons,Lalezar', dir:'ltr', align:'left', color:C.w});
+    ctx.save(); ctx.font = priceSize + 'px Melons,Lalezar'; const prw = ctx.measureText(priceTxt).width; ctx.restore();
+    txt(ctx, '/ شهريًا', bx + 34 + prw + 14, by + 138, {size:30, align:'left', color:'rgba(255,255,255,.7)'});
     if (d.old && +d.old > +d.price) {
-      txt(ctx, '$' + d.old, bx + 34, by + 54, {size:34, font:'Melons', dir:'ltr', align:'left', color:'rgba(255,255,255,.55)'});
-      ctx.save(); ctx.font = '34px Melons'; const ow = ctx.measureText('$' + d.old).width; ctx.restore();
+      const oldTxt = d.oldLabel || ('$' + d.old);
+      txt(ctx, oldTxt, bx + 34, by + 54, {size:34, font:'Melons,Lalezar', dir:'ltr', align:'left', color:'rgba(255,255,255,.55)'});
+      ctx.save(); ctx.font = '34px Melons,Lalezar'; const ow = ctx.measureText(oldTxt).width; ctx.restore();
       ctx.save(); ctx.strokeStyle = C.mag; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(bx + 30, by + 42); ctx.lineTo(bx + 38 + ow, by + 42); ctx.stroke(); ctx.restore();
       const off = d.tag || 'خصم ' + Math.round((1 - d.price / d.old) * 100) + '%';
       ctx.save(); ctx.font = '26px Lalezar'; const cw = ctx.measureText(off).width + 30; ctx.fillStyle = C.mag; ctx.fill(rr(bx + 50 + ow, by + 20, cw, 42, 21)); ctx.restore();

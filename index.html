@@ -230,6 +230,19 @@ section.s{padding:70px 0}
 .pr .amt .u{font-size:13px;color:var(--ch50);font-weight:700}
 .pkh{font-size:32px;margin:40px 0 8px}
 .pksub{margin:0 0 22px;color:var(--ch70);font-weight:600}
+.curtog-wrap{display:flex;justify-content:center;margin:26px 0 4px}
+.curtog{position:relative;display:grid;grid-template-columns:1fr 1fr;width:min(340px,100%);background:var(--card);border:3px solid var(--ch);border-radius:999px;box-shadow:4px 4px 0 var(--shc);padding:4px}
+.curtog::before{content:"";position:absolute;top:4px;bottom:4px;inset-inline-start:4px;width:calc(50% - 4px);background:var(--vio);border:2.5px solid var(--ch);border-radius:999px;transition:transform .35s cubic-bezier(.7,0,.2,1)}
+.curtog[data-active="USD"]::before{transform:translateX(-100%);background:var(--mag)}
+.curtog button{position:relative;z-index:1;border:0;background:none;color:var(--ch);font:400 19px Lalezar,var(--body);padding:9px 10px;border-radius:999px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;transition:color .25s}
+.curtog button .sym{display:grid;place-items:center;width:26px;height:26px;border:2px solid currentColor;border-radius:50%;font:800 14px var(--body);line-height:1}
+.curtog button[aria-pressed="true"]{color:#fff}
+.curtog button:focus-visible{outline:3px solid var(--mag);outline-offset:3px}
+.pk .amt{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 8px}
+.pk .amt b{font-variant-numeric:tabular-nums}
+.cur-flip .pk .amt b,.cur-flip .pk .was,.cur-flip .pk .save{animation:curFlip .35s ease both}
+@keyframes curFlip{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.curtog::before{transition:none}.cur-flip .pk .amt b,.cur-flip .pk .was,.cur-flip .pk .save{animation:none}}
 .offer{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--mag);color:#fff;border:3px solid var(--ch);border-radius:18px;padding:12px 18px;box-shadow:var(--sh);margin-bottom:6px}
 .offer b{font:400 24px Lalezar,var(--body)}
 .offer span{background:var(--chd);color:var(--lime);border-radius:999px;padding:3px 14px;font-weight:800;font-size:14px}
@@ -672,6 +685,7 @@ h1,h2,h3,p{overflow-wrap:break-word}
   <div class="sh"><span class="tag">خطط شهرية واضحة</span><h2>اختار الخطة اللي تناسب براندك</h2><p id="prNote">أسعار ثابتة من غير مفاجآت: اختار خطتك، ابعت بياناتك، وهنكلمك خلال 24 ساعة نأكد البدء.</p></div>
   <div class="offer" id="offer" hidden><b id="offerT"></b><div class="cdn" id="cdn" aria-live="off"></div><span id="offerD"></span></div>
   <div class="perks" id="perks"></div>
+  <div class="curtog-wrap"><div class="curtog" id="curTog" role="group" aria-label="عملة عرض الأسعار" data-active="EGP"><button type="button" data-cur="EGP" aria-pressed="true"><span class="sym" aria-hidden="true">ج</span>جنيه مصري</button><button type="button" data-cur="USD" aria-pressed="false"><span class="sym" aria-hidden="true">$</span>دولار</button></div></div>
   <div id="pkGroups"></div>
   <div class="finder" id="finder"></div>
   <div class="cplan"><span class="ic">🎯</span><div><h3>مش لاقي خطة على مقاسك؟ نعملّك خطة مخصصة</h3><p>لو احتياجك أكبر أو مختلف — فروع كتير، إطلاق منتج، أو تغليف وهوية مع المحتوى — احجز استشارة مجانية وهنبني لك خطة مخصصة بسعر ثابت يتحدد قبل البدء، ومن غير أي التزام.</p></div><button class="btn" type="button" data-consult>احجز استشارتك المجانية</button></div>
@@ -922,6 +936,29 @@ const DB_COPY = {
   'الشهر الأول نبني فيه شكل العلامة ونفهم جمهورك، والثاني نختبر ونطوّر ما يعمل، وفي الثالث يصبح المحتوى منظومة مستقرة قابلة للقياس والتحسين.':'الشهر الأول بنبني شكل البراند ونفهم جمهورك، والتاني بنجرّب ونطوّر اللي شغال، وفي التالت المحتوى بيبقى منظومة ثابتة بتتقاس وتتحسّن.'
 };
 const dbCopy = t => DB_COPY[String(t || '').trim()] || t;
+/* EGP display prices are fixed approved values (not live FX); USD remains the server/order currency. */
+const EGP_PRICES = {starter:4800, growth:8000, 'fold-pro':10800, 'design-8':1600, 'design-12':2000, 'design-20':2650,
+  Starter:4800, Growth:8000, 'Fold Pro':10800, 'Design 8':1600, 'Design 12':2000, 'Design 20':2650};
+let CUR = 'EGP';
+try { const savedCur = localStorage.getItem('fold-currency'); if (savedCur === 'EGP' || savedCur === 'USD') CUR = savedCur; } catch (e) {}
+const fmtNum = n => Number(n).toLocaleString('en-US');
+const planEgp = p => +(p && p.price_egp) || EGP_PRICES[p && p.id] || EGP_PRICES[p && p.name] || Math.round((+p.price * 54.3) / 50) * 50;
+const egpFor = (p, usd) => +usd === +p.price ? planEgp(p) : Math.round((planEgp(p) * +usd / +p.price) / 50) * 50;
+const money = (p, usd) => CUR === 'EGP' ? fmtNum(egpFor(p, usd == null ? p.price : usd)) + ' جنيه' : '$' + fmtNum(usd == null ? p.price : usd);
+function paintCurrency() {
+  const tog = $('#curTog'); if (!tog) return;
+  tog.dataset.active = CUR;
+  tog.querySelectorAll('[data-cur]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.cur === CUR)));
+}
+document.querySelectorAll('#curTog [data-cur]').forEach(b => b.onclick = () => {
+  if (CUR === b.dataset.cur) return;
+  CUR = b.dataset.cur;
+  try { localStorage.setItem('fold-currency', CUR); } catch (e) {}
+  paintCurrency();
+  const g = $('#pkGroups'); g.classList.remove('cur-flip'); void g.offsetWidth; g.classList.add('cur-flip');
+  paintPrices();
+});
+paintCurrency();
 function paintPrices() {
   const pk = PR.packages || [];
   $('#prices').hidden = !pk.length;
@@ -942,9 +979,9 @@ function paintPrices() {
   const card = p => {
     const disc = live && p.old_price && +p.old_price > +p.price, price = p.price; // displayed price never jumps when an offer ends
     const isV2 = +PR.version >= 2, pop = p.popular && (isV2 || (p.group || 'full') === 'full');
-    return `<div class="pk${pop ? ' pop' : ''}" data-plan="${esc(p.name)}">${pop ? '<span class="badge">الأكتر طلبًا</span>' : ''}<h4>${esc(p.name)}</h4>${disc ? `<div class="was"><s>$${esc(p.old_price)}</s><em>خصم ${Math.round((1 - p.price / p.old_price) * 100)}%</em></div>` : ''}
-      <div class="amt"><b>$${esc(price)}</b> <span>/ شهرياً</span></div>
-      ${!disc && p.value && +p.value > +price ? `<span class="save">قيمتها <s>$${esc(p.value)}</s> · توفّر $${esc(p.value - price)}</span>` : ''}<ul>${fixInc(p.inc).split('\n').filter(Boolean).map(l => `<li>${esc(l)}</li>`).join('')}</ul>
+    return `<div class="pk${pop ? ' pop' : ''}" data-plan="${esc(p.name)}">${pop ? '<span class="badge">الأكتر طلبًا</span>' : ''}<h4>${esc(p.name)}</h4>${disc ? `<div class="was"><s>${esc(money(p, p.old_price))}</s><em>خصم ${Math.round((1 - p.price / p.old_price) * 100)}%</em></div>` : ''}
+      <div class="amt"><b>${esc(money(p, price))}</b> <span>/ شهريًا</span></div>
+      ${!disc && p.value && +p.value > +price ? `<span class="save">قيمتها <s>${esc(money(p, p.value))}</s> · توفّر ${esc(CUR === 'EGP' ? fmtNum(egpFor(p, p.value) - planEgp(p)) + ' جنيه' : '$' + fmtNum(p.value - price))}</span>` : ''}<ul>${fixInc(p.inc).split('\n').filter(Boolean).map(l => `<li>${esc(l)}</li>`).join('')}</ul>
       <button class="btn" data-req="${esc(p.name)}" data-price="${esc(price)}">اطلب خطة ${esc(p.name)}</button><small style="display:block;margin-top:8px;font-weight:700;opacity:.8">من غير دفع دلوقتي — بنأكد معاك التفاصيل الأول</small></div>`;
   };
   const icons = ['✏️','📅','🎯','🎬'];
@@ -974,10 +1011,12 @@ const COUNTRIES = [
   {n:'دولة تانية', f:'🌍', cc:'', ph:'رقم الموبايل', hint:''},
 ];
 function reqForm(name, price) {
+  const plan = (PR.packages || []).find(x => x.name === name) || {name, price};
+  const dispPrice = money(plan, price), dispCur = CUR === 'EGP' ? 'جنيه مصري' : 'دولار أمريكي';
   const ch = (n, opts, type) => `<div class="ch">${opts.map(o => `<label><input type="${type || 'radio'}" name="${n}" value="${esc(o)}"><span>${esc(o)}</span></label>`).join('')}</div>`;
   const ov = document.createElement('div'); ov.className = 'ov'; ov.id = 'rqov';
   ov.innerHTML = `<div class="pv rq" role="dialog" aria-modal="true" aria-label="طلب خطة ${esc(name)}"><button class="pv-x" aria-label="إغلاق">×</button>
-    <div class="pv-h"><h2>اطلب خطة ${esc(name)}</h2><div class="meta"><span>$${esc(price)} شهرياً</span></div><p style="font-size:15px">بياناتك هتوصل لفريقنا على طول، وهنكلمك خلال 24 ساعة نأكد التفاصيل قبل أي دفع.</p></div>
+    <div class="pv-h"><h2>اطلب خطة ${esc(name)}</h2><div class="meta"><span>${esc(dispPrice)} شهريًا</span></div><p style="font-size:15px">بياناتك هتوصل لفريقنا على طول، وهنكلمك خلال 24 ساعة نأكد التفاصيل قبل أي دفع.</p></div>
     <form class="rqb" id="rqf" novalidate>
       <div class="two"><div><label class="l" for="rqn">اسمك *</label><input type="text" id="rqn" autocomplete="name"></div>
         <div><label class="l" for="rqc">اسم البراند *</label><input type="text" id="rqc" autocomplete="organization"></div></div>
@@ -1029,7 +1068,8 @@ function reqForm(name, price) {
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { $('#rqe').textContent = 'البريد الإلكتروني غير صحيح، أو اتركه فارغًا'; $('#rqm').focus(); return; }
     const ind0 = pick('ind'), ind = ind0 === 'أخرى' ? ($('#rqi').value.trim() || 'أخرى') : ind0, plat = pick('plat'), start = pick('start'), how = pick('how'), notes = $('#rqx').value.trim();
     const sec = (h, rows) => '▪️ ' + h + '\n' + rows.filter(r => r[1]).map(r => r[0] + ': ' + r[1]).join('\n');
-    const summary = [sec('الخطة المطلوبة', [['الخطة', name], ['السعر', '$' + price + ' شهرياً'], ['البداية', start]]),
+    const curNote = 'العملة المختارة: ' + dispCur + ' — السعر المعروض: ' + dispPrice + ' شهريًا';
+    const summary = [sec('الخطة المطلوبة', [['الخطة', name], ['السعر', dispPrice + ' شهريًا'], ['العملة المختارة', dispCur + ' (' + dispPrice + ' شهريًا)'], ['البداية', start]]),
       sec('عرّفنا بنفسك', [['الاسم', v.name], ['البراند', v.company], ['الهاتف', v.phone], ['البريد الإلكتروني', email], ['البلد', v.country], ['المجال', ind]]),
       sec('التفاصيل', [['المنصات', plat], ['التواصل', how], ['ملاحظات', notes]])].join('\n\n');
     const btn = $('#rqs'); btn.disabled = true; btn.textContent = 'بيبعت…'; $('#rqe').textContent = '';
@@ -1037,17 +1077,18 @@ function reqForm(name, price) {
       let tokenAuth = CFG.key;
       if (FoldAccount.hasSession()) { try { const sb = await FoldAccount.client(); const { data } = await sb.auth.getSession(); if (data.session) tokenAuth = data.session.access_token; } catch (e) {} }
       const r = await fetch(`${CFG.url}/rest/v1/rpc/request_package_v2`, {method:'POST', headers:{apikey:CFG.key, Authorization:'Bearer ' + tokenAuth, 'Content-Type':'application/json'},
-        body:JSON.stringify({p:{...v, industry:ind, package:name, package_id:((PR.packages || []).find(x => x.name === name) || {}).id || '', price, currency:'USD', plat, start, how, notes, summary}})});
+        body:JSON.stringify({p:{...v, industry:ind, package:name, package_id:((PR.packages || []).find(x => x.name === name) || {}).id || '', price, currency:'USD', display_currency:CUR, display_price:dispPrice, plat, start, how, notes:[notes, curNote].filter(Boolean).join('\n'), summary}})});
       if (!r.ok) throw new Error(await r.text());
       let res = null; try { res = await r.json(); } catch (e) {}
       const no = res && res.no ? 'FOLD-' + String(res.no).padStart(4, '0') : 'FOLD-' + String((res && res.task) || res || Date.now().toString(36)).replace(/-/g, '').slice(0, 6).toUpperCase();
       const pk = (PR.packages || []).find(x => x.name === name) || {};
       const srvPrice = res && res.price != null && res.price !== '' ? res.price : price; // السعر الرسمي من الخادم
       const end = PR.offer_until ? new Date(PR.offer_until + 'T23:59:59+02:00') : null, live = !!end && end > new Date();
-      const tk = {no, pkg:(res && res.package) || name, price:srvPrice, old:+srvPrice === +price && live && pk.old_price && +pk.old_price > +price ? pk.old_price : (+srvPrice === +price && pk.value && +pk.value > +price ? pk.value : ''),
-        tag:+srvPrice === +price && !(live && pk.old_price && +pk.old_price > +price) && pk.value && +pk.value > +price ? 'توفّر $' + (pk.value - price) : '', inc:String(pk.inc || '').split('\n').filter(Boolean).join(' · '), name:v.name, brand:v.company, phone:v.phone,
+      const tk = {no, pkg:(res && res.package) || name, price:srvPrice, priceLabel:+srvPrice === +price ? dispPrice : '$' + srvPrice, oldLabel:'', old:+srvPrice === +price && live && pk.old_price && +pk.old_price > +price ? pk.old_price : (+srvPrice === +price && pk.value && +pk.value > +price ? pk.value : ''),
+        tag:+srvPrice === +price && !(live && pk.old_price && +pk.old_price > +price) && pk.value && +pk.value > +price ? 'توفّر ' + (CUR === 'EGP' ? fmtNum(egpFor(pk, pk.value) - planEgp(pk)) + ' جنيه' : '$' + fmtNum(pk.value - price)) : '', inc:String(pk.inc || '').split('\n').filter(Boolean).join(' · '), name:v.name, brand:v.company, phone:v.phone,
         date:new Date().toLocaleDateString('ar-EG-u-nu-latn', {day:'numeric', month:'long', year:'numeric', timeZone:'Africa/Cairo'}),
         wa:WA, waLocal:WA.startsWith('20') ? '0' + WA.slice(2) : '+' + WA, email:MAIL, ig:IG, fb:FB};
+      if (tk.old && +srvPrice === +price) tk.oldLabel = money(pk, tk.old);
       ov.querySelector('.pv').innerHTML = `<button class="pv-x" aria-label="إغلاق">×</button><div class="rqok win"><div class="burst" aria-hidden="true"><span>🏆</span></div><div class="ribbon">شكرًا لك يا ${esc(v.name.split(' ')[0])}</div><h3>تم استلام طلبك لخطة ${esc(name)}</h3>
         ${tk.old ? `<div class="gain">${tk.tag ? esc(tk.tag) + ' كل شهر' : 'خصم ' + Math.round((1 - price / tk.old) * 100) + '% عن السعر قبل العرض'}</div>` : ''}
         <p>طلبك وصل لفريق FOLD برقم <b dir="ltr">${esc(no)}</b>، وهنكلمك على <span dir="ltr">${esc(v.phone)}</span> خلال 24 ساعة نأكد التفاصيل وموعد البدء. مش هيتطلب أي دفع قبل الاتفاق. احتفظ بالتذكرة دي.</p>
