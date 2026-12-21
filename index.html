@@ -592,6 +592,20 @@ h1,h2,h3,p{overflow-wrap:break-word}
   .wcard img{height:150px}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.mcta{transition:none}}
+/* --- sequential corner toasts: free design, then free consultation (5s each) --- */
+.ftst{position:fixed;inset-inline-start:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:65;width:min(360px,calc(100vw - 36px));background:var(--card);color:var(--ch);border:3px solid var(--ch);border-radius:20px;box-shadow:6px 6px 0 var(--mag);padding:14px 16px 18px;transform:translateY(24px);opacity:0;transition:transform .4s cubic-bezier(.2,1.2,.4,1),opacity .3s ease;overflow:hidden}
+.ftst.on{transform:none;opacity:1}
+.ftst .hd{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:800;color:var(--ch50);margin-bottom:2px}
+.ftst .hd img{width:30px;height:30px;border-radius:9px;border:2px solid var(--ch)}
+.ftst .tt{font:400 22px/1.25 Lalezar,var(--body);display:block;padding-inline-end:34px}
+.ftst p{margin:2px 0 10px;font-weight:600;font-size:14.5px;line-height:1.55}
+.ftst .act{display:flex}
+.ftst .act .btn{flex:1;min-height:44px;font-size:16px;padding:8px 14px}
+.ftst .x{position:absolute;top:6px;inset-inline-end:6px;width:40px;height:40px;border:0;background:none;font-size:22px;line-height:1;cursor:pointer;color:var(--ch50);border-radius:50%}
+.ftst .x:focus-visible,.ftst .act .btn:focus-visible{outline:3px solid var(--vio);outline-offset:2px}
+.ftst .ftbar{position:absolute;bottom:0;inset-inline-start:0;width:100%;height:5px;background:var(--mag);transform-origin:100% 50%}
+@media (max-width:760px){.ftst{inset-inline:10px;width:auto;bottom:calc(76px + env(safe-area-inset-bottom,0px))}}
+@media (prefers-reduced-motion:reduce){.ftst{transition:none}}
 </style>
 </head>
 <body>
@@ -605,7 +619,7 @@ h1,h2,h3,p{overflow-wrap:break-word}
 <div class="hero" id="top"><div class="wrap">
   <div>
     <span class="kick">FOLD Creative Studio · مصر والخليج</span>
-    <h1 id="tagline">محتوى وإعلانات تخلّي منتجك <em>أول اختيار</em> على الرف وعلى الشاشة</h1>
+    <h1 id="tagline">براندك يستاهل <em>يتشاف ويتختار</em></h1>
     <p>بنعملك محتوى سوشيال ميديا كل شهر، إعلانات AI تخطف العين، تغليف يتشاف على الرف، وهوية تليق ببراندك — لشركات الأغذية والمطاعم والكافيهات في مصر والخليج.</p>
     <div class="cta"><a class="btn vio hc" href="#work">شوف شغلنا</a><button class="btn ch hc" type="button" data-consult>🎁 استشارة مجانية</button><a class="btn" href="brief/">ابعت طلب المشروع</a></div>
     <p style="margin:14px 0 0;font-weight:700">خطتك مش جاهزة؟ نفصّلها لك. <a id="heroWa" href="https://wa.me/201144158832" target="_blank" rel="noopener" aria-label="كلّمنا واتساب">كلّمنا</a> في استشارة مجانية، وهنبني لك خطة على قد هدفك وميزانيتك بالظبط.</p>
@@ -1202,27 +1216,6 @@ function consultForm() {
 document.addEventListener('click', e => { const b = e.target.closest('[data-consult]'); if (b) { e.preventDefault(); consultForm(); } });
 addEventListener('hashchange', () => { if (location.hash === '#consult') consultForm(); });
 if (location.hash === '#consult') setTimeout(consultForm, 300);
-// notification-style invite on the right, a few seconds after the page opens (once a day after it's closed)
-(function () {
-  let last = 0, done = false; try { last = +localStorage.getItem('fold-cnt') || 0; done = localStorage.getItem('fold-consulted') === '1'; } catch (e) {}
-  if (done || Date.now() - last < 864e5 || /[?&]nocnt\b/.test(location.search)) return;
-  let touched = false; addEventListener('pointerdown', () => { touched = true; }, {once:true, capture:true});
-  const go = () => {
-    if ($('.ov') || $('#csov')) return;
-    if ($('#fi') || $('#fdp') || $('#gnt') || window.FOLD_FDP_PENDING) { setTimeout(go, 400); return; }
-    const n = document.createElement('div'); n.className = 'cntf'; n.id = 'cnt'; n.setAttribute('role', 'status');
-    n.innerHTML = `<button class="x" aria-label="إغلاق">×</button><img src="team/logo.png" alt=""><div class="hd"><i></i>FOLD Creative Studio</div>
-      <p><b>🎁 استشارة مجانية</b>احكي لنا هدفك، وهنراجع صفحاتك ونقترح خطة تناسب وضعك.</p>
-      <div class="act"><button class="btn lime" type="button" data-consult>احجز استشارتك</button><button class="btn" type="button" data-later>لاحقًا</button></div>`;
-    document.body.appendChild(n);
-    requestAnimationFrame(() => requestAnimationFrame(() => n.classList.add('on')));
-    const hide = () => { n.classList.remove('on'); try { localStorage.setItem('fold-cnt', String(Date.now())); } catch (e) {} setTimeout(() => n.remove(), 600); };
-    n.querySelector('.x').onclick = hide; n.querySelector('[data-later]').onclick = hide;
-    // a soft two-note chime, only if the visitor already interacted (browsers block sound before that)
-    if (touched) { try { const A = new (window.AudioContext || window.webkitAudioContext)(); [880, 1320].forEach((f, k) => { const o = A.createOscillator(), g = A.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0, A.currentTime + k * .12); g.gain.linearRampToValueAtTime(.06, A.currentTime + k * .12 + .02); g.gain.exponentialRampToValueAtTime(.0001, A.currentTime + k * .12 + .35); o.connect(g).connect(A.destination); o.start(A.currentTime + k * .12); o.stop(A.currentTime + k * .12 + .4); }); } catch (e) {} }
-  };
-  setTimeout(go, 30000);
-})();
 function confetti() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const cv = document.createElement('canvas'), x = cv.getContext('2d'), dpr = Math.min(devicePixelRatio || 1, 2);
@@ -1331,7 +1324,7 @@ addEventListener('keydown', e => {
     api('site_content?key=eq.pricing&select=value').then(r => { PR = (r[0] || {}).value || DEF_PRICES; paintPrices(); }).catch(() => { $('#prices').hidden = true; });
     ALL = items.map(pubOnly);
     const v = (prof[0] || {}).value || {};
-    if (v.tagline && !v.tagline.includes('بنطبّق')) { const t = v.tagline.split('..'); $('#tagline').innerHTML = t.length > 1 ? `${esc(t[0])}.. <em>${esc(t.slice(1).join('..').trim())}</em>` : esc(v.tagline); }
+    /* hero headline is fixed in code (براندك يستاهل يتشاف ويتختار); DB profile tagline intentionally not applied */
     if (v.about && !v.about.includes('لأي بيزنس')) $('#aboutTxt').textContent = v.about;
     const cl = (v.clients || '').split(/[,،]\s*/).map(s => s.trim()).filter(Boolean);
     const brands = new Set([...cl, ...ALL.map(p => (p.client || '').trim()).filter(Boolean)]);
@@ -1351,52 +1344,99 @@ addEventListener('keydown', e => {
 </script>
 <script src="ticket.js" defer></script>
 <script>
-/* free post popup: after the logo intro, closable right away (X). Signed-out visitors, every visit.
-   When it closes, a small gift notification shows for 6 seconds, then the consult notification may follow. */
+/* Sequential corner toasts (replaces the free-post auto-modal + delayed consult invite):
+   1) free design for new accounts, 2) free consultation. 5s each, close advances,
+   CTA ends the sequence. Once per session; 7-day cap after completion/dismissal;
+   30-day cap per toast after its CTA is clicked. */
 (function () {
-  try { if (localStorage.getItem('fold-fdp-seen')) return; } catch (e) {}
-  if (!window.FoldAccount || FoldAccount.hasSession() || /[?&]nofdp\b/.test(location.search) || location.hash === '#consult') return;
-  window.FOLD_FDP_PENDING = true;
-  const show = () => {
-    try { localStorage.setItem('fold-fdp-seen', '1'); } catch (e) {}
-    if (document.querySelector('.ov,#csov')) { window.FOLD_FDP_PENDING = false; return; }
-    const o = document.createElement('div'); o.className = 'fdp'; o.id = 'fdp';
-    o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-labelledby', 'fdpT');
-    o.innerHTML = `<div class="bx"><button class="x" type="button" aria-label="إغلاق">×</button>
-      <div class="gi" aria-hidden="true">🎁</div><span class="kk">هدية لكل حساب جديد</span>
-      <h3 id="fdpT">اعمل حسابك في FOLD<br><span>واحصل على أول منشور سوشيال ميديا لعلامتك مجانًا</span></h3>
-      <p>منشور احترافي من فريق FOLD لصفحتك، هدية ترحيب بك. اطلبه من حسابك خلال 5 أيام من إنشاء الحساب.</p>
-      <div class="ch"><i>مطاعم وكافيهات</i><i>عيادات</i><i>ملابس</i><i>عقارات</i><i>منتجات غذائية</i><i>صناع محتوى</i><i>أي مجال</i></div>
-      <a class="btn lime go" href="account/?m=up">اعمل حسابي دلوقتي 🎨</a>
-      <button class="no" type="button">لا شكرًا، لاحقًا</button></div>`;
-    document.body.appendChild(o);
-    const ov = document.documentElement.style.overflow; document.documentElement.style.overflow = 'hidden';
-    requestAnimationFrame(() => requestAnimationFrame(() => o.classList.add('on')));
-    o.querySelector('.go').focus({preventScroll:true});
-    const x = o.querySelector('.x'), no = o.querySelector('.no');
-    const close = () => { o.classList.remove('on'); document.documentElement.style.overflow = ov; removeEventListener('keydown', esc); setTimeout(() => { o.remove(); note(); }, 400); };
-    const esc = e => { if (e.key === 'Escape' && !x.disabled) close(); };
-    addEventListener('keydown', esc);
-    x.onclick = close; no.onclick = close;
-    o.addEventListener('click', e => { if (e.target === o && !x.disabled) close(); });
-  };
-  // small reminder notification, 6 seconds, after the popup closes
-  const note = () => {
-    const n = document.createElement('div'); n.className = 'cntf gnt'; n.id = 'gnt'; n.setAttribute('role', 'status');
-    n.innerHTML = `<button class="x" aria-label="إغلاق">×</button><img src="team/logo.png" alt=""><div class="hd"><i></i>FOLD Creative Studio</div>
-      <p><b>🎁 بوست سوشيال ميديا مجاني</b>اعمل حسابك واطلبه خلال 5 أيام من يوم التسجيل.</p>
-      <div class="act"><a class="btn lime" href="account/?m=up">اعمل حسابك دلوقتي</a></div><span class="gbar" aria-hidden="true"></span>`;
+  if (/[?&](notoast|nocnt|nofdp)\b/.test(location.search)) return;
+  var DAY = 864e5, now = Date.now();
+  function lget(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lset(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  try { if (sessionStorage.getItem('fold-toast-session')) return; } catch (e) {}
+  var seen = +lget('fold-toast-seen') || 0;
+  if (seen && now - seen < 7 * DAY) return;
+  function clickedRecently(id) { var t = +lget('fold-toast-clicked-' + id) || 0; return t && now - t < 30 * DAY; }
+  var signedIn = !!(window.FoldAccount && FoldAccount.hasSession && FoldAccount.hasSession());
+  var queue = [];
+  if (!signedIn && !clickedRecently('free')) queue.push({
+    id: 'free', title: '🎁 تصميم مجاني على حسابنا!',
+    body: 'اعمل حسابك وخد بوست سوشيال ميديا هدية، واطلبه خلال 5 أيام من إنشاء حسابك.',
+    cta: '<a class="btn lime" href="account/?m=up" data-ft-cta>اعمل حسابك</a>'
+  });
+  if (lget('fold-consulted') !== '1' && !clickedRecently('consult')) queue.push({
+    id: 'consult', title: 'خطتك مش جاهزة؟ نفصّلها لك',
+    body: 'استشارة مجانية نشخّص فيها وضع براندك ونبني لك خطة على قد هدفك وميزانيتك.',
+    cta: '<button class="btn lime" type="button" data-consult data-ft-cta>احجز استشارتك</button>'
+  });
+  if (!queue.length) return;
+  try { sessionStorage.setItem('fold-toast-session', '1'); } catch (e) {}
+
+  function busy() {
+    if (document.querySelector('.ov,#csov,.fdp,#fi')) return true;
+    var a = document.activeElement;
+    return !!(a && a.matches && a.matches('input,textarea,select,[contenteditable]'));
+  }
+  function markSeen() { lset('fold-toast-seen', String(Date.now())); }
+
+  function show(item) {
+    var n = document.createElement('div');
+    n.className = 'ftst'; n.id = 'ftst-' + item.id;
+    n.setAttribute('role', 'status'); n.setAttribute('aria-live', 'polite');
+    n.innerHTML = '<button class="x" type="button" aria-label="إغلاق الإشعار">×</button>' +
+      '<div class="hd"><img src="team/logo.png" alt="">FOLD Creative Studio</div>' +
+      '<b class="tt">' + item.title + '</b><p>' + item.body + '</p>' +
+      '<div class="act">' + item.cta + '</div><span class="ftbar" aria-hidden="true"></span>';
     document.body.appendChild(n);
-    requestAnimationFrame(() => requestAnimationFrame(() => n.classList.add('on')));
-    window.FOLD_FDP_PENDING = false;
-    const hide = () => { clearTimeout(t); n.classList.remove('on'); setTimeout(() => n.remove(), 600); };
-    const t = setTimeout(hide, 6000); n.querySelector('.x').onclick = hide;
-  };
-  // wait for the logo intro (#fi) to finish, then a short beat
-  const t0 = Date.now(), wait = setInterval(() => {
-    if (document.getElementById('fi') && Date.now() - t0 < 8000) return;
-    clearInterval(wait); setTimeout(show, 700);
-  }, 150);
+    requestAnimationFrame(function () { requestAnimationFrame(function () { n.classList.add('on'); }); });
+
+    var bar = n.querySelector('.ftbar'), remaining = 5000, last = performance.now(), done = false;
+    var pauses = {};
+    function paused() {
+      if (document.querySelector('.ov,#csov')) return true; /* modal open: hold countdown */
+      for (var k in pauses) if (pauses[k]) return true; return false;
+    }
+    var iv = setInterval(function () {
+      var t = performance.now();
+      if (!paused()) remaining -= t - last;
+      last = t;
+      bar.style.transform = 'scaleX(' + Math.max(0, remaining / 5000) + ')';
+      if (remaining <= 0) finish('timeout');
+    }, 50);
+
+    function finish(reason) {
+      if (done) return; done = true;
+      clearInterval(iv);
+      n.classList.remove('on');
+      setTimeout(function () { n.remove(); }, 400);
+      if (reason === 'cta') { lset('fold-toast-clicked-' + item.id, String(Date.now())); markSeen(); return; }
+      var next = queue.shift();
+      if (next) setTimeout(function waitNext(t) {
+        if (busy() && t < 240) { setTimeout(function () { waitNext(t + 1); }, 500); return; }
+        if (!busy()) show(next); else markSeen();
+      }, 400, 0);
+      else markSeen();
+    }
+    n.querySelector('.x').addEventListener('click', function () { finish('close'); });
+    n.querySelector('[data-ft-cta]').addEventListener('click', function () { finish('cta'); });
+    n.addEventListener('pointerenter', function () { pauses.hover = true; });
+    n.addEventListener('pointerleave', function () { pauses.hover = false; });
+    n.addEventListener('focusin', function () { pauses.focus = true; });
+    n.addEventListener('focusout', function (e) { if (!n.contains(e.relatedTarget)) pauses.focus = false; });
+    n.addEventListener('touchstart', function () { pauses.touch = true; }, {passive: true});
+    n.addEventListener('touchend', function () { pauses.touch = false; }, {passive: true});
+    n.addEventListener('touchcancel', function () { pauses.touch = false; }, {passive: true});
+    document.addEventListener('visibilitychange', function () { pauses.hidden = document.hidden; });
+  }
+
+  var tries = 0;
+  function start() {
+    if (busy() && ++tries < 240) { setTimeout(start, 500); return; }
+    if (busy()) return; /* still busy after ~2min: skip this visit, caps untouched */
+    var first = queue.shift();
+    if (first) show(first);
+  }
+  setTimeout(start, 2500); /* hero renders first */
 })();
 </script>
 <script>
