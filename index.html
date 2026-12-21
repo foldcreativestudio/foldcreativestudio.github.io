@@ -575,7 +575,6 @@ h1,h2,h3,p{overflow-wrap:break-word}
 .finder .fconsult .act .btn{min-height:52px;font-size:19px;padding:10px 24px}
 .finder .fconsult .act .btn:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
 @media (max-width:860px){.finder .fconsult{padding:26px 20px}.finder .fsteps{grid-template-columns:1fr}.finder .fsteps li{flex-direction:row;text-align:start;padding:13px 16px}}
-.pk .who{font-weight:800;font-size:14.5px;margin:8px 0 2px}
 .mcta{display:none}
 @media (max-width:760px){
   .mcta{display:flex;gap:8px;position:fixed;inset-inline:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:30;transform:translateY(calc(100% + 28px));opacity:0;visibility:hidden;pointer-events:none;transition:transform .35s ease,opacity .3s ease,visibility 0s linear .35s}
@@ -912,17 +911,6 @@ addEventListener('keydown', e => { if ($('#ov') || $('#rqov') || !SH.vis || /INP
 const DEF_PRICES = {packages:[]};
 let PR = DEF_PRICES, WA = '201144158832', MAIL = '', FB = 'https://www.facebook.com/profile.php?id=61597621763678', IG = 'https://www.instagram.com/foldcreativestudio10/';
 const GROUPS = {monthly:['الخطط الشهرية','اختار على قد احتياجك: تصاميم بس، أو محتوى كامل، أو حملة قيادية'], full:['خطط المحتوى الكاملة','تصاميم + ريلز + محتوى شهري متكامل'], design:['خطط التصميم بس','تصاميم سوشيال ميديا شهرية من غير فيديو']};
-const PLAN_WHO = {
-  'الأساس':'لبراند صغير أو مطعم أو كافيه عنده محتوى وفيديو، ومحتاج تصاميم ثابتة بهوية واحدة.',
-  'النمو':'لبراند عايز حضور شهري كامل من غير فريق داخلي — أغذية أو مطعم أو أي مجال.',
-  'القيادة':'لشركة متوسطة أو كبيرة أو سلسلة بتدير حملات ومنتجات على طول.',
-  'Starter':'لبراند بيبدأ حضوره الشهري بانتظام.',
-  'Growth':'لبراند عايز محتوى كامل مع إعلان فيديو قصير كل شهر.',
-  'Fold Pro':'لشركة أو سلسلة بتدير حملات ومنتجات على طول.',
-  'Design 8':'للي عنده فيديو ومحتوى، ومحتاج تصاميم ثابتة بهوية واحدة.',
-  'Design 12':'لصفحة نشطة محتاجة بوست وستوري بتصميم موحد.',
-  'Design 20':'لبراند بينشر كتير ومحتاج بوستات وستوري وكاروسيل.'
-};
 const fixInc = t => String(t || '').replace('6ريلز','6 ريلز').replace(/تصميمات/g,'تصاميم').replace('كفر الصفحة هدية','غلاف الصفحة عند البدء').replace('ملفات جاهزة للنشر','ملفات جاهزة للنشر');
 const DB_COPY = {
   'أسعار ثابتة من دون مفاجآت: اختر خطتك، أرسل بياناتك، وسيتواصل معك فريقنا خلال 24 ساعة لتأكيد البدء.':'أسعار ثابتة من غير مفاجآت: اختار خطتك، ابعت بياناتك، وهنكلمك خلال 24 ساعة نأكد البدء.',
@@ -953,9 +941,8 @@ function paintPrices() {
   } else $('#offer').hidden = true;
   const card = p => {
     const disc = live && p.old_price && +p.old_price > +p.price, price = p.price; // displayed price never jumps when an offer ends
-    const isV2 = +PR.version >= 2, pop = p.popular && (isV2 || (p.group || 'full') === 'full'), who = p.who || PLAN_WHO[p.name];
-    return `<div class="pk${pop ? ' pop' : ''}" data-plan="${esc(p.name)}">${pop ? '<span class="badge">الأكتر طلبًا</span>' : ''}<h4>${esc(p.name)}</h4>${who ? `<p class="who">${esc(who)}</p>` : ''}
-      ${disc ? `<div class="was"><s>$${esc(p.old_price)}</s><em>خصم ${Math.round((1 - p.price / p.old_price) * 100)}%</em></div>` : ''}
+    const isV2 = +PR.version >= 2, pop = p.popular && (isV2 || (p.group || 'full') === 'full');
+    return `<div class="pk${pop ? ' pop' : ''}" data-plan="${esc(p.name)}">${pop ? '<span class="badge">الأكتر طلبًا</span>' : ''}<h4>${esc(p.name)}</h4>${disc ? `<div class="was"><s>$${esc(p.old_price)}</s><em>خصم ${Math.round((1 - p.price / p.old_price) * 100)}%</em></div>` : ''}
       <div class="amt"><b>$${esc(price)}</b> <span>/ شهرياً</span></div>
       ${!disc && p.value && +p.value > +price ? `<span class="save">قيمتها <s>$${esc(p.value)}</s> · توفّر $${esc(p.value - price)}</span>` : ''}<ul>${fixInc(p.inc).split('\n').filter(Boolean).map(l => `<li>${esc(l)}</li>`).join('')}</ul>
       <button class="btn" data-req="${esc(p.name)}" data-price="${esc(price)}">اطلب خطة ${esc(p.name)}</button><small style="display:block;margin-top:8px;font-weight:700;opacity:.8">من غير دفع دلوقتي — بنأكد معاك التفاصيل الأول</small></div>`;
