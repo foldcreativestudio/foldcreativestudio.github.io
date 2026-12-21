@@ -576,12 +576,6 @@ h1,h2,h3,p{overflow-wrap:break-word}
 .finder .fconsult .act .btn:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
 @media (max-width:860px){.finder .fconsult{padding:26px 20px}.finder .fsteps{grid-template-columns:1fr}.finder .fsteps li{flex-direction:row;text-align:start;padding:13px 16px}}
 .pk .who{font-weight:800;font-size:14.5px;margin:8px 0 2px}
-.cmp{margin:26px 0 6px;border:3px solid var(--ch);border-radius:20px;background:var(--card);padding:6px 20px 16px}
-.cmp summary{font:400 24px Lalezar,var(--body);cursor:pointer;padding:12px 0;min-height:44px}
-.cmp .tw{overflow-x:auto}
-.cmp table{border-collapse:collapse;width:100%;min-width:560px;font-size:15px}
-.cmp th,.cmp td{border-bottom:2px solid var(--ch15);padding:9px 10px;text-align:start}
-.cmp th{font-family:Lalezar,var(--body);font-weight:400;font-size:19px}
 .mcta{display:none}
 @media (max-width:760px){
   .mcta{display:flex;gap:8px;position:fixed;inset-inline:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:30;transform:translateY(calc(100% + 28px));opacity:0;visibility:hidden;pointer-events:none;transition:transform .35s ease,opacity .3s ease,visibility 0s linear .35s}
@@ -664,9 +658,9 @@ h1,h2,h3,p{overflow-wrap:break-word}
   <div class="sh"><span class="tag">بنقدّم لك إيه؟</span><h2>خدماتنا</h2></div>
   <div class="svcs">
     <div class="sv"><div class="ic">📱</div><h3>سوشيال ميديا</h3><p>محتوى شهري يخلّي منتجك حاضر كل يوم قدام عميلك: تصاميم وستوري وكاروسيل بهوية واحدة.</p></div>
-    <div class="sv"><div class="ic">🤖</div><h3>إعلانات فيديو بالذكاء الاصطناعي</h3><p>إعلان فيديو سينمائي لمنتجك بلهجة جمهورك — مصرية أو خليجية — من غير تصوير تقليدي.<br><b>ابتداءً من $99 للإعلان</b></p></div>
-    <div class="sv"><div class="ic">📦</div><h3>تغليف وعبوات</h3><p>عبوة تلفت النظر على الرف وتوصل المطبعة من غير مفاجآت: أكياس وعلب وملصقات وكراتين.<br><b>ابتداءً من $149 للمنتج الواحد</b></p></div>
-    <div class="sv"><div class="ic">✦</div><h3>شعار وهوية بصرية</h3><p>شعار وألوان وخطوط ودليل هوية كامل لبراند جديد أو قائم.<br><b>ابتداءً من $299 للمشروع</b></p></div>
+    <div class="sv"><div class="ic">🤖</div><h3>إعلانات فيديو بالذكاء الاصطناعي</h3><p>إعلان فيديو سينمائي لمنتجك بلهجة جمهورك — مصرية أو خليجية — من غير تصوير تقليدي.</p></div>
+    <div class="sv"><div class="ic">📦</div><h3>تغليف وعبوات</h3><p>عبوة تلفت النظر على الرف وتوصل المطبعة من غير مفاجآت: أكياس وعلب وملصقات وكراتين.</p></div>
+    <div class="sv"><div class="ic">✦</div><h3>شعار وهوية بصرية</h3><p>شعار وألوان وخطوط ودليل هوية كامل لبراند جديد أو قائم.</p></div>
     <div class="sv"><div class="ic">🎬</div><h3>ريلز وموشن جرافيك</h3><p>ريلز إعلانية وموشن جرافيك وتحريك شعار يوقف السكرول ويشد الانتباه.</p></div>
     <div class="sv"><div class="ic">🧃</div><h3>صور منتج وموكاب 3D</h3><p>صور منتج وموكاب تغليف 3D على خلفيات تليق ببراندك.</p></div>
     <div class="sv"><div class="ic">🎞️</div><h3>مونتاج فيديو</h3><p>مونتاج احترافي لريلز وإعلانات براندك من موادك المصورة.</p></div>
@@ -681,12 +675,11 @@ h1,h2,h3,p{overflow-wrap:break-word}
   <div class="perks" id="perks"></div>
   <div id="pkGroups"></div>
   <div class="finder" id="finder"></div>
-  <div class="cmp" id="cmpBox" hidden></div>
   <div class="cplan"><span class="ic">🎯</span><div><h3>مش لاقي خطة على مقاسك؟ نعملّك خطة مخصصة</h3><p>لو احتياجك أكبر أو مختلف — فروع كتير، إطلاق منتج، أو تغليف وهوية مع المحتوى — احجز استشارة مجانية وهنبني لك خطة مخصصة <b>ابتداءً من $349 شهريًا</b>، بسعر ثابت يتحدد قبل البدء ومن غير أي التزام.</p></div><button class="btn" type="button" data-consult>احجز استشارتك المجانية</button></div>
   <div class="tip" id="tip" hidden><div class="tipn"><span>1</span><span>2</span><span>3</span></div><div><b id="tipT"></b><p id="tipB"></p></div></div>
   <p class="terms" id="terms"></p>
   <div class="pay" id="pay" hidden><b>طرق الدفع المتاحة:</b><span id="payL"></span></div>
-  <p class="pkfoot">محتاج مشروع لوحده؟ تغليف <b>ابتداءً من $149 للمنتج</b> · هوية بصرية <b>ابتداءً من $299</b> · إعلان فيديو AI <b>ابتداءً من $99</b>. <a href="brief/">ابعت طلب المشروع</a> وهنرجع لك بعرض سعر على قد نطاق شغلك.</p>
+  <p class="pkfoot">محتاج مشروع لوحده؟ تغليف، هوية بصرية، أو إعلان فيديو AI؟ <a href="brief/">ابعت طلب المشروع</a> وهنرجع لك بعرض سعر على قد نطاق شغلك.</p>
 </div></section>
 
 <section class="s" id="process" style="background:var(--ch08);border-top:3px solid var(--ch)"><div class="wrap">
@@ -976,31 +969,11 @@ function paintPrices() {
   const groups = [...new Set(pk.map(p => p.group || 'full'))];
   setTimeout(() => document.querySelectorAll('[data-req]').forEach(b => b.onclick = () => reqForm(b.dataset.req, b.dataset.price)));
   $('#pkGroups').innerHTML = groups.map(g => `<h3 class="pkh">${esc((GROUPS[g] || [g])[0])}</h3>${GROUPS[g] ? `<p class="pksub">${esc(GROUPS[g][1])}</p>` : ''}<div class="pkgrid">${pk.filter(p => (p.group || 'full') === g).map(card).join('')}</div>`).join('');
-  paintFinder(); paintCompare(pk);
+  paintFinder();
 }
 function paintFinder() {
   const box = $('#finder'); if (!box || box.dataset.done) return; box.dataset.done = 1;
   box.innerHTML = `<div class="fconsult"><span class="kk">🎁 استشارة مجانية</span><h3>مش متأكد أنهي خطة تناسبك؟ <span>دي شغلانة الاستشارة المجانية</span></h3><p>سيبها علينا: احجز استشارة مجانية، هنسمع منك ونفهم براندك ونفصّلك خطة على مقاسك، من غير أي التزام.</p><ol class="fsteps"><li><span class="n">1</span>نسمع منك</li><li><span class="n">2</span>نشخّص وضع براندك</li><li><span class="n">3</span>نفصّلك خطة على مقاسك</li></ol><div class="act"><button class="btn lime" type="button" data-consult>احجز استشارتك المجانية</button><a class="btn" id="fWa" href="https://wa.me/${WA}?text=${encodeURIComponent('أهلًا FOLD، عايز استشارة مجانية عشان أعرف أنهي خطة تناسب براندي')}" target="_blank" rel="noopener">كلّمنا واتساب</a></div></div>`;
-}
-function paintCompare(pk) {
-  const box = $('#cmpBox'); if (!box) return;
-  const ALL = ['الأساس','النمو','القيادة','Design 8','Design 12','Design 20','Starter','Growth','Fold Pro'];
-  const every = Object.fromEntries(ALL.map(n => [n, '✓']));
-  const rows = [
-    ['تصاميم سوشيال ميديا كل شهر', {'الأساس':'12','النمو':'14','القيادة':'18','Design 8':'8','Design 12':'12','Design 20':'20','Starter':'10','Growth':'14','Fold Pro':'18'}],
-    ['ريلز كل شهر', {'النمو':'6','القيادة':'10','Starter':'3','Growth':'6','Fold Pro':'10'}],
-    ['إعلان فيديو بالذكاء الاصطناعي', {'النمو':'إعلان قصير','القيادة':'إعلان سينمائي','Growth':'إعلان قصير','Fold Pro':'إعلان سينمائي'}],
-    ['كتابة الكابشن', {'النمو':'✓','القيادة':'✓','Starter':'✓','Growth':'✓','Fold Pro':'✓'}],
-    ['غلاف الصفحة عند البدء', {'النمو':'✓','Growth':'✓','Design 20':'✓'}],
-    ['خطة حملة شهرية', {'القيادة':'✓','Fold Pro':'✓'}],
-    ['أولوية في التسليم', {'القيادة':'✓','Fold Pro':'✓'}],
-    ['جولتين تعديل على كل تصميم', every],
-    ['تسليم أسبوعي', every]
-  ];
-  const names = pk.map(x => x.name).filter(n => rows.some(r => r[1][n]));
-  if (names.length < 2) { box.hidden = true; return; }
-  box.hidden = false;
-  box.innerHTML = `<details><summary>قارن الخطط بنفسك</summary><div class="tw"><table><thead><tr><th>وجه المقارنة</th>${names.map(n => `<th>${esc(n)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr><td>${esc(r[0])}</td>${names.map(n => `<td>${esc(r[1][n] || '—')}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p style="font-weight:700;margin:10px 0 0">ميزانية الإعلانات الممولة مش داخلة في الخطط. ولو مفيش خطة مناسبة، الاستشارة المجانية هتبني لك خطة مخصصة ابتداءً من $349 شهريًا.</p></details>`;
 }
 const COUNTRIES = [
   {n:'مصر', f:'🇪🇬', cc:'20', re:/^1[0125]\d{8}$/, len:10, ph:'1012345678', hint:'رقم مصري 11 رقم يبدأ بـ 01'},
