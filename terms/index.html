@@ -19,6 +19,7 @@
 <meta property="og:locale" content="ar_EG">
 <meta name="theme-color" content="#5B00FF">
 <script src="../assets/theme.js"></script>
+<script src="../assets/i18n.js"></script>
 <style>
 @font-face{font-family:Lalezar;src:url(../team/fonts/Lalezar.woff2) format('woff2'),url(../team/fonts/Lalezar.ttf) format('truetype');font-display:swap}
 @font-face{font-family:Melons;src:url(../team/fonts/Melons.woff2) format('woff2'),url(../team/fonts/Melons.otf) format('opentype');font-display:swap}
@@ -56,12 +57,16 @@ main{padding:40px 0 20px}
 .foot{margin:34px 0 44px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font-size:13.5px;color:var(--ch70)}
 .foot a{color:inherit}
 @media (max-width:560px){.top nav a{padding:6px 8px;font-size:15px}.brand b{font-size:18px}}
+.top .wrap{height:auto;min-height:62px;padding-top:8px;padding-bottom:8px;flex-wrap:wrap}
+.top nav{flex-wrap:wrap;justify-content:flex-end}
+.top [data-lang-slot],.top [data-theme-slot]{flex:none;display:inline-flex}
+@media (max-width:640px){.brand b{display:none}.top nav a{padding:6px 7px;font-size:15px}.top .wrap{gap:8px}}
 </style>
 </head>
 <body>
 <header class="top"><div class="wrap">
-  <a class="brand" href="../"><img src="../team/logo.png" alt="FOLD"><b>FOLD <span>STUDIO</span></b></a>
-  <nav><a href="../">الرئيسية</a><a href="../privacy/">سياسة الخصوصية</a><span data-theme-slot></span></nav>
+  <a class="brand" href="../" data-lang-link><img src="../team/logo.png" alt="FOLD"><b>FOLD <span>STUDIO</span></b></a>
+  <nav><span data-lang-slot></span><a href="../" data-lang-link>الرئيسية</a><a href="../privacy/">سياسة الخصوصية</a><span data-theme-slot></span></nav>
 </div></header>
 
 <div class="hero"><div class="wrap">
@@ -115,7 +120,7 @@ main{padding:40px 0 20px}
 <p>عندك سؤال عن الشروط دي أو عن طلبك؟ كلّمنا على <a href="https://wa.me/201144158832" target="_blank" rel="noopener">واتساب</a> وهنرد عليك. وشوف كمان <a href="../privacy/">سياسة الخصوصية</a>.</p>
 
 </article>
-<div class="foot"><span>© FOLD Creative Studio</span><span><a href="../">الرئيسية</a> · <a href="../privacy/">سياسة الخصوصية</a></span></div>
+<div class="foot"><span>© FOLD Creative Studio</span><span><a href="../" data-lang-link>الرئيسية</a> · <a href="../privacy/">سياسة الخصوصية</a></span></div>
 </div></main>
 </body>
 </html>

@@ -247,7 +247,7 @@ dyn.innerHTML=S.map((st,i)=>`<div class="step" data-i="${i}" data-t="${st.t}"><h
 const qOn=q=>!q.when||q.when();
 try{const _qs=new URLSearchParams(location.search),_map={social:"social",aiad:"aiad",packaging:"pack",mockup:"mock",identity:"id",motion:"motion",print:"print"},_k=_map[_qs.get("svc")];
  if(_k){const _lab=SVC.find(s=>s[0]===_k)[1],_i=document.querySelector(`input[name="svc"][value="${CSS.escape(_lab)}"]`);if(_i)_i.checked=true}
- const _ref=_qs.get("ref");if(_ref){const _n=document.getElementById("notes");if(_n&&!_n.value)_n.value="أعجبني عمل: "+_ref+"، وأريد مشروعًا مشابهًا لعلامتي."}}catch(e){}
+ const _ref=_qs.get("ref");if(_ref){const _n=document.getElementById("notes");const _en=_qs.get("lang")==="en"||(window.FOLD_I18N&&FOLD_I18N.lang==="en");if(_n&&!_n.value)_n.value=_en?("I liked this work: "+_ref+", and I'd like a similar project for my brand."):("أعجبني عمل: "+_ref+"، وأريد مشروعًا مشابهًا لعلامتي.")}}catch(e){}
 const stOn=st=>!st.when||st.when();
 const sendStep=$("#sendstep");
 let active=[],cur=0;

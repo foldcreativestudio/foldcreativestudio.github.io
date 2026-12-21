@@ -1318,7 +1318,7 @@ function openP(id, noPush) {
     <div class="pv-h"><h2>${esc(window.FOLD_I18N?FOLD_I18N.pick(p,"title"):p.title)}</h2><div class="meta"><span>${esc(CATS[p.category] || p.category)}</span>${p.client ? `<span>${esc(p.client)}</span>` : ''}${p.year ? `<span>${esc(p.year)}</span>` : ''}<i class="vwslot" data-vwslot="${p.id}" data-vwcls="pvw">${viewsHtml(p, 'pvw')}</i></div>${p.summary ? `<p>${esc(window.FOLD_I18N?FOLD_I18N.pick(p,"summary"):p.summary)}</p>` : ''}${toolsHtml(p, 'lt')}</div>
     <div class="pv-media">${vid}${media.map(m => isVid(m) ? `<video src="${esc(pub(m))}" controls playsinline preload="none" poster="${esc(pub(p.cover_path || m))}"></video>` : `<img src="${esc(pub(m))}" alt="${esc(window.FOLD_I18N?FOLD_I18N.pick(p,"title"):p.title)}" loading="lazy" decoding="async">`).join('')}
       ${!vid && safeUrl(p.video_url) ? `<a class="btn ch" href="${esc(safeUrl(p.video_url))}" target="_blank" rel="noopener">▶ شوف الفيديو</a>` : ''}</div>
-    <div class="pv-f"><b class="disp" style="font-size:22px">هل أعجبك هذا العمل؟</b><span class="sp"></span><button class="btn sm" id="pvPrev" aria-label="المشروع السابق">→ السابق</button><button class="btn sm" id="pvNext" aria-label="المشروع التالي">التالي ←</button><button class="btn sm" id="pvShare">شارك المشروع</button><a class="btn lime sm" href="brief/?svc=${encodeURIComponent(p.category)}&ref=${encodeURIComponent(p.title)}">ابدأ مشروعًا مشابهًا</a></div>
+    <div class="pv-f"><b class="disp" style="font-size:22px">هل أعجبك هذا العمل؟</b><span class="sp"></span><button class="btn sm" id="pvPrev" aria-label="المشروع السابق">→ السابق</button><button class="btn sm" id="pvNext" aria-label="المشروع التالي">التالي ←</button><button class="btn sm" id="pvShare">شارك المشروع</button><a class="btn lime sm" href="brief/?svc=${encodeURIComponent(p.category)}&ref=${encodeURIComponent(window.FOLD_I18N?FOLD_I18N.pick(p,"title"):p.title)}">ابدأ مشروعًا مشابهًا</a></div>
     <div id="pvSim" style="padding:0 26px 18px"></div>
     <div class="cmts"><h3>التعليقات</h3><div id="cmL"><span class="hint">جارٍ التحميل…</span></div><div id="cmF"></div></div></div>`;
   document.body.appendChild(ov); document.body.style.overflow = 'hidden';
@@ -1332,14 +1332,14 @@ function openP(id, noPush) {
     ov.querySelector('#pvNext').onclick = () => goP(pool[(idx + 1) % pool.length].id);
   }
   const sim = ALL.filter(x => x.id !== p.id && (x.category === p.category || x.industry === p.industry)).slice(0, 3);
-  if (sim.length) $('#pvSim').innerHTML = `<b class="disp" style="font-size:22px">أعمال مشابهة</b><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">${sim.map(x => `<button type="button" class="btn sm" data-sim="${x.id}">${esc(x.title)}</button>`).join('')}</div>`;
+  if (sim.length) $('#pvSim').innerHTML = `<b class="disp" style="font-size:22px">أعمال مشابهة</b><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">${sim.map(x => `<button type="button" class="btn sm" data-sim="${x.id}">${esc(window.FOLD_I18N?FOLD_I18N.pick(x,"title"):x.title)}</button>`).join('')}</div>`;
   ov.querySelectorAll('[data-sim]').forEach(b => b.onclick = () => goP(b.dataset.sim));
   ov.querySelector('.pv-x').onclick = close;
   ov.addEventListener('mousedown', e => { if (e.target === ov) close(); });
   paintComments(p); countView(p.id);
   $('#pvShare').onclick = async () => {
     const url = location.origin + location.pathname + '?p=' + p.id;
-    if (navigator.share) { try { await navigator.share({title:p.title, url}); } catch (e) {} return; }
+    if (navigator.share) { try { await navigator.share({title:(window.FOLD_I18N?FOLD_I18N.pick(p,"title"):p.title), url}); } catch (e) {} return; }
     try { await navigator.clipboard.writeText(url); toast('تم نسخ رابط المشروع'); } catch (e) { prompt('انسخ الرابط', url); }
   };
 }
