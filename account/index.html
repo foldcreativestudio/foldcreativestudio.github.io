@@ -93,6 +93,29 @@ main{padding:34px 0 70px}
 .ord b{font:400 24px Melons,Lalezar,sans-serif;color:var(--vio)}
 .ord .no{font:400 14px Melons,sans-serif;color:var(--ch50)}
 .ord .sp{flex:1}
+.ov{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+.ovc{border:3px solid var(--ch);border-radius:20px;padding:16px;background:var(--card);box-shadow:5px 5px 0 var(--shc)}
+.ovc b{display:block;font:400 34px Melons,Lalezar,sans-serif;color:var(--vio);line-height:1}
+.ovc span{font-weight:800;color:var(--ch70);font-size:14px}
+.nextact{display:flex;gap:14px;align-items:center;flex-wrap:wrap;border:3px solid var(--ch);border-radius:20px;padding:16px 18px;margin-bottom:22px;background:var(--lime);color:#1A1A1A;box-shadow:5px 5px 0 var(--vio);font-weight:800}
+.nextact .sp{flex:1}.nextact p{margin:0}
+.ordx{border:2.5px solid var(--ch);border-radius:18px;padding:16px;margin-bottom:14px;background:var(--card)}
+.ordx .hd{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap}.ordx .hd .sp{flex:1}
+.ordx b.tt{font:400 25px Melons,Lalezar,sans-serif;color:var(--vio)}
+.meta{font-weight:700;color:var(--ch70);font-size:14px}
+.tl{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:16px 0 8px;list-style:none;padding:0}
+.tl li{text-align:center;font-size:12.5px;font-weight:800;color:var(--ch50);position:relative;padding-top:20px}
+.tl li::before{content:"";position:absolute;top:5px;inset-inline-start:50%;transform:translateX(50%);width:13px;height:13px;border-radius:50%;border:2.5px solid var(--ch);background:var(--card);z-index:1}
+html[dir=ltr] .tl li::before{transform:translateX(-50%)}
+.tl li::after{content:"";position:absolute;top:11px;inset-inline-start:50%;width:100%;height:3px;background:var(--ch15)}
+.tl li:last-child::after{display:none}
+.tl li.on{color:var(--ch)}.tl li.on::before{background:var(--lime)}.tl li.on::after{background:var(--vio)}
+.tl li.cur::before{background:var(--mag);box-shadow:0 0 0 4px var(--ch08)}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.revform{margin-top:12px}.revform textarea{width:100%;border:2.5px solid var(--ch);border-radius:12px;padding:10px 12px;font:600 16px var(--body);background:var(--card);color:var(--ch);min-height:80px}
+.appr{display:inline-block;border:2px solid var(--ch);border-radius:999px;padding:2px 12px;font-weight:800;font-size:13.5px;background:var(--lime);color:#1A1A1A}
+@media(max-width:820px){.ov{grid-template-columns:repeat(2,1fr)}.tl li{font-size:11px}}
+@media(max-width:430px){.ov{grid-template-columns:1fr 1fr;gap:10px}.ovc{padding:12px}.tl{gap:2px}}
 .st{border-radius:999px;padding:2px 12px;font-weight:800;font-size:13.5px;border:2px solid var(--ch)}
 .st.new{background:var(--card)}.st.work{background:var(--lime);color:#1A1A1A}.st.done{background:var(--vio);color:#fff}.st.off{background:var(--ch08);color:var(--ch50)}
 .empty{border:2.5px dashed var(--ch15);border-radius:16px;padding:20px;text-align:center;color:var(--ch70);font-weight:700}
@@ -214,6 +237,26 @@ const COUNTRIES = [
   {n:'دولة أخرى', f:'🌍', cc:'', hint:''},
 ];
 const STATUS = {new:['بانتظار التواصل', 'new'], todo:['تم التأكيد', 'work'], in_progress:['قيد التنفيذ', 'work'], review:['في المراجعة', 'work'], revisions:['تعديلات', 'work'], delivered:['تم التسليم ✓', 'done'], cancelled:['اتلغى', 'off']};
+let DASH_V2 = false;
+const safeUrl = u => { try { const x = new URL(String(u || '')); return x.protocol === 'https:' ? x.href : ''; } catch (e) { return ''; } };
+const STEP = {new:0, todo:1, in_progress:2, review:3, revisions:3, delivered:4, cancelled:-1};
+function timeline(status) {
+  if (status === 'cancelled') return '<p class="meta">الطلب ده اتلغى. لو ده مش صح، كلّمنا من تحت.</p>';
+  const cur = STEP[status] ?? 0, labels = ['وصلنا طلبك','اتأكد','شغالين عليه','مراجعة وتعديلات','اتسلّم'];
+  return `<ol class="tl" aria-label="مراحل الطلب">${labels.map((l,i) => `<li class="${i <= cur ? 'on' : ''} ${i === cur ? 'cur' : ''}" ${i === cur ? 'aria-current="step"' : ''}>${l}</li>`).join('')}</ol>`;
+}
+function reviewActs(kind, ref, taskId, status, approval) {
+  if (approval === 'approved') return '<div class="acts"><span class="appr">اعتمدت التصميم ✓</span></div>';
+  if (!['review','revisions','delivered','in_progress'].includes(status)) return '';
+  const id = esc(ref);
+  return `<div class="acts">${status === 'review' || status === 'delivered' ? `<button class="btn sm lime" data-review="approve" data-kind="${kind}" data-ref="${id}" data-task="${esc(taskId || '')}">اعتماد التصميم ✓</button>` : ''}
+    <button class="btn sm" data-revopen="${kind}-${id}">طلب تعديل</button>
+    ${approval === 'revision_requested' ? '<span class="appr">طلب التعديل وصلنا وبنشتغل عليه</span>' : ''}</div>
+    <form class="revform f" id="rev-${kind}-${id}" hidden><label class="l" for="revt-${kind}-${id}">إيه التعديل اللي محتاجه؟</label>
+    <textarea id="revt-${kind}-${id}" placeholder="اكتب التعديلات بالتفصيل…"></textarea>
+    <div class="acts"><button class="btn sm mag" type="submit" data-review="revision" data-kind="${kind}" data-ref="${id}" data-task="${esc(taskId || '')}">ابعت طلب التعديل</button></div></form>`;
+}
+function deliverBtn(url, label) { const u = safeUrl(url); return u ? `<div class="acts"><a class="btn sm vio" href="${esc(u)}" target="_blank" rel="noopener noreferrer">⬇ ${esc(label || 'نزّل الملفات النهائية')}</a></div>` : ''; }
 const TIERS = [[0, 'عضو FOLD', '✨'], [1, 'عميل FOLD', '🔥'], [2, 'عميل دائم', '💎'], [3, 'FOLD VIP', '👑']];
 const NEXT = new URLSearchParams(location.search).get('next');
 let ME = null, SB = null;
@@ -328,32 +371,58 @@ function authView(mode) {
 async function dash(fresh) {
   $('#outBtn').hidden = false;
   SB = await FoldAccount.client();
-  const [ordR, offR, tkR, fdR] = await Promise.all([
+  const [v2R, ordR, offR, tkR, fdR] = await Promise.all([
+    SB.rpc('my_dashboard_v2'),
     SB.rpc('my_orders'), SB.from('site_content').select('value').eq('key', 'member_offers').maybeSingle(),
     SB.from('support_tickets').select('*, ticket_messages(created_at, staff)').order('updated_at', {ascending:false}),
     SB.rpc('my_free_design'),
   ]);
+  const v2 = (!v2R.error && v2R.data && typeof v2R.data === 'object') ? v2R.data : null;
+  DASH_V2 = !!v2;
+  const allOrders = (v2 && Array.isArray(v2.orders)) ? v2.orders : (ordR.data || []);
+  const reqs = (v2 && Array.isArray(v2.requests)) ? v2.requests : [];
+  const freeData = (v2 && v2.free) ? v2.free : (fdR && !fdR.error ? fdR.data : null);
   SB.from('customers').update({last_seen:new Date().toISOString()}).eq('id', ME.id).then(() => {});
-  const orders = (ordR.data || []).filter(o => o.status !== 'cancelled'), n = orders.length;
+  const orders = allOrders.filter(o => o.status !== 'cancelled'), n = orders.length;
   const tier = [...TIERS].reverse().find(t => n >= t[0]), next = TIERS.find(t => t[0] > n);
   const _oc = t => ({'كلما استمررت معنا، كبرت عروضك.':'كل ما تكمّل معانا، عروضك بتكبر.','تصميم قصة مجانًا':'تصميم ستوري مجانًا','مع أول خطة تطلبها كعضو، نهديك تصميم قصة إضافيًا لعلامتك.':'مع أول خطة تطلبها وإنت عضو، بنهديك تصميم ستوري إضافي لبراندك.','جدّد خطتك في الشهر التالي واحصل على خصم 10%.':'جدد خطتك الشهر اللي بعده وخد خصم 10% على السعر.','من الطلب الثالث: خصم 15% على الخطة وريل إضافي هدية.':'من تالت طلب: خصم 15% على الخطة وريل إضافي هدية.','أولوية في التسليم، وجلسة تخطيط محتوى مجانية كل 3 أشهر.':'شغلك بياخد أولوية في التسليم، وجلسة تخطيط محتوى مجانية كل 3 شهور.'}[String(t || '').trim()] || t);
   const offers = (((offR.data || {}).value || {}).items || []).map(o => ({...o, title:_oc(o.title), body:_oc(o.body)})), intro = _oc(((offR.data || {}).value || {}).intro || '');
   const tickets = tkR.data || [];
-  $('#app').innerHTML = `
+  const unread = tickets.filter(t => { const last = (t.ticket_messages || []).filter(m => m.staff).map(m => m.created_at).sort().pop(); return last && last > t.customer_seen; }).length;
+  const activeReqs = reqs.filter(r => !['delivered','cancelled'].includes(r.status));
+  const waiting = [...orders, ...reqs].filter(o => o.status === 'review' && o.approval_status !== 'approved').length
+    + (freeData && freeData.used && freeData.status === 'review' && freeData.approval_status !== 'approved' ? 1 : 0);
+  const inWork = [...orders, ...reqs].filter(o => ['new','todo','in_progress','revisions'].includes(o.status)).length;
+  const nextMsg = waiting ? 'في شغل مستني مراجعتك: اعتمد التصميم أو اطلب تعديل من الكارت اللي تحت.'
+    : unread ? 'التيم رد عليك في رسائلك، افتح الرد من قسم الأسئلة تحت.'
+    : freeData && !freeData.used && freeData.ends && Date.parse(freeData.ends) > Date.now() ? 'منشورك المجاني لسه متاح، اطلبه قبل ما العرض يخلص.'
+    : inWork ? 'طلبك مع التيم وبنتابعه هنا، هنحدّث الحالة أول بأول.'
+    : orders.length || reqs.length ? 'كل طلباتك الحالية خلصت. جاهز لخطوة جديدة؟'
+    : 'ابدأ بخطة أو املأ بريف مشروعك، وطلبك هيظهر هنا للمتابعة.';  $('#app').innerHTML = `
     <div class="hello"><div><span class="tier">${tier[2]} ${esc(tier[1])}</span>
       <h1 style="margin-top:10px">${fresh ? 'أهلًا بك في FOLD يا' : 'أهلًا يا'} <span>${esc(ME.full_name.split(' ')[0])}</span></h1>
       <div class="prog">${next ? `<div class="bar"><i style="width:${Math.round(n / next[0] * 100)}%"></i></div><small>${next[0] - n === 1 ? 'خطة إضافية' : (next[0] - n) + ' خطط إضافية'} لتصبح ${esc(next[1])} ${next[2]} وتفتح لك عروضًا أكبر</small>` : '<small>أنت في أعلى مستوى عضوية 👑 شكرًا لاستمرارك معنا</small>'}</div></div>
       <span class="sp"></span><a class="btn lime" href="../#prices">اطلب خطة</a></div>
     <div id="free"></div>
+    <div class="ov" aria-label="نظرة سريعة على حسابك">
+      <div class="ovc"><b>${inWork}</b><span>طلبات شغالة</span></div>
+      <div class="ovc"><b>${waiting}</b><span>مستنية مراجعتك</span></div>
+      <div class="ovc"><b>${unread}</b><span>ردود جديدة من التيم</span></div>
+      <div class="ovc"><b>${n}</b><span>خطط طلبتها</span></div>
+    </div>
+    <div class="nextact"><p>الخطوة الجاية: ${nextMsg}</p><span class="sp"></span><a class="btn sm" href="../brief/">املأ بريف مشروعك</a><a class="btn sm vio" href="../#prices">شوف الخطط</a></div>
     <div class="grid">
       <div>
         <div class="sec card" style="margin-bottom:24px"><h2>خططي ${n ? `<em>${n}</em>` : ''}</h2>
-          ${(ordR.data || []).map(o => { const s = STATUS[o.status] || STATUS.new; return `<div class="ord"><div><b>${esc(o.package)}</b><div class="no">FOLD-${String(o.no).padStart(4, '0')} · ${day(o.created_at)}</div>${o.offer ? `<div class="ofr">🎁 اتطبق عليها: ${esc(o.offer)}</div>` : ''}</div><span class="sp"></span>${o.price ? `<span class="hint">${o.currency && o.currency !== 'USD' ? esc(o.price) + ' ' + esc(o.currency) : '$' + esc(o.price)}/شهر</span>` : ''}<span class="st ${s[1]}">${s[0]}</span></div>`; }).join('')
+          ${allOrders.map(o => { const s = STATUS[o.status] || STATUS.new; return `<article class="ordx"><div class="hd"><div><b class="tt">${esc(o.package)}</b><div class="no meta">FOLD-${String(o.no).padStart(4, '0')} · طلبته ${day(o.created_at)}${o.updated_at && o.updated_at !== o.created_at ? ' · آخر تحديث ' + day(o.updated_at) : ''}${o.delivered_at ? ' · اتسلّم ' + day(o.delivered_at) : ''}</div>${o.offer ? `<div class="ofr">🎁 اتطبق عليها: ${esc(o.offer)}</div>` : ''}</div><span class="sp"></span>${o.price ? `<span class="hint">${o.currency && o.currency !== 'USD' ? esc(o.price) + ' ' + esc(o.currency) : '$' + esc(o.price)}/شهر</span>` : ''}<span class="st ${s[1]}">${s[0]}</span></div>${timeline(o.status)}${deliverBtn(o.deliverable_url || o.client_deliverable_url, o.deliverable_label || o.client_deliverable_label)}${reviewActs('order', o.no, o.task_id, o.status, o.approval_status)}</article>`; }).join('')
             || `<div class="empty">لسه ما طلبتش أي خطة من حسابك.<br><a class="btn sm lime" style="margin-top:10px" href="../#prices">شوف الخطط</a></div>`}
+          <div class="sec" style="margin-top:20px"><h2 style="font-size:24px">طلبات المشاريع والاستشارة ${reqs.length ? `<em>${reqs.length}</em>` : ''}</h2>
+          ${reqs.map(r => { const s = STATUS[r.status] || STATUS.new; return `<article class="ordx"><div class="hd"><div><b class="tt">${esc(r.title || 'طلب مشروع')}</b><div class="meta">${esc(r.service || '')} · طلبته ${day(r.created_at)}${r.updated_at && r.updated_at !== r.created_at ? ' · آخر تحديث ' + day(r.updated_at) : ''}${r.delivered_at ? ' · اتسلّم ' + day(r.delivered_at) : ''}</div></div><span class="sp"></span><span class="st ${s[1]}">${s[0]}</span></div>${timeline(r.status)}${deliverBtn(r.deliverable_url, r.deliverable_label)}${reviewActs('request', r.id, r.id, r.status, r.approval_status)}</article>`; }).join('')
+            || `<div class="empty">مفيش طلبات مشاريع أو استشارة مربوطة بحسابك لسه.<br><span class="hint">ابعت البريف أو الاستشارة وإنت مسجل دخول عشان طلبك يرتبط بحسابك وتتابعه من هنا.</span><br><a class="btn sm lime" style="margin-top:10px" href="../brief/">املأ بريف مشروعك</a></div>`}</div>
           <p class="hint" style="margin:6px 0 0">تظهر هنا الطلبات التي ترسلها أثناء تسجيل الدخول إلى حسابك.</p></div>
         <div class="sec card"><h2>لديك سؤال أو مشكلة؟</h2>
           <div id="tks">${tickets.map(t => { const last = (t.ticket_messages || []).filter(m => m.staff).map(m => m.created_at).sort().pop(); const unread = last && last > t.customer_seen;
-            return `<button class="tk" data-t="${t.id}">${unread ? '<span class="dot" title="رد جديد"></span>' : ''}<b>${esc(t.subject)}</b><span class="sp"></span><span class="st ${t.status === 'open' ? 'work' : 'done'}">${t.status === 'open' ? 'مفتوحة' : 'تم حلها'}</span></button>`; }).join('')}</div>
+            return `<button class="tk" data-t="${t.id}">${unread ? '<span class="dot" title="رد جديد"></span>' : ''}<span><b>${esc(t.subject)}</b><br><span class="meta">آخر تحديث ${day(t.updated_at || t.created_at)}${unread ? ' · رد جديد من التيم' : ''}</span></span><span class="sp"></span><span class="st ${t.status === 'open' ? 'work' : 'done'}">${t.status === 'open' ? 'مفتوحة' : 'تم حلها'}</span></button>`; }).join('')}</div>
           <form class="f" id="tf" novalidate style="margin-top:8px"><input id="ts" placeholder="الموضوع، مثال: أريد تعديلًا في التصميم"><textarea id="tb" placeholder="احكِ لنا المشكلة بالتفصيل…"></textarea><p class="err" id="te"></p><button class="btn mag" type="submit">ابعت للتيم</button></form></div>
       </div>
       <div class="sec card" style="background:var(--card2)"><h2>عروض الأعضاء 🎁</h2>${intro ? `<p style="margin:-4px 0 14px;font-weight:700">${esc(intro)}</p>` : ''}
@@ -366,7 +435,8 @@ async function dash(fresh) {
         <div><label class="l" for="pc">العلامة التجارية</label><input id="pc" value="${esc(ME.company)}"></div>
         <div><label class="l">للتواصل</label><input value="${esc(ME.phone || ME.email || '')}" dir="ltr" disabled></div>
         <button class="btn" type="submit">حفظ</button></form></div>`;
-  freeDesign(fdR && !fdR.error ? fdR.data : null, fresh);
+  freeDesign(freeData, fresh);
+  wireReview();
   document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => ticket(tickets.find(t => t.id === b.dataset.t)));
   $('#tf').onsubmit = async e => {
     e.preventDefault();
@@ -385,6 +455,33 @@ async function dash(fresh) {
   };
 }
 
+function wireReview() {
+  document.querySelectorAll('[data-revopen]').forEach(b => b.onclick = () => { const f = document.getElementById('rev-' + b.dataset.revopen); if (f) { f.hidden = !f.hidden; if (!f.hidden) f.querySelector('textarea').focus(); } });
+  document.querySelectorAll('[data-review]').forEach(b => b.onclick = async e => {
+    e.preventDefault();
+    const action = b.dataset.review, kind = b.dataset.kind, ref = b.dataset.ref, taskId = b.dataset.task;
+    const noteEl = document.getElementById('revt-' + kind + '-' + ref);
+    const note = noteEl ? noteEl.value.trim().slice(0, 2000) : '';
+    if (action === 'revision' && note.length < 3) { toast('اكتب التعديل اللي محتاجه الأول'); if (noteEl) noteEl.focus(); return; }
+    b.disabled = true;
+    try {
+      if (DASH_V2 && taskId) {
+        const { error } = await SB.rpc('client_review_request', {p_task_id:taskId, p_action:action, p_note:note || null});
+        if (error) throw error;
+      } else {
+        const label = kind === 'order' ? 'طلب خطة FOLD-' + String(ref).padStart(4, '0') : kind === 'free' ? 'المنشور المجاني' : 'طلب مشروع';
+        const subject = (action === 'approve' ? 'اعتماد تصميم: ' : 'طلب تعديل: ') + label;
+        const body = action === 'approve' ? 'أعتمد التصميم الخاص بـ' + label + '. شكرًا لكم.' : 'أطلب تعديلًا على ' + label + ':\n' + note;
+        const { data, error } = await SB.from('support_tickets').insert({customer_id:ME.id, subject:subject.slice(0,160)}).select().single();
+        if (error) throw error;
+        const m = await SB.from('ticket_messages').insert({ticket_id:data.id, body:body.slice(0,3000)});
+        if (m.error) throw m.error;
+      }
+      toast(action === 'approve' ? 'تم اعتماد التصميم ✓ وصل للتيم' : 'طلب التعديل وصل للتيم');
+      dash();
+    } catch (x) { b.disabled = false; toast('تعذّر الإرسال، حاول مرة تانية'); }
+  });
+}
 /* ---- free design: one per new account, requested within 5 days of signup */
 const FD_PLAT = ['فيسبوك', 'إنستجرام', 'فيسبوك وإنستجرام', 'تيك توك', 'لينكدإن', 'أخرى'];
 let fdTimer = null;
@@ -397,7 +494,7 @@ function freeDesign(fd, fresh) {
   const DONE = {new:'وصل للفريق وهنكلمك قريب', todo:'اتأكد وهنبدأ فيه', in_progress:'شغالين عليه دلوقتي', review:'في المراجعة', revisions:'بنعمل التعديلات', delivered:'اتسلّم ✓', cancelled:'اتلغى'};
   if (fd.used) {
     box.innerHTML = `<div class="free done"><span class="gift">🎁 منشورك المجاني</span><h2>طلبت <span>${esc(fd.kind || 'تصميم')}</span> مجاني</h2>
-      <p>الحالة: ${esc(DONE[fd.status] || DONE.new)} · طلبته ${day(fd.used)}</p><p class="note">إذا أردت إضافة تفاصيل أو صور، راسلنا من "عندك مشكلة أو سؤال؟" تحت أو واتساب.</p></div>`;
+      <p>الحالة: ${esc(DONE[fd.status] || DONE.new)} · طلبته ${day(fd.used)}${fd.delivered_at ? ' · اتسلّم ' + day(fd.delivered_at) : ''}</p>${timeline(fd.status)}${deliverBtn(fd.deliverable_url, fd.deliverable_label)}${reviewActs('free', 'free', fd.task_id, fd.status, fd.approval_status)}<p class="note">إذا أردت إضافة تفاصيل أو صور، راسلنا من "عندك مشكلة أو سؤال؟" تحت أو واتساب.</p></div>`;
     return;
   }
   if (left() <= 0) {

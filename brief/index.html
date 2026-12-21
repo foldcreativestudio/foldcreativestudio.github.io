@@ -293,7 +293,9 @@ function pushBrief(){try{const all=answers(),sig=JSON.stringify(all.map(a=>a.sli
   const L=[];for(const[h,rows]of secs){L.push("▪️ "+h);for(const[l,v]of rows){L.push(`${l}: ${v}`);if(!(l in p))p[l]=v}L.push("")}
   if(PICS.length){p["الصور"]=`العميل رفع ${PICS.length} صورة، هتوصل على واتساب أو فيسبوك`;L.push(p["الصور"])}
   p.summary=L.join("\n").trim();
-  fetch(SB.url+"/rest/v1/rpc/submit_brief",{method:"POST",keepalive:true,headers:{apikey:SB.key,Authorization:"Bearer "+SB.key,"Content-Type":"application/json"},body:JSON.stringify({p})}).catch(()=>{})}}catch(e){}}
+  (async()=>{let tok=SB.key,sb=null;try{if(window.FoldAccount&&FoldAccount.hasSession()){sb=await FoldAccount.client();const{data}=await sb.auth.getSession();if(data.session)tok=data.session.access_token}}catch(e){}
+   try{const r=await fetch(SB.url+"/rest/v1/rpc/submit_brief",{method:"POST",keepalive:true,headers:{apikey:SB.key,Authorization:"Bearer "+tok,"Content-Type":"application/json"},body:JSON.stringify({p})});
+   if(sb&&tok!==SB.key&&r.ok){const tid=await r.json().catch(()=>null);if(typeof tid==="string")await sb.rpc("claim_my_request",{p_task_id:tid})}}catch(e){}})()}}catch(e){}}
 for(const id of ["send","share","fb","dl"])$("#"+id).addEventListener("click",pushBrief);
 /* ---------- photos ---------- */
 let PICS=[];
@@ -335,6 +337,6 @@ show();
 (typeof claude!=="undefined"?claude.use("desktop"):Promise.resolve(null)).then(async d=>{try{if(d?.install&&await d.install.state()==="available"){const b=document.createElement("button");b.className="btn g";b.textContent="تثبيت على الكمبيوتر";b.onclick=()=>d.install.request();$(".hin").append(b)}}catch(e){}}).catch(()=>{});
 }
 </script>
-<script src="../team/config.js"></script><script src="../assets/track.js" defer></script>
+<script src="../team/config.js"></script><script src="../assets/fold-account.js"></script><script src="../assets/track.js" defer></script>
 </body>
 </html>

@@ -1233,9 +1233,12 @@ function consultForm() {
       sec('عرّفنا بنفسك', [['الاسم', name], ['العلامة', company], ['الموبايل', phone], ['البلد', country], ['المجال', ind], ['التواصل', contact], ['الموعد المفضّل للاستشارة', slot]])].join('\n\n');
     const btn = $('#css2'); btn.disabled = true; btn.textContent = 'بيبعت…'; $('#cse').textContent = '';
     try {
-      const r = await fetch(`${CFG.url}/rest/v1/rpc/request_consult`, {method:'POST', headers:{apikey:CFG.key, Authorization:'Bearer ' + CFG.key, 'Content-Type':'application/json'},
+      let tokenAuth = CFG.key, sbC = null;
+      if (window.FoldAccount && FoldAccount.hasSession()) { try { sbC = await FoldAccount.client(); const { data } = await sbC.auth.getSession(); if (data.session) tokenAuth = data.session.access_token; } catch (e) {} }
+      const r = await fetch(`${CFG.url}/rest/v1/rpc/request_consult`, {method:'POST', headers:{apikey:CFG.key, Authorization:'Bearer ' + tokenAuth, 'Content-Type':'application/json'},
         body:JSON.stringify({p:{name, company, phone, country, industry:ind, size, goal, pains, links, contact, story, summary, preferred_date:csDate || null, preferred_time:csTime || null, timezone:csTz || null}})});
       if (!r.ok) throw new Error(await r.text());
+      if (sbC && tokenAuth !== CFG.key) { try { const out = await r.clone().json().catch(() => null); const tid = typeof out === 'string' ? out : out && (out.task || out.id); if (tid) await sbC.rpc('claim_my_request', {p_task_id:tid}); } catch (e) {} }
       try { localStorage.setItem('fold-consulted', '1'); } catch (x) {}
       ov.querySelector('.pv').innerHTML = `<button class="pv-x" aria-label="إغلاق">×</button><div class="rqok"><div class="big">🎯</div><h3>تم الاستلام، شكرًا لك يا ${esc(name.split(' ')[0])}</h3>
         <p>سنراجع ${links && !none ? 'صفحاتك' : 'وضعك'} ونحدد المشكلة، ونتواصل معك عبر ${esc(pick('cway') || 'واتساب')} على <span dir="ltr">${esc(phone)}</span> خلال 24 ساعة بالتشخيص والخطة المقترحة.${slot ? ' الموعد المفضّل اللي اخترته: <b>' + esc(slot) + '</b> — هنأكّده معاك.' : ''}</p>

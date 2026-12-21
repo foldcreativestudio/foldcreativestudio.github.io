@@ -212,7 +212,8 @@ function SupaAPI(url, key) {
     async siteVisits(since) { return ok(await sb.from('site_visits').select('*').gte('started_at', since).order('started_at', {ascending:false}).limit(5000)); },
     async siteMembers() { return ok(await sb.from('customers').select('*').order('created_at', {ascending:false})); },
     async memberOrders() {
-      let r = await sb.from('package_orders').select('no,package,price,plan_id,currency,customer_id,created_at,offer,offer_state,offer_note,tasks(status)').not('customer_id', 'is', null);
+      let r = await sb.from('package_orders').select('no,package,price,plan_id,currency,customer_id,created_at,offer,offer_state,offer_note,task_id,tasks(status,client_approval_status,client_deliverable_url)').not('customer_id', 'is', null);
+      if (r.error) r = await sb.from('package_orders').select('no,package,price,plan_id,currency,customer_id,created_at,offer,offer_state,offer_note,tasks(status)').not('customer_id', 'is', null);
       if (r.error) r = await sb.from('package_orders').select('no,package,price,customer_id,created_at,offer,offer_state,offer_note,tasks(status)').not('customer_id', 'is', null);
       if (r.error) r = await sb.from('package_orders').select('no,package,price,customer_id,created_at').not('customer_id', 'is', null);
       return r.error ? [] : r.data;
@@ -222,6 +223,7 @@ function SupaAPI(url, key) {
     async ticketMsgs(id) { return ok(await sb.from('ticket_messages').select('*').eq('ticket_id', id).order('created_at')); },
     async replyTicket(id, body) { ok(await sb.from('ticket_messages').insert({ticket_id:id, staff:true, body})); },
     async setTicket(id, status) { ok(await sb.from('support_tickets').update({status}).eq('id', id)); },
+    async setClientDelivery(taskId, v) { const r = await sb.rpc('team_set_client_delivery', {p_task_id:taskId, p_url:v.url || null, p_label:v.label || null, p_visible:!!v.visible}); if (r.error) throw r.error; return r.data; },
     async siteComments() { return ok(await sb.from('portfolio_comments').select('*, portfolio_items(title)').order('created_at', {ascending:false}).limit(200)); },
     async hideComment(id, hidden) { ok(await sb.from('portfolio_comments').update({hidden}).eq('id', id)); },
     async deleteComment(id) { ok(await sb.from('portfolio_comments').delete().eq('id', id)); },
@@ -424,6 +426,7 @@ function DemoAPI() {
     async ticketMsgs(id) { return clone(((db.tickets || []).find(t => t.id === id) || {}).ticket_messages || []); },
     async replyTicket(id, body) { const t = (db.tickets || []).find(x => x.id === id); if (t) { t.ticket_messages.push({id:uid(), staff:true, body, created_at:nowIso()}); t.updated_at = nowIso(); save(); } },
     async setTicket(id, status) { const t = (db.tickets || []).find(x => x.id === id); if (t) { t.status = status; save(); } },
+    async setClientDelivery(taskId, v) { const t = db.tasks.find(x => x.id === taskId); if (t) { t.client_deliverable_url = v.url || null; t.client_deliverable_label = v.label || null; t.client_visible = !!v.visible; if (v.visible && v.url && t.status === 'review') t.client_approval_status = 'pending'; save(); } },
     async siteComments() { return clone(db.comments || []); },
     async hideComment(id, hidden) { const c = (db.comments || []).find(x => x.id === id); if (c) { c.hidden = hidden; save(); } },
     async deleteComment(id) { db.comments = (db.comments || []).filter(x => x.id !== id); save(); },
@@ -867,6 +870,13 @@ async function openTask(id, keepScroll) {
     </dl>${t.description && !(t.source === 'brief' && briefSections(t).length) ? `<p style="white-space:pre-wrap;margin:12px 0 0">${esc(t.description)}</p>` : ''}</div>
     ${briefHtml}
     ${mgr ? `<div class="sec"><h3>الفلوس</h3>${fin ? `<div class="money"><div class="stat"><div class="l">السعر</div><div class="v">${fmtNum(fin.price)}</div></div><div class="stat lime"><div class="l">المدفوع</div><div class="v">${fmtNum(fin.paid)}</div></div><div class="stat ${fin.price - fin.paid > 0 ? 'mag' : ''}"><div class="l">الباقي (${esc(fin.currency)})</div><div class="v">${fmtNum(fin.price - fin.paid)}</div></div></div>` : '<span class="muted">مفيش سعر متسجل. حطه من تعديل.</span>'}</div>` : ''}
+    ${(mine || mgr) ? `<div class="sec"><h3>العميل والتسليم</h3>
+      <p class="small muted" style="margin:0 0 8px">رابط Drive اللي فوق داخلي للتيم ومش بيظهر للعميل. هنا بس تحط رابط الملفات النهائية اللي العميل يقدر ينزّلها من حسابه، وتفعّل ظهور الطلب عنده. لما تنشر رابط والطلب في المراجعة، العميل يقدر يعتمد أو يطلب تعديل.</p>
+      ${t.client_approval_status ? `<p style="margin:0 0 8px"><span class="chip ${t.client_approval_status === 'approved' ? 'st-delivered' : t.client_approval_status === 'revision_requested' ? 'st-revisions' : 'st-review'}">${{pending:'مستني اعتماد العميل',approved:'العميل اعتمد ✓',revision_requested:'العميل طلب تعديل'}[t.client_approval_status] || esc(t.client_approval_status)}</span>${t.client_approval_note ? ` <span class="small">${esc(t.client_approval_note)}</span>` : ''}</p>` : ''}
+      <label class="f">رابط الملفات النهائية للعميل (https)</label><input class="inp" id="cdurl" dir="ltr" value="${esc(t.client_deliverable_url || '')}" placeholder="https://drive.google.com/...">
+      <label class="f" style="margin-top:8px">اسم زرار التنزيل</label><input class="inp" id="cdlabel" value="${esc(t.client_deliverable_label || '')}" placeholder="نزّل الملفات النهائية">
+      <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-weight:700"><input type="checkbox" id="cdvis" ${t.client_visible ? 'checked' : ''}> الطلب ظاهر للعميل في حسابه</label>
+      <div class="actions"><button class="btn lime" id="cdsave">احفظ للعميل</button></div></div>` : ''}
     <div class="sec"><h3>الملفات</h3><div id="tfiles"><span class="muted small">بيحمّل…</span></div>
       <label class="btn sm" style="margin-top:6px">+ ارفع ملف<input type="file" id="tup" hidden multiple></label></div>
     <div class="sec"><h3>التعليقات</h3><div id="tcm"><span class="muted small">بيحمّل…</span></div>
@@ -882,6 +892,12 @@ async function openTask(id, keepScroll) {
   if ($('#tdrive', m)) $('#tdrive', m).onclick = async () => {
     const v = prompt('رابط مجلد Drive', t.drive_url || ''); if (v === null) return;
     try { await S.api.patchTask(t.id, {drive_url:v.trim() || null}); await refresh(); } catch (e) { toast(errMsg(e), true); }
+  };
+  if ($('#cdsave', m)) $('#cdsave', m).onclick = async () => {
+    const url = $('#cdurl', m).value.trim();
+    if (url && !/^https:\/\/[^\s]+$/i.test(url)) return toast('رابط الملفات لازم يبدأ بـ https://', true);
+    try { await S.api.setClientDelivery(t.id, {url, label:$('#cdlabel', m).value.trim().slice(0,80), visible:$('#cdvis', m).checked}); toast('اتحفظ وظهر للعميل حسب اختيارك'); await refresh(); openTask(t.id, true); }
+    catch (e) { toast(/team_set_client_delivery|function|schema cache/i.test(String(e.message || e)) ? 'فعّل داشبورد العميل الأول بتشغيل ملف fold-client-dashboard.sql في Supabase' : errMsg(e), true); }
   };
   $('#tup', m).onchange = async e => {
     for (const f of e.target.files) {
@@ -1764,7 +1780,7 @@ async function renderMembers(box, members, orders, day) {
           <div class="small muted" dir="ltr" style="text-align:right">${esc([m.phone, m.email].filter(Boolean).join(' · '))}</div>
           <div class="small muted">سُجّل ${day(m.created_at)}${m.country ? ' · ' + esc(m.country) : ''}${adm ? ` · ${n ? n + (n === 1 ? ' خطة' : ' خطط') : 'لسه ما طلبش'}` : ''}</div></div><span class="sp"></span>
         <div class="actions" style="margin:0;flex:none">${ph ? `<a class="btn sm lime" target="_blank" rel="noopener" href="https://wa.me/${ph}">واتساب</a>` : ''}${m.email ? `<a class="btn sm vio" href="mailto:${esc(m.email)}?subject=${encodeURIComponent('من FOLD Creative Studio')}">إيميل</a>` : ''}${adm ? `<button class="btn sm ghost" data-mp="${m.id}">باسورد</button><button class="btn sm ghost" data-md="${m.id}">حذف</button>` : ''}</div></div>
-        ${adm ? (rows.length ? rows.map(r => `<div class="mo"><b dir="ltr">${ono(r.no)}</b><span>${esc(r.package)}</span>${r.price ? `<span class="muted">${esc(r.price)}</span>` : ''}<span class="muted small">${day(r.created_at)}</span><span class="sp"></span>${badge(r)}${r.offer_note ? `<span class="small muted">(${esc(r.offer_note)})</span>` : ''}${r.live ? `<button class="btn sm" data-of="${r.no}">${r.offer_state ? 'تعديل' : 'سُجّل الخصم'}</button>` : ''}</div>`).join('')
+        ${adm ? (rows.length ? rows.map(r => `<div class="mo"><b dir="ltr">${ono(r.no)}</b><span>${esc(r.package)}</span>${r.price ? `<span class="muted">${esc(r.price)}</span>` : ''}<span class="muted small">${day(r.created_at)}</span><span class="sp"></span>${r.tasks && r.tasks.client_approval_status ? `<span class="ofs ${r.tasks.client_approval_status === 'approved' ? 'ok' : 'wait'}">${{pending:'مستني اعتماد العميل',approved:'العميل اعتمد ✓',revision_requested:'العميل طلب تعديل'}[r.tasks.client_approval_status] || ''}</span>` : ''}${badge(r)}${r.offer_note ? `<span class="small muted">(${esc(r.offer_note)})</span>` : ''}${r.live ? `<button class="btn sm" data-of="${r.no}">${r.offer_state ? 'تعديل' : 'سُجّل الخصم'}</button>` : ''}</div>`).join('')
           : `<div class="mo muted small">لم يطلب خططًا بعد${first ? ` · سيحصل مع أول خطة على: <b>${esc(first.title)}</b>` : ''}</div>`) : ''}</div>`; }).join('')
       || `<div class="empty">${members.length ? 'لا يوجد أعضاء في هذا الفلتر' : 'لم ينشئ أحد حسابًا على الموقع بعد'}</div>`);
   $$('[data-md]', box).forEach(b => b.onclick = async () => { if (!confirm('تمسح حساب العميل ده؟ طلباته هتفضل في المهام.')) return; try { await S.api.customerFn({action:'delete_customer', user_id:b.dataset.md}); toast('اتمسح'); renderSite(); } catch (e) { toast(errMsg(e), true); } });
