@@ -150,7 +150,7 @@ const xv=k=>{const el=document.getElementById("x_"+k);return el?el.value.trim():
 const is=(k,v)=>picked(k).includes(v);
 const val=k=>{const el=document.getElementById(k);if(el&&el.matches("input,textarea"))return el.value.trim();return picked(k).map(v=>v===OTHER?(xv(k)||"أخرى"):v).join("، ")};
 /* services: [key, label, team-app service] */
-const SVC=[["brand","علامة جديدة من الصفر","identity"],["pack","تغليف وعبوات","packaging"],["id","لوجو وهوية","identity"],["social","سوشيال ميديا","social"],["motion","ريلز وموشن","motion"],["aiad","إعلان فيديو بالـ AI","aiad"],["mock","صور منتج وموكاب 3D","mockup"],["print","مطبوعات","print"]];
+const SVC=[["pack","تغليف وعبوات","packaging"],["id","بناء الهوية البصرية","identity"],["social","سوشيال ميديا","social"],["motion","ريلز وموشن","motion"],["aiad","إعلان فيديو بالـ AI","aiad"],["mock","صور منتج وموكاب 3D","mockup"],["print","مطبوعات","print"]];
 const has=k=>is("svc",SVC.find(s=>s[0]===k)[1]);
 const VO=["مصري","خليجي","فصحى","إنجليزي","موسيقى فقط دون صوت"];
 const PRINT=["تتابعون الطباعة نيابة عني","لديّ مطبعة أتعامل معها","لم أحدد بعد"];
@@ -176,8 +176,8 @@ const S=[
  {k:"pk_die",l:"المقاسات والداي كت",s:"المقاسات",type:"radio",o:["لديّ قالب قص جاهز من المطبعة","لديّ المقاسات فقط","أحتاج مساعدة في المقاسات"]},
  {k:"pk_info",l:"بيانات يجب وضعها على العبوة",s:"بيانات العبوة",type:"check",o:["قيمة غذائية ومكونات","باركود","إنتاج وانتهاء","عربي وإنجليزي","شهادات جودة أو حلال"],x:1},
  {k:"pk_print",l:"الطباعة",s:"الطباعة",type:"radio",o:PRINT}]},
-{t:"الهوية",h:"الشعار والهوية البصرية",svc:"id",when:()=>has("id")||has("brand"),q:[
- {k:"id_have",l:"وضع العلامة حاليًا",s:"الوضع",type:"radio",req:1,when:()=>!has("brand"),o:["علامة جديدة من الصفر","لديّ شعار وأحتاج تطويره","لديّ شعار وأحتاج إكمال الهوية"]},
+{t:"الهوية",h:"بناء الهوية البصرية",svc:"id",when:()=>has("id"),q:[
+ {k:"id_have",l:"وضع العلامة حاليًا",s:"الوضع",type:"radio",req:1,o:["علامة جديدة من الصفر","لديّ شعار وأحتاج تطويره","لديّ شعار وأحتاج إكمال الهوية"]},
  {k:"id_scope",l:"نطاق العمل",s:"المطلوب",type:"radio",req:1,o:["شعار فقط","شعار + ألوان وخطوط","هوية بصرية كاملة"]},
  {k:"id_print",l:"الهوية الكاملة تشمل المطبوعات؟",em:"مثل بطاقة العمل والأوراق الرسمية والظرف والفاتورة والختم",s:"المطبوعات",type:"radio",req:1,when:()=>is("id_scope","هوية بصرية كاملة"),o:["أيوه، شاملة المطبوعات","لأ، الهوية الأساسية بس","مش متأكد، ساعدوني أقرر"]},
  {k:"id_name",l:"اسم العلامة كما سيظهر في الشعار",s:"اسم الشعار",req:1,ph:"مثال: FOLD أو فولد"},
@@ -215,7 +215,7 @@ const S=[
  {k:"pr_content",l:"هل النصوص والصور جاهزة؟",s:"المحتوى",type:"radio",o:["نعم، جاهزة","جزء منها","أحتاج مساعدة"]}]},
 {t:"الأسلوب والموعد",h:"الأسلوب والموعد",q:[
  {k:"style",l:"الأسلوب الذي يناسبك",s:"الأسلوب",type:"radio",req:1,o:["قريب من الناس","فخم وراقي","جريء وشبابي","بسيط وهادئ","مرح وملون","اقترحوا عليّ"],x:1},
- {k:"assets",l:"هل لديك شعار للعلامة؟",s:"الشعار",type:"radio",req:1,when:()=>!has("id")&&!has("brand"),o:["لديّ شعار وألوان ثابتة","لديّ شعار فقط","ليس لديّ شعار"]},
+ {k:"assets",l:"هل لديك شعار للعلامة؟",s:"الشعار",type:"radio",req:1,when:()=>!has("id"),o:["لديّ شعار وألوان ثابتة","لديّ شعار فقط","ليس لديّ شعار"]},
  {k:"due",l:"متى تحتاج التسليم؟",s:"التسليم",type:"radio",req:1,o:["في أسرع وقت","خلال أسبوع","خلال أسبوعين","خلال شهر","غير مستعجل"],x:1,xp:"اكتب الميعاد أو المناسبة (رمضان، معرض..)"},
  {k:"mt_type",l:"نكلمك إزاي؟",em:"هنكلمك خلال 24 ساعة",s:"التواصل",type:"radio",req:1,o:["اتصال هاتفي","مكالمة واتساب","مكالمة فيديو","مقابلة حضورية (داخل مصر)"]},
  {k:"mt_time",l:"الوقت المناسب لك",s:"الوقت",type:"radio",when:()=>picked("mt_type").length>0,o:["صباحًا","ظهرًا","مساءً"]},
@@ -276,7 +276,7 @@ $("#send").addEventListener("click",()=>{$("#send").href="https://wa.me/"+WA+"?t
 let pushed="";
 function pushBrief(){try{const all=answers(),sig=JSON.stringify(all.map(a=>a.slice(0,2)));if(pushed===sig)return;pushed=sig;
  const shared=all.filter(a=>!a[2].svc),base={name:val("name"),phone:val("phone"),company:val("company"),country:val("country"),industry:val("ind")};
- for(const sv of SVC){if(!has(sv[0])||(sv[0]==="id"&&has("brand")))continue;const sk=sv[0]==="brand"?"id":sv[0],mine=all.filter(a=>a[2].svc===sk),secs=[...shared.slice(0,2),...mine,...shared.slice(2)],p={...base,service:sv[2],title:`بريف ${sv[1]}: ${base.company||base.name}`};
+ for(const sv of SVC){if(!has(sv[0]))continue;const mine=all.filter(a=>a[2].svc===sv[0]),secs=[...shared.slice(0,2),...mine,...shared.slice(2)],p={...base,service:sv[2],title:`بريف ${sv[1]}: ${base.company||base.name}`};
   const L=[];for(const[h,rows]of secs){L.push("▪️ "+h);for(const[l,v]of rows){L.push(`${l}: ${v}`);if(!(l in p))p[l]=v}L.push("")}
   if(PICS.length){p["الصور"]=`العميل رفع ${PICS.length} صورة، هتوصل على واتساب أو فيسبوك`;L.push(p["الصور"])}
   p.summary=L.join("\n").trim();

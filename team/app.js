@@ -1273,7 +1273,7 @@ function shareModal() {
 const WORK_TOOLS = {ps:'فوتوشوب', ai:'إليستريتور', aigen:'صور AI', ae:'أفتر إفكتس', pr:'بريمير', id:'إن ديزاين', bl:'بلندر'};
 const WORK_INDS = {fmcg:'مواد غذائية (FMCG)', clinic:'عيادات', realestate:'عقارات', fashion:'براندات ملابس', food:'مطاعم وكافيهات', tourism:'منتجعات وسياحة', sports:'محتوى رياضي وكرة قدم', creators:'كونتنت كريتورز ويوتيوب', other:'مجالات تانية'};
 const WORK_SUBS = {hero:'Product Hero Films · أفلام المنتج البطل', table:'Tabletop & Food Moments · لحظات تيبل توب', range:'Range Spots · إعلانات التشكيلة', char:'Character-Driven Ads · إعلانات بشخصية وحكاية'};
-const WORK_CATS = {packaging:'تغليف وعبوات', identity:'لوجو وهوية', social:'سوشيال ميديا', motion:'ريلز وموشن', aiad:'إعلانات وأفلام منتجات AI', mockup:'صور منتج و3D', print:'مطبوعات', cards:'كروت (مناسبات وبيزنس)', other:'حاجات تانية'};
+const WORK_CATS = {packaging:'تغليف وعبوات', identity:'بناء الهوية البصرية', social:'سوشيال ميديا', motion:'ريلز وموشن', aiad:'إعلانات وأفلام منتجات AI', mockup:'صور منتج و3D', print:'مطبوعات', cards:'كروت (مناسبات وبيزنس)', other:'حاجات تانية'};
 const isVideo = p => /\.(mp4|webm|mov|m4v)$/i.test(p || '') || /^data:video/.test(p || '');
 // ---- lists the admin can extend (service types, client fields, tools). Stored in site_content 'lists':
 // {cats:{key:{l,e}}, inds:{key:{l}}, tools:{key:{l,g}}}. Built-in items stay; 'other' is always last.
