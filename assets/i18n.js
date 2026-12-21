@@ -122,7 +122,11 @@
     "شبابيك وتشطيبات": "Windows & Finishing",
     "مدارس وتعليم": "Schools & Education",
     "باكينج - Packing": "Packaging",
-    "مقاولات وإنشاءات": "Contracting & Construction"
+    "مقاولات وإنشاءات": "Contracting & Construction",
+    "ابعت إيميل": "Send an email",
+    "ابعتلنا إيميل": "Email us",
+    "إعلان ويفر ريفيرا": "Revira Wafer Ad",
+    "علان ويفر ريفيرا": "Revira Wafer Ad"
   });
   /* Privacy policy + terms & conditions (full text) */
   Object.assign(DICT, {
