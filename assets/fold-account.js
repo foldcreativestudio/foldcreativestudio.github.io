@@ -51,6 +51,57 @@
     }
     return c ? {...c, session:data.session} : null;
   }
+  const RESET_MARK = 'fold-password-reset-requested';
+  function authReturn() {
+    // Password-recovery return vs Google OAuth return. With the implicit flow
+    // Supabase sends #access_token=...&type=recovery (or an error hash for an
+    // expired/used link); a customised template may send ?token_hash=&type=recovery.
+    // A bare ?code= is ambiguous (Google PKCE), so it only counts as recovery
+    // when this browser recently requested a reset.
+    const q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.slice(1));
+    const type = h.get('type') || q.get('type');
+    const error = h.get('error_description') || q.get('error_description') || h.get('error') || q.get('error') || '';
+    const errorCode = h.get('error_code') || q.get('error_code') || '';
+    let marked = false;
+    try { marked = Date.now() - (+localStorage.getItem(RESET_MARK) || 0) < 2 * 60 * 60 * 1000; } catch (e) {}
+    const recoveryError = /otp_expired|expired|invalid.*(token|link)|token.*(invalid|expired)/i.test(errorCode + ' ' + error);
+    const isRecovery = type === 'recovery' || (!!q.get('token_hash') && type === 'recovery')
+      || (!!q.get('code') && marked) || (!!error && (marked || recoveryError));
+    return {isRecovery, error, errorCode,
+      code:q.get('code'), tokenHash:q.get('token_hash'),
+      accessToken:h.get('access_token'), refreshToken:h.get('refresh_token')};
+  }
+  async function consumeRecovery() {
+    const r = authReturn();
+    if (!r.isRecovery) return {ok:false, recovery:false};
+    const clean = () => { try { localStorage.removeItem(RESET_MARK); } catch (e) {}
+      history.replaceState(null, '', location.pathname); };
+    if (r.error || (!r.code && !r.tokenHash && !(r.accessToken && r.refreshToken))) { clean(); return {ok:false, recovery:true, error:r.error || 'invalid_link'}; }
+    try {
+      const sb = await client();
+      let res;
+      if (r.tokenHash) res = await sb.auth.verifyOtp({type:'recovery', token_hash:r.tokenHash});
+      else if (r.code) res = await sb.auth.exchangeCodeForSession(r.code);
+      else res = await sb.auth.setSession({access_token:r.accessToken, refresh_token:r.refreshToken});
+      if (res.error) throw res.error;
+      clean();
+      return {ok:true, recovery:true};
+    } catch (e) { clean(); return {ok:false, recovery:true, error:String((e && e.message) || e)}; }
+  }
+  async function requestPasswordReset(email) {
+    const sb = await client();
+    // redirectTo is exactly the allow-listed account URL; Supabase appends
+    // type=recovery to the return hash, so no query marker/wildcard is needed.
+    const redirectTo = base + 'account/';
+    try { localStorage.setItem(RESET_MARK, String(Date.now())); } catch (e) {}
+    const { error } = await sb.auth.resetPasswordForEmail(String(email || '').trim().toLowerCase(), {redirectTo});
+    if (error) throw error;
+  }
+  async function updatePassword(password) {
+    const sb = await client();
+    const { error } = await sb.auth.updateUser({password});
+    if (error) throw error;
+  }
   async function signInGoogle(redirectTo) {
     const sb = await client();
     const { error } = await sb.auth.signInWithOAuth({provider:'google', options:{redirectTo}});
@@ -78,5 +129,5 @@
     return me();
   }
   async function signOut() { const sb = await client(); await sb.auth.signOut(); }
-  window.FoldAccount = {client, me, signUp, signIn, signInGoogle, signOut, hasSession, base};
+  window.FoldAccount = {client, me, signUp, signIn, signInGoogle, signOut, hasSession, base, authReturn, consumeRecovery, requestPasswordReset, updatePassword};
 })();

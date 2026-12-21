@@ -65,6 +65,14 @@ main{padding:34px 0 70px}
 .seg input:checked+span{background:var(--lime);box-shadow:2px 2px 0 var(--shc);color:#1A1A1A}
 .err{color:var(--mag);font-weight:800;margin:0;min-height:1.2em}
 .hint{color:var(--ch50);font-weight:700;font-size:12.5px}
+.pw{position:relative}.pw input{padding-left:82px}
+.pw button{position:absolute;left:6px;top:50%;transform:translateY(-50%);border:2px solid var(--ch);background:var(--card);color:var(--ch);border-radius:999px;padding:2px 12px;font:800 13px var(--body);cursor:pointer}
+.linkbtn{background:none;border:0;padding:0;color:var(--vio);font:inherit;font-weight:800;text-decoration:underline;cursor:pointer}
+.okbox{border:2.5px solid var(--ch);border-radius:14px;padding:12px 14px;background:var(--lime);color:#1A1A1A;font-weight:800;margin:0}
+.notebox{border:2.5px dashed var(--ch15);border-radius:14px;padding:12px 14px;font-weight:700;color:var(--ch70)}
+.notebox ul{margin:6px 0 0;padding-inline-start:20px;display:grid;gap:4px}
+.terms{font-size:13px;font-weight:700;color:var(--ch70);margin:0;text-align:center}
+.terms a{color:var(--vio)}
 /* dashboard */
 .hello{display:flex;align-items:center;gap:18px;flex-wrap:wrap;background:var(--chd);color:#fff;border-radius:26px;border:3px solid var(--ch);box-shadow:7px 7px 0 var(--mag);padding:24px 26px;margin-bottom:26px;
   background-image:repeating-linear-gradient(-45deg,transparent 0 22px,rgba(231,255,0,.06) 22px 26px)}
@@ -193,8 +201,8 @@ let ME = null, SB = null;
 
 function phoneFields(id) {
   return `<div class="tel"><select id="${id}cc" aria-label="الدولة">${COUNTRIES.map((c, i) => `<option value="${i}">${c.f} ${esc(c.n)} ${c.cc ? '+' + c.cc : ''}</option>`).join('')}</select>
-    <input type="tel" id="${id}p" dir="ltr" inputmode="tel" placeholder="رقم الهاتف" aria-label="رقم الهاتف"></div>
-    <input type="text" id="${id}cc2" dir="ltr" inputmode="numeric" placeholder="كود الدولة، مثال: 44" hidden style="margin-top:6px">
+    <input type="tel" id="${id}p" dir="ltr" inputmode="tel" autocomplete="tel" placeholder="رقم الهاتف" aria-label="رقم الهاتف" aria-describedby="${id}h"></div>
+    <input type="text" id="${id}cc2" dir="ltr" inputmode="numeric" placeholder="كود الدولة، مثال: 44" aria-label="كود الدولة" hidden style="margin-top:6px">
     <span class="hint" id="${id}h"></span>`;
 }
 function wirePhone(id) {
@@ -209,29 +217,48 @@ function readPhone(id) {
   return {ok, digits:code + num, country:c.cc ? c.n : 'دولة أخرى', hint:c.hint};
 }
 
+const WA = txt => 'https://wa.me/201144158832?text=' + encodeURIComponent(txt);
+function pwField(id, label, autocomplete, placeholder) {
+  return `<div><label class="l" for="${id}">${label}</label><div class="pw"><input type="password" id="${id}" autocomplete="${autocomplete}" placeholder="${placeholder || ''}" aria-describedby="ae">
+    <button type="button" data-pw="${id}" aria-controls="${id}" aria-pressed="false" aria-label="إظهار كلمة المرور">إظهار</button></div></div>`;
+}
+function wirePw(root) {
+  (root || document).querySelectorAll('[data-pw]').forEach(b => b.onclick = () => {
+    const i = document.getElementById(b.dataset.pw), show = i.type === 'password';
+    i.type = show ? 'text' : 'password';
+    b.textContent = show ? 'إخفاء' : 'إظهار';
+    b.setAttribute('aria-pressed', String(show));
+    b.setAttribute('aria-label', show ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور');
+    i.focus();
+  });
+}
+
 function authView(mode) {
   $('#outBtn').hidden = true;
   $('#app').innerHTML = `<div class="auth">
-    <div class="why"><h1>اعمل حسابك في FOLD</h1>
+    <div class="why"><h1>${mode === 'up' ? 'اعمل حسابك في FOLD' : 'أهلًا بيك تاني في FOLD'}</h1>
+      <p style="font-weight:800;margin:0 0 12px">${mode === 'up' ? 'دقيقة واحدة وتبقى من أعضاء FOLD، والمنشور المجاني مستنيك.' : 'سجّل دخولك عشان تتابع خططك وطلباتك وعروض الأعضاء.'}</p>
       <ul><li><i>🎨</i><span><b>منشور سوشيال ميديا مجاني</b> هدية ترحيب، تطلبه من حسابك خلال <b>5 أيام من إنشاء الحساب</b></span></li>
       <li><i>🎁</i><span>عروض وخصومات للأعضاء تكبر كلما استمررت معنا</span></li>
       <li><i>📦</i><span>تابع خططك وطلباتك وحالة العمل في مكان واحد</span></li>
       <li><i>💬</i><span>علّق على أعمالنا وشاركنا رأيك</span></li>
       <li><i>🛟</i><span>لديك سؤال؟ راسلنا من حسابك وسيرد عليك الفريق</span></li></ul></div>
-    <div class="card"><div class="tabs"><button data-m="up" class="${mode === 'up' ? 'on' : ''}">حساب جديد</button><button data-m="in" class="${mode === 'in' ? 'on' : ''}">لديّ حساب</button></div>
+    <div class="card"><div class="tabs"><button data-m="up" aria-pressed="${mode === 'up'}" class="${mode === 'up' ? 'on' : ''}">حساب جديد</button><button data-m="in" aria-pressed="${mode === 'in'}" class="${mode === 'in' ? 'on' : ''}">لديّ حساب</button></div>
       <button class="btn gbtn" id="gBtn" type="button"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.3-2.3 4.3-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg><span>كمّل بجوجل</span></button>
-      <p class="err" id="ge" role="alert" style="text-align:center"></p>
+      <p class="err" id="ge" role="alert" aria-live="polite" style="text-align:center"></p>
       <div class="ordiv">أو سجّل بالطريقة العادية</div>
       <form class="f" id="af" novalidate>
         ${mode === 'up' ? `<div><label class="l" for="an">اسمك *</label><input id="an" autocomplete="name"></div>` : ''}
         <div class="seg"><label><input type="radio" name="via" value="phone" checked><span>📱 برقم الهاتف</span></label><label><input type="radio" name="via" value="email"><span>✉️ بالبريد الإلكتروني</span></label></div>
-        <div id="viaPhone"><label class="l">رقم الهاتف *</label>${phoneFields('ph')}</div>
+        <div id="viaPhone"><label class="l" for="php">رقم الهاتف *</label>${phoneFields('ph')}</div>
         <div id="viaEmail" hidden><label class="l" for="am">البريد الإلكتروني *</label><input type="email" id="am" dir="ltr" autocomplete="email" placeholder="name@example.com"></div>
         ${mode === 'up' ? `<div><label class="l" for="ac">اسم العلامة التجارية (اختياري)</label><input id="ac" autocomplete="organization"></div>` : ''}
-        <div><label class="l" for="ap">كلمة المرور *</label><input type="password" id="ap" autocomplete="${mode === 'up' ? 'new-password' : 'current-password'}" placeholder="${mode === 'up' ? '6 حروف أو أرقام على الأقل' : ''}"></div>
-        <p class="err" id="ae" role="alert"></p>
+        ${pwField('ap', 'كلمة المرور *', mode === 'up' ? 'new-password' : 'current-password', mode === 'up' ? '8 حروف أو أرقام على الأقل' : '')}
+        ${mode === 'up' ? '<span class="hint">اختار كلمة مرور 8 حروف أو أرقام على الأقل، ومتستخدمهاش في حسابات تانية.</span>' : ''}
+        <p class="err" id="ae" role="alert" aria-live="polite"></p>
+        ${mode === 'up' ? '<p class="terms">بإنشاء حسابك إنت موافق على <a href="../terms/">الشروط والأحكام</a> و<a href="../privacy/">سياسة الخصوصية</a>.</p>' : ''}
         <button class="btn vio" id="as" type="submit">${mode === 'up' ? 'اعمل حسابي' : 'تسجيل الدخول'}</button>
-        ${mode === 'in' ? '<span class="hint">نسيت كلمة المرور؟ <a href="https://wa.me/201144158832?text=' + encodeURIComponent('نسيت كلمة مرور حسابي على موقع FOLD') + '" target="_blank" rel="noopener">كلمنا واتساب</a> ونرجّعهولك.</span>' : ''}
+        ${mode === 'in' ? '<span class="hint" style="text-align:center"><button type="button" class="linkbtn" id="forgotBtn">نسيت كلمة المرور؟</button></span>' : ''}
       </form></div></div>`;
   document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => authView(b.dataset.m));
   $('#gBtn').onclick = async () => {
@@ -246,7 +273,9 @@ function authView(mode) {
         : 'حصلت مشكلة في التحويل لجوجل، حاول مرة تانية بعد شوية.';
     }
   };
-  wirePhone('ph');
+  wirePhone('ph'); wirePw();
+  const fb = $('#forgotBtn');
+  if (fb) fb.onclick = () => forgotView(document.querySelector('input[name=via]:checked').value === 'email' ? $('#am').value.trim() : '');
   document.querySelectorAll('input[name=via]').forEach(r => r.onchange = () => { const p = r.value === 'phone' && r.checked; if (r.checked) { $('#viaPhone').hidden = !p; $('#viaEmail').hidden = p; } });
   $('#af').onsubmit = async e => {
     e.preventDefault();
@@ -256,7 +285,8 @@ function authView(mode) {
     if (mode === 'up' && !name) return err('اكتب اسمك');
     if (via === 'phone') { ph = readPhone('ph'); if (!ph.ok) return err('رقم الهاتف غير صحيح. ' + ph.hint); }
     else { email = $('#am').value.trim(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return err('البريد الإلكتروني غير صحيح'); }
-    if (pw.length < 6) return err('كلمة المرور يجب أن تكون 6 أحرف أو أرقام على الأقل');
+    if (mode === 'up' && pw.length < 8) return err('كلمة المرور لازم تكون 8 حروف أو أرقام على الأقل');
+    if (mode === 'in' && !pw) return err('اكتب كلمة المرور');
     const b = $('#as'); b.disabled = true; err('');
     try {
       ME = mode === 'up'
@@ -368,7 +398,7 @@ function freeDesign(fd, fresh) {
       <div><label class="l" for="fdd">ماذا تريد أن يقول المنشور؟ *</label><textarea id="fdd" placeholder="النص المطلوب، الفكرة أو المناسبة، الألوان، المنتج أو الخدمة… كل ما تفصّل أكتر النتيجة تبقى أحلى"></textarea></div>
       <div class="two"><div><label class="l" for="fdl">رابط صفحتك أو أمثلة تعجبك (اختياري)</label><input id="fdl" dir="ltr" placeholder="https://"></div>
         <div><label class="l" for="fdh">كيف نتواصل معك؟</label><select id="fdh"><option>واتساب</option><option>اتصال هاتفي</option>${ME.email ? '<option>بريد إلكتروني</option>' : ''}</select></div></div>
-      ${needPhone ? `<div><label class="l">رقم واتساب للتواصل *</label>${phoneFields('fdp')}</div>` : ''}
+      ${needPhone ? `<div><label class="l" for="fdpp">رقم واتساب للتواصل *</label>${phoneFields('fdp')}</div>` : ''}
       <p class="err" id="fde" role="alert"></p>
       <button class="btn vio" type="submit" id="fds">ابعت الطلب</button>
       <span class="hint">بوست واحد لكل حساب. هنكلمك نأكد التفاصيل ونبعت التصميم.</span></form></div>`;
@@ -421,8 +451,119 @@ async function ticket(t) {
   };
 }
 
+let resetCooldown = null;
+function forgotView(prefill) {
+  $('#outBtn').hidden = true;
+  clearInterval(resetCooldown);
+  $('#app').innerHTML = `<div class="card" style="max-width:580px;margin:0 auto">
+    <button class="btn sm ghost" id="bkLogin" type="button">→ رجوع لتسجيل الدخول</button>
+    <h1 style="font-size:34px;margin:14px 0 6px">نسيت كلمة المرور؟</h1>
+    <p style="font-weight:700;color:var(--ch70);margin:0 0 14px">اكتب الإيميل اللي سجّلت بيه، وهنبعتلك رابط تعمل منه كلمة مرور جديدة بنفسك.</p>
+    <form class="f" id="ff" novalidate>
+      <div><label class="l" for="fm">البريد الإلكتروني *</label><input type="email" id="fm" dir="ltr" autocomplete="email" placeholder="name@example.com" value="${esc(prefill || '')}" aria-describedby="fe"></div>
+      <p class="err" id="fe" role="alert" aria-live="polite"></p>
+      <p class="okbox" id="fok" role="status" aria-live="polite" hidden></p>
+      <button class="btn vio" id="fs" type="submit">ابعت رابط الاستعادة</button>
+      <span class="hint" id="fcool" aria-live="polite"></span>
+    </form>
+    <div class="notebox" style="margin-top:16px"><b>على حسب طريقة تسجيلك:</b>
+      <ul><li>سجّلت <b>بالإيميل</b>: هيوصلك رابط استعادة على الإيميل ده.</li>
+      <li>سجّلت <b>بجوجل</b>: مفيش كلمة مرور عندنا، ارجع ودوس «كمّل بجوجل».</li>
+      <li>سجّلت <b>برقم الهاتف بس</b>: لسه مفيش استعادة بكود واتساب، كلّمنا وهنساعدك بعد ما نتأكد إن الحساب بتاعك.</li></ul></div>
+    <p class="hint" style="margin:14px 0 0">الرابط موصلش أو حسابك برقم الهاتف؟ <a href="${WA('محتاج مساعدة في استعادة كلمة مرور حسابي على موقع FOLD')}" target="_blank" rel="noopener">كلّمنا واتساب</a>.</p>
+  </div>`;
+  $('#bkLogin').onclick = () => authView('in');
+  $('#fm').focus();
+  $('#ff').onsubmit = async e => {
+    e.preventDefault();
+    const email = $('#fm').value.trim(), err = t => { $('#fe').textContent = t; };
+    $('#fok').hidden = true; err('');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return err('اكتب بريد إلكتروني صحيح');
+    const b = $('#fs'); b.disabled = true; b.textContent = 'جارٍ الإرسال…';
+    try {
+      await FoldAccount.requestPasswordReset(email);
+      const ok = $('#fok');
+      ok.textContent = 'لو الإيميل ده مسجّل عندنا، هيوصلك رابط استعادة كلمة المرور خلال دقايق. بص على الإنبوكس، ولو ملقيتوش بص على السبام أو الـ Promotions.';
+      ok.hidden = false;
+      let left = 60;
+      const tick = () => {
+        if (left <= 0) { clearInterval(resetCooldown); b.disabled = false; b.textContent = 'ابعت رابط الاستعادة تاني'; $('#fcool').textContent = ''; return; }
+        b.textContent = 'استنى ' + left + ' ثانية عشان تبعت تاني';
+        $('#fcool').textContent = 'عشان أمان حسابك، الإرسال التاني متاح بعد ' + left + ' ثانية.';
+        left--;
+      };
+      tick(); resetCooldown = setInterval(tick, 1000);
+    } catch (x) {
+      b.disabled = false; b.textContent = 'ابعت رابط الاستعادة';
+      const m = String((x && x.message) || x), code = String((x && x.code) || ''), status = x && x.status;
+      err(status === 429 || /rate|too many|over_email_send/i.test(code + ' ' + m)
+        ? 'طلبت الرابط كذا مرة ورا بعض. استنى شوية وحاول تاني.'
+        : /not authorized|email_address_not_authorized/i.test(code + ' ' + m)
+          ? 'خدمة إرسال الإيميل لسه مش مفعّلة لكل العناوين. كلّمنا واتساب وهنساعدك ترجع حسابك.'
+          : 'معرفناش نبعت الرابط دلوقتي. جرّب تاني بعد شوية، ولو المشكلة فضلت كلّمنا واتساب.');
+    }
+  };
+}
+
+function resetView() {
+  $('#outBtn').hidden = true;
+  $('#app').innerHTML = `<div class="card" style="max-width:580px;margin:0 auto">
+    <h1 style="font-size:34px;margin:0 0 6px">اعمل كلمة مرور جديدة</h1>
+    <p style="font-weight:700;color:var(--ch70);margin:0 0 14px">الرابط اشتغل ✅ اكتب كلمة مرور جديدة 8 حروف أو أرقام على الأقل، ومتستخدمهاش في حسابات تانية.</p>
+    <form class="f" id="rf2" novalidate>
+      ${pwField('rp1', 'كلمة المرور الجديدة *', 'new-password', '8 حروف أو أرقام على الأقل')}
+      ${pwField('rp2', 'أكّد كلمة المرور الجديدة *', 'new-password', 'اكتبها تاني زي ما هي')}
+      <p class="err" id="ae" role="alert" aria-live="polite"></p>
+      <p class="okbox" id="rok" role="status" aria-live="polite" hidden></p>
+      <button class="btn vio" id="rs" type="submit">حفظ كلمة المرور الجديدة</button>
+    </form></div>`;
+  wirePw(); $('#rp1').focus();
+  $('#rf2').onsubmit = async e => {
+    e.preventDefault();
+    const p1 = $('#rp1').value, p2 = $('#rp2').value, err = t => { $('#ae').textContent = t; };
+    err('');
+    if (p1.length < 8) return err('كلمة المرور لازم تكون 8 حروف أو أرقام على الأقل');
+    if (p1 !== p2) return err('كلمتين المرور مش زي بعض، راجعهم وحاول تاني');
+    const b = $('#rs'); b.disabled = true; b.textContent = 'جارٍ الحفظ…';
+    try {
+      await FoldAccount.updatePassword(p1);
+      const ok = $('#rok');
+      ok.textContent = 'اتغيّرت كلمة المرور بنجاح ✅ هنوديك لحسابك دلوقتي.';
+      ok.hidden = false; b.hidden = true;
+      ME = await FoldAccount.me().catch(() => null);
+      setTimeout(() => { if (ME) dash(false); else authView('in'); }, 1200);
+    } catch (x) {
+      b.disabled = false; b.textContent = 'حفظ كلمة المرور الجديدة';
+      const m = String((x && x.message) || x);
+      err(/same|different from the old/i.test(m) ? 'دي نفس كلمة المرور القديمة، اختار واحدة جديدة مختلفة.'
+        : /weak|at least|password/i.test(m) ? 'كلمة المرور دي مش مقبولة، جرّب واحدة أطول وأقوى.'
+        : /session|auth/i.test(m) ? 'رابط الاستعادة انتهى أو الجلسة خلصت. اطلب رابط جديد وحاول تاني.'
+        : 'معرفناش نحفظ كلمة المرور دلوقتي، حاول تاني بعد شوية.');
+    }
+  };
+}
+
+function invalidRecoveryView() {
+  $('#outBtn').hidden = true;
+  $('#app').innerHTML = `<div class="card" style="max-width:580px;margin:0 auto;text-align:center">
+    <h1 style="font-size:34px;margin:0 0 8px">رابط الاستعادة مش شغال</h1>
+    <p style="font-weight:700;color:var(--ch70)">الرابط ده انتهى أو اتستخدم قبل كده. اطلب رابط جديد وهيوصلك على إيميلك، واستخدمه على طول.</p>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px">
+      <button class="btn vio" id="againBtn" type="button">اطلب رابط جديد</button>
+      <button class="btn" id="bkLogin2" type="button">رجوع لتسجيل الدخول</button></div>
+    <p class="hint" style="margin:16px 0 0">حسابك برقم الهاتف بس أو الرابط مش بيوصلك؟ <a href="${WA('محتاج مساعدة في استعادة كلمة مرور حسابي على موقع FOLD')}" target="_blank" rel="noopener">كلّمنا واتساب</a>.</p>
+  </div>`;
+  $('#againBtn').onclick = () => forgotView('');
+  $('#bkLogin2').onclick = () => authView('in');
+}
+
 $('#outBtn').onclick = async () => { await FoldAccount.signOut(); ME = null; authView('in'); };
 (async () => {
+  if (FoldAccount.authReturn().isRecovery) {
+    const r = await FoldAccount.consumeRecovery();
+    if (r.ok) resetView(); else invalidRecoveryView();
+    return;
+  }
   try { ME = await FoldAccount.me(); } catch (e) { ME = null; }
   if (ME && NEXT && (/^\.\.\/work\//.test(NEXT) || /^\.\.\/\?p=[\w-]+$/.test(NEXT))) { location.href = NEXT; return; }
   if (ME) dash(Date.now() - Date.parse(ME.created_at || 0) < 5 * 60 * 1000);
