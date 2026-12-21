@@ -25,7 +25,7 @@
     var id = null, vis = 0, since = document.visibilityState === 'visible' ? Date.now() : 0, buf = [], t0 = Date.now();
     var dur = function () { return Math.round((vis + (since ? Date.now() - since : 0)) / 1000); };
     var ping = function (keep) { if (!id) return; var c = buf.splice(0, 20); rpc('track_ping', {i: id, d: dur(), c: c}, keep).catch(function () {}); };
-    rpc('track_visit', {p: {vid: vid, page: page, ref: ref.slice(0, 200), src: src, country: country, tz: tz, lang: (navigator.language || '').slice(0, 20), device: dev, os: os, w: innerWidth}})
+    rpc('track_visit', {p: {vid: vid, page: page, ref: ref.slice(0, 200), src: src, country: country, tz: tz, lang: ((window.FOLD_I18N && FOLD_I18N.lang) || localStorage.getItem('fold-lang') || navigator.language || '').slice(0, 20), device: dev, os: os, w: innerWidth}})
       .then(function (r) { return r.json(); }).then(function (x) { if (typeof x === 'string') { id = x; if (buf.length) ping(); } }).catch(function () {});
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState === 'hidden') { if (since) { vis += Date.now() - since; since = 0; } ping(true); }
