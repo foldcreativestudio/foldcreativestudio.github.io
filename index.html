@@ -562,8 +562,18 @@ h1,h2,h3,p{overflow-wrap:break-word}
 .wcard p{margin:6px 0 0;font-size:14.5px;font-weight:600;opacity:.85;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .wcard .cat{font-size:12.5px;font-weight:800;opacity:.75}
 .wcard .feat{display:inline-block;background:var(--lime);color:#1A1A1A;border:2px solid var(--ch);border-radius:999px;padding:0 10px;font-size:12.5px;font-weight:800}
-.finder{border:3px solid var(--ch);border-radius:22px;background:var(--card);box-shadow:6px 6px 0 var(--shc);padding:20px 24px;margin:6px 0 26px}
-.finder h3{font-size:28px;margin:0 0 4px}
+.finder{border:3px solid var(--ch);border-radius:22px;background:var(--card);box-shadow:6px 6px 0 var(--shc);margin:6px 0 26px;display:grid;grid-template-columns:1fr 1.1fr;overflow:hidden}
+.finder .fconsult{background:var(--vio);color:#fff;padding:28px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:12px;background-image:repeating-linear-gradient(-45deg,transparent 0 22px,rgba(231,255,0,.08) 22px 26px)}
+.finder .fconsult .kk{display:inline-block;background:var(--lime);color:#1A1A1A;border:2px solid #1A1A1A;border-radius:999px;padding:1px 14px;font:400 17px Lalezar,var(--body);transform:rotate(-2deg)}
+.finder .fconsult h3{font-size:clamp(30px,3.4vw,40px);line-height:1.25;margin:0}
+.finder .fconsult h3 span{color:var(--lime)}
+.finder .fconsult p{margin:0;font-weight:700;font-size:16.5px;line-height:1.8;max-width:34em}
+.finder .fconsult .act{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.finder .fconsult .act .btn{min-height:52px;font-size:19px;padding:10px 24px}
+.finder .fconsult .act .btn:focus-visible,.finder .fres .btn:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+.finder .fquiz{padding:22px 26px;border-inline-start:3px solid var(--ch)}
+.finder .fquiz h4{font:400 25px/1.25 Lalezar,var(--body);margin:0 0 2px}
+.finder .fquiz .sub{margin:0;font-weight:700;opacity:.8;font-size:14.5px}
 .finder .fq{margin:14px 0 0}
 .finder .fq b{display:block;margin-bottom:8px}
 .finder .ch{display:flex;gap:8px;flex-wrap:wrap}
@@ -573,6 +583,9 @@ h1,h2,h3,p{overflow-wrap:break-word}
 .finder .ch input:checked+span{background:var(--vio);color:#fff}
 .finder .ch input:focus-visible+span{outline:3px solid var(--mag);outline-offset:2px}
 .finder .fres{margin-top:16px;border-top:2px dashed var(--ch15);padding-top:14px}
+.finder .fres .act{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.finder .fres .act .btn{min-height:44px}
+@media (max-width:860px){.finder{grid-template-columns:1fr}.finder .fconsult{padding:24px 20px}.finder .fquiz{border-inline-start:0;border-top:3px solid var(--ch);padding:20px}}
 .pk .who{font-weight:800;font-size:14.5px;margin:8px 0 2px}
 .pk.hl{outline:4px solid var(--mag);outline-offset:3px}
 .cmp{margin:26px 0 6px;border:3px solid var(--ch);border-radius:20px;background:var(--card);padding:6px 20px 16px}
@@ -980,11 +993,11 @@ function paintPrices() {
 function paintFinder(pk) {
   const box = $('#finder'); if (!box || box.dataset.done) return; box.dataset.done = 1;
   const q = (name, title, opts) => `<div class="fq"><b>${title}</b><div class="ch">${opts.map(o => `<label><input type="radio" name="${name}" value="${esc(o[0])}"><span>${esc(o[1])}</span></label>`).join('')}</div></div>`;
-  box.innerHTML = `<h3>مش متأكد أنهي خطة تناسبك؟</h3><p style="margin:0;font-weight:700">جاوب على 3 أسئلة سريعة وهنرشح لك الخطة الأقرب لاحتياجك.</p>`
+  box.innerHTML = `<div class="fconsult"><span class="kk">🎁 استشارة مجانية</span><h3>مش متأكد أنهي خطة تناسبك؟ <span>دي شغلانة الاستشارة المجانية</span></h3><p>سيبها علينا: احجز استشارة مجانية، هنسمع منك ونفهم براندك ونرشح لك الخطة الأنسب — أو نفصّل لك واحدة على مقاسك، من غير أي التزام.</p><div class="act"><button class="btn lime" type="button" data-consult>احجز استشارتك المجانية</button><a class="btn" id="fWa" href="https://wa.me/${WA}?text=${encodeURIComponent('أهلًا FOLD، عايز استشارة مجانية عشان أعرف أنهي خطة تناسب براندي')}" target="_blank" rel="noopener">كلّمنا واتساب</a></div></div><div class="fquiz"><h4>أو جاوب 3 أسئلة سريعة وهنرشح لك</h4><p class="sub">لو حابب ترشيح سريع قبل ما تكلمنا.</p>`
     + q('fgoal', '1) إيه هدفك الأهم دلوقتي؟', [['presence','حضور ثابت ومنتظم'],['sales','مبيعات ورسايل أكتر'],['launch','إطلاق أو توسّع']])
     + q('fvid', '2) محتاج فيديو وريلز؟', [['design','تصاميم بس'],['reels','تصاميم + ريلز'],['campaign','حملة كاملة بإعلان فيديو']])
     + q('fsize', '3) حجم نشاطك إيه؟', [['small','براند صغير أو فرع واحد'],['mid','منتجات أو فروع كتير'],['large','شركة متوسطة أو كبيرة']])
-    + `<div class="fres" id="fres" aria-live="polite"><span style="font-weight:700">اختار إجاباتك والتوصية هتظهر هنا.</span></div>`;
+    + `<div class="fres" id="fres" aria-live="polite"><span style="font-weight:700">اختار إجاباتك والتوصية هتظهر هنا.</span></div></div>`;
   const pick = n => (box.querySelector(`input[name="${n}"]:checked`) || {}).value;
   box.addEventListener('change', () => {
     const goal = pick('fgoal'), vid = pick('fvid'), size = pick('fsize');
@@ -997,11 +1010,11 @@ function paintFinder(pk) {
     const name = plan ? plan.name : '';
     const res = $('#fres');
     if (!plan) { res.innerHTML = `<b>بنرشح لك الاستشارة المجانية</b> عشان نبني لك خطة مخصصة. <button class="btn lime sm" type="button" data-consult>احجز استشارتك المجانية</button>`; return; }
-    res.innerHTML = `<b>بنرشح لك خطة ${esc(name)} — $${esc(plan.price)} شهريًا.</b> <span>${esc(why)}</span> <button class="btn lime sm" type="button" id="fGo">اطلب خطة ${esc(name)}</button> <button class="btn sm" type="button" data-consult>أو احجز استشارة مجانية</button>`;
+    res.innerHTML = `<b>بنرشح لك خطة ${esc(name)} — $${esc(plan.price)} شهريًا.</b> <span>${esc(why)}</span><div class="act"><button class="btn lime sm" type="button" id="fGo">اطلب خطة ${esc(name)}</button><button class="btn sm" type="button" data-consult>أكّد الترشيح في استشارة مجانية</button></div>`;
     $('#fGo').onclick = () => reqForm(name, plan.price);
     document.querySelectorAll('.pk').forEach(el => el.classList.toggle('hl', el.dataset.plan === name));
     const cardEl = document.querySelector(`.pk[data-plan="${name}"]`);
-    if (cardEl) cardEl.scrollIntoView({behavior:'smooth', block:'center'});
+    if (cardEl) cardEl.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block:'center'});
   });
 }
 function paintCompare(pk) {
@@ -1333,7 +1346,7 @@ addEventListener('keydown', e => {
     const cl = (v.clients || '').split(/[,،]\s*/).map(s => s.trim()).filter(Boolean);
     const brands = new Set([...cl, ...ALL.map(p => (p.client || '').trim()).filter(Boolean)]);
     if (cl.length) { $('#clients').innerHTML = cl.map(c => `<span>${esc(c)}</span>`).join(''); $('#clientsWrap').hidden = false; }
-    if (v.whatsapp) { WA = v.whatsapp.replace(/\D/g, ''); ['#heroWa', '#endWa'].forEach(s => $(s).href = 'https://wa.me/' + WA); paintPrices(); }
+    if (v.whatsapp) { WA = v.whatsapp.replace(/\D/g, ''); ['#heroWa', '#endWa', '#fWa'].forEach(s => { const el = $(s); if (el) el.href = 'https://wa.me/' + WA + (s === '#fWa' ? '?text=' + encodeURIComponent('أهلًا FOLD، عايز استشارة مجانية عشان أعرف أنهي خطة تناسب براندي') : ''); }); paintPrices(); }
     if (safeUrl(v.facebook)) { FB = safeUrl(v.facebook); $('#endFb').href = FB; }
     if (safeUrl(v.instagram)) { IG = safeUrl(v.instagram); $('#endIg').href = IG; }
     if (v.email) MAIL = v.email.trim();
