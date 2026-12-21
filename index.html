@@ -172,6 +172,32 @@ section.s{padding:70px 0}
 .show{position:relative}
 .csv{position:relative;overflow:hidden;border:2.5px solid var(--ch);border-radius:28px;background:var(--chd);box-shadow:var(--sh);touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .csv::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(-12deg,transparent 0 60px,rgba(231,255,0,.05) 60px 64px,transparent 64px 96px,rgba(255,30,138,.05) 96px 100px);pointer-events:none}
+
+/* coverflow showcase: current design large in center, neighbours smaller at the sides */
+.cf-in{display:grid;grid-template-columns:330px 1fr;gap:10px;align-items:center;padding:26px 30px;position:relative;z-index:1}
+.cf-stage{position:relative;height:560px;perspective:1200px;touch-action:pan-y}
+.cf-card{position:absolute;left:50%;top:50%;width:min(390px,58%);height:520px;margin:0;padding:0;border:0;background:none;cursor:pointer;
+  transform:translate(-50%,-50%) translateX(calc(var(--d,0) * 64% + var(--drag,0px))) scale(var(--s,1));
+  transition:transform .55s cubic-bezier(.65,0,.2,1),opacity .45s ease,filter .45s ease;will-change:transform}
+.cf-card img{display:block;width:100%;height:100%;object-fit:contain;border-radius:16px;border:2.5px solid rgba(255,255,255,.85);background:var(--card);-webkit-user-drag:none;box-sizing:border-box}
+.cf-card.on img{border-color:#fff;box-shadow:8px 8px 0 var(--lime)}
+.cf-card .vb{position:absolute;inset-inline-end:14px;bottom:14px}
+.cf-card:focus-visible{outline:3px solid var(--lime);outline-offset:4px;border-radius:16px}
+.cf-arrow{position:absolute;top:50%;transform:translateY(-50%);z-index:30;width:56px;height:56px;border-radius:50%;border:3px solid #1A1A1A;
+  font:800 26px/1 var(--body);cursor:pointer;display:grid;place-items:center;box-shadow:4px 4px 0 rgba(0,0,0,.55);transition:transform .15s ease}
+.cf-arrow:hover{transform:translateY(-50%) scale(1.08)}
+.cf-arrow:active{transform:translateY(-50%) scale(.96)}
+.cf-arrow:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#cfPrev{inset-inline-start:14px;background:var(--lime);color:#1A1A1A}
+#cfNext{inset-inline-end:14px;background:var(--mag);color:#fff}
+[dir="ltr"] .cf-arrow span{display:inline-block;transform:scaleX(-1)}
+.cf-info{display:grid;min-width:0}
+.cf-info-item{grid-area:1/1;opacity:0;pointer-events:none;transform:translateY(14px);transition:opacity .4s ease,transform .4s ease;visibility:hidden}
+.cf-info-item.on{opacity:1;pointer-events:auto;transform:none;visibility:visible}
+@media (max-width:900px){.cf-in{grid-template-columns:1fr;gap:4px;padding:20px 18px}.cf-stage{height:470px;order:-1}.cf-card{height:440px;width:min(340px,62%)}}
+@media (max-width:560px){.cf-in{padding:16px 10px}.cf-stage{height:400px}.cf-card{height:372px;width:64%}.cf-arrow{width:48px;height:48px;font-size:22px}#cfPrev{inset-inline-start:6px}#cfNext{inset-inline-end:6px}.cf-info-item .sl-info p{display:none}}
+@media (prefers-reduced-motion:reduce){.cf-card,.cf-info-item,.cf-arrow{transition:none}}
+
 .trk{display:flex;transition:transform .75s cubic-bezier(.7,0,.2,1);will-change:transform}
 .trk.drag{transition:none}
 .sl{flex:0 0 100%;min-width:0;padding:26px 30px;position:relative;box-sizing:border-box}
@@ -898,10 +924,7 @@ function paint() {
   if (!list.length) { $('#show').innerHTML = `<div class="soonbox"><b>مفيش شغل بالاختيار ده لسه</b>جرّب توسّع الفلاتر، أو <button class="btn lime sm" type="button" id="wReset">شوف كل الشغل</button> أو <a href="https://wa.me/${WA}?text=${encodeURIComponent('مرحبًا FOLD، عايز أشوف أمثلة من شغلكم في ' + cur[2])}" target="_blank" rel="noopener">كلّمنا واتساب</a> وهنبعت لك أمثلة.</div>`; const rb = $('#wReset'); if (rb) rb.onclick = () => { IND = 'all'; SUB = 'all'; paint(); }; return; }
   const imgsOf = p => [p.cover_path, ...(p.gallery || []).map(g => g.path)].filter(m => m && !isVid(m));
   const pad = n => String(n).padStart(2, '0');
-  $('#show').innerHTML = `<div class="csv" id="sv"><div class="trk" id="trk">${list.map((p, i) => {
-      const im = imgsOf(p);
-      return `<article class="sl c-${esc(p.category)}" aria-roledescription="slide" aria-label="${i + 1} / ${list.length}">
-        <div class="sl-in"><div class="sl-info">
+  const infoOf = (p, i) => `<div class="cf-info-item" data-info="${i}"><div class="sl-info">
           <span class="sl-no">${pad(i + 1)}<small> / ${pad(list.length)}</small></span>
           ${p.featured ? '<span class="sl-hero">⭐ عمل مميز</span>' : ''}
           <span class="cat">${esc([SUBS[p.subcat] ? SUBS[p.subcat][0] : CATS[p.category] || p.category, INDS[p.industry]].filter(Boolean).join(' · '))}</span>
@@ -909,38 +932,52 @@ function paint() {
           <div class="cl" data-vwslot="${p.id}">${esc([p.client, p.year].filter(Boolean).join(' · '))}${viewsHtml(p)}</div>
           ${p.summary ? `<p>${esc(window.FOLD_I18N?FOLD_I18N.pick(p,"summary"):p.summary)}</p>` : ''}
           ${toolsHtml(p)}
-          <button class="btn lime sm" data-p="${p.id}">${p.video_url ? (p.category === 'aiad' ? '▶ شغّل الإعلان' : '▶ شغّل الفيديو') : p.category === 'social' ? 'شوف الحملة كاملة' : 'شوف المشروع كامل'}${!p.video_url && im.length > 1 ? ` · ${im.length} ${p.category === 'social' ? 'تصميم' : 'صورة'}` : ''}</button>
-        </div>
-        <div class="sl-imgs">${im.slice(0, 3).map(m => `<img src="${esc(sm(pub(m), 's'))}" ${imgFb(pub(m))} alt="${esc(window.FOLD_I18N?FOLD_I18N.pick(p,"title"):p.title)}" loading="${i < 2 ? 'eager' : 'lazy'}" decoding="async" draggable="false" data-p="${p.id}">`).join('') || `<span class="ph">${esc(window.FOLD_I18N?FOLD_I18N.pick(p,"title"):p.title)}</span>`}${p.video_url && im.length ? '<b class="vb" aria-hidden="true">▶</b>' : ''}</div></div>
-      </article>`; }).join('')}</div></div>
+          <button class="btn lime sm" data-p="${p.id}">${p.video_url ? (p.category === 'aiad' ? '▶ شغّل الإعلان' : '▶ شغّل الفيديو') : p.category === 'social' ? 'شوف الحملة كاملة' : 'شوف المشروع كامل'}${!p.video_url && imgsOf(p).length > 1 ? ` · ${imgsOf(p).length} ${p.category === 'social' ? 'تصميم' : 'صورة'}` : ''}</button>
+        </div></div>`;
+  $('#show').innerHTML = `<div class="csv" id="sv"><div class="cf-in">
+      <div class="cf-info">${list.map(infoOf).join('')}</div>
+      <div class="cf-stage" id="cfStage" role="group" aria-roledescription="carousel" aria-label="معرض الأعمال">
+        ${list.map((p, i) => { const c = cover(p); return `<button type="button" class="cf-card" data-i="${i}" data-p="${p.id}" aria-label="${esc(window.FOLD_I18N?FOLD_I18N.pick(p,"title"):p.title)}">${c ? `<img src="${esc(sm(pub(c), 's'))}" ${imgFb(pub(c))} alt="${esc(window.FOLD_I18N?FOLD_I18N.pick(p,"title"):p.title)}" loading="${i < 3 ? 'eager' : 'lazy'}" decoding="async" draggable="false">` : `<span class="ph">${esc(window.FOLD_I18N?FOLD_I18N.pick(p,"title"):p.title)}</span>`}${p.video_url ? '<b class="vb" aria-hidden="true">▶</b>' : ''}</button>`; }).join('')}
+        ${list.length > 1 ? `<button type="button" class="cf-arrow" id="cfPrev" aria-label="اللي قبله"><span aria-hidden="true">→</span></button>
+        <button type="button" class="cf-arrow" id="cfNext" aria-label="اللي بعده"><span aria-hidden="true">←</span></button>` : ''}
+      </div>
+    </div></div>
     <div class="ctl">
       <button id="shPrev" aria-label="اللي قبله">→</button>
       <button id="shPlay" aria-label="إيقاف">&#10074;&#10074;</button>
       <button id="shNext" aria-label="اللي بعده">←</button>
       <span class="cnt"><b id="shN">1</b> / ${list.length}</span>
-      <span class="hint">اسحب للتنقل بين الأعمال</span>
+      <span class="hint">اسحب أو دوس على السهم للتنقل بين الأعمال</span>
     </div>
     <div class="thumbs" id="thumbs">${list.map((p, i) => { const c = cover(p); return `<button class="th" data-i="${i}" aria-label="${esc(window.FOLD_I18N?FOLD_I18N.pick(p,"title"):p.title)}"><div class="ti">${c ? `<img src="${esc(sm(pub(c), 't'))}" ${imgFb(pub(c))} alt="" loading="lazy" decoding="async">` : ''}${p.video_url ? '<i class="vbs">▶</i>' : ''}${VIEWS[p.id] ? `<i class="vbv" data-vw="${p.id}">👁 <b>${fmtV(VIEWS[p.id])}</b></i>` : ''}</div><span>${esc(window.FOLD_I18N?FOLD_I18N.pick(p,"title"):p.title)}</span><i></i></button>`; }).join('')}</div>`;
-  document.querySelectorAll('.sl-imgs img').forEach(im => { const f = () => { if (im.naturalWidth > im.naturalHeight * 1.3) im.closest('.sl').classList.add('wide'); }; im.complete ? f() : im.addEventListener('load', f); });
-  const sv = $('#sv'), trk = $('#trk');
-  $('#shPrev').onclick = () => shGo(SH.i - 1, true);
-  $('#shNext').onclick = () => shGo(SH.i + 1, true);
+  const sv = $('#sv'), stage = $('#cfStage');
+  const goPrev = () => shGo(SH.i - 1, true), goNext = () => shGo(SH.i + 1, true);
+  $('#shPrev').onclick = goPrev;
+  $('#shNext').onclick = goNext;
+  if ($('#cfPrev')) $('#cfPrev').onclick = goPrev;
+  if ($('#cfNext')) $('#cfNext').onclick = goNext;
   $('#shPlay').onclick = () => { SH.paused = !SH.paused; shPlayBtn(); };
   document.querySelectorAll('.th').forEach(b => b.onclick = () => shGo(+b.dataset.i, true));
   sv.onmouseenter = () => SH.hover = true; sv.onmouseleave = () => SH.hover = false;
-  // drag / swipe
+  // drag / swipe on the stage: cards follow the finger, then flip or settle back
   let sx = 0, sy = 0, dx = 0, drag = false, moved = false;
-  sv.addEventListener('pointerdown', e => { if (e.button) return; sx = e.clientX; sy = e.clientY; dx = 0; drag = true; moved = false; });
+  stage.addEventListener('pointerdown', e => { if (e.button || e.target.closest('.cf-arrow')) return; sx = e.clientX; sy = e.clientY; dx = 0; drag = true; moved = false; });
   addEventListener('pointermove', e => {
     if (!drag) return; dx = e.clientX - sx;
-    if (!moved && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(e.clientY - sy)) { moved = true; trk.classList.add('drag'); }
-    if (moved) trk.style.transform = `translateX(calc(${SH.i * 100}% + ${dx}px))`;
+    if (!moved && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(e.clientY - sy)) moved = true;
+    if (moved) stage.style.setProperty('--drag', Math.max(-160, Math.min(160, dx)) + 'px');
   });
-  const end = () => { if (!drag) return; drag = false; trk.classList.remove('drag');
-    if (moved && Math.abs(dx) > 50) shGo(SH.i + (dx > 0 ? 1 : -1), true); else shGo(SH.i);
-    if (moved) { sv.dataset.moved = 1; setTimeout(() => delete sv.dataset.moved, 50); } };
+  const end = () => { if (!drag) return; drag = false; stage.style.removeProperty('--drag');
+    if (moved && Math.abs(dx) > 50) { const rtl = document.documentElement.dir !== 'ltr'; shGo(SH.i + ((dx > 0) === rtl ? 1 : -1), true); }
+    if (moved) { sv.dataset.moved = 1; setTimeout(() => delete sv.dataset.moved, 80); } };
   addEventListener('pointerup', end); addEventListener('pointercancel', end);
-  document.querySelectorAll('#show [data-p]').forEach(b => b.onclick = () => { if (!sv.dataset.moved) openP(b.dataset.p); });
+  // center card opens the project; a neighbour card flips to it
+  document.querySelectorAll('.cf-card').forEach(card => card.onclick = () => {
+    if (sv.dataset.moved) return;
+    const i = +card.dataset.i;
+    if (i === SH.i) openP(card.dataset.p); else shGo(i, true);
+  });
+  document.querySelectorAll('.cf-info-item [data-p]').forEach(b => b.onclick = () => openP(b.dataset.p));
   if ('IntersectionObserver' in window) new IntersectionObserver(es => SH.vis = es[0].isIntersecting, {threshold:.25}).observe(sv);
   shGo(0); shPlayBtn();
   if (!SH.raf) { let last = performance.now(); const tick = t => { const dt = t - last; last = t;
@@ -954,16 +991,35 @@ function shPlayBtn() { const b = $('#shPlay'); if (!b) return; b.innerHTML = SH.
 function shGo(i, user) {
   const n = SH.list.length; if (!n) return;
   SH.i = (i % n + n) % n; SH.el = 0;
-  const trk = $('#trk'); if (!trk) return;
-  trk.style.transform = `translateX(${SH.i * 100}%)`;
-  document.querySelectorAll('.sl').forEach((s, k) => { s.classList.toggle('on', k === SH.i); s.setAttribute('aria-hidden', k !== SH.i); if ('inert' in s) s.inert = k !== SH.i; });
+  const rtl = document.documentElement.dir !== 'ltr';
+  document.querySelectorAll('.cf-card').forEach((card, k) => {
+    let d = k - SH.i;
+    if (d > n / 2) d -= n; else if (d < -n / 2) d += n;   // shortest circular distance
+    const ad = Math.abs(d);
+    card.style.setProperty('--d', (rtl ? -d : d));        // next sits on the forward side
+    card.style.setProperty('--s', ad === 0 ? 1 : ad === 1 ? .72 : .52);
+    card.style.opacity = ad === 0 ? 1 : ad === 1 ? .82 : ad === 2 ? .35 : 0;
+    card.style.filter = ad === 0 ? 'none' : 'brightness(.55) saturate(.8)';
+    card.style.zIndex = 20 - ad;
+    card.style.pointerEvents = ad <= 1 ? 'auto' : 'none';
+    card.classList.toggle('on', ad === 0);
+    card.setAttribute('aria-hidden', ad > 1);
+    card.tabIndex = ad <= 1 ? 0 : -1;
+  });
+  document.querySelectorAll('.cf-info-item').forEach((el, k) => {
+    el.classList.toggle('on', k === SH.i);
+    el.setAttribute('aria-hidden', k !== SH.i);
+    if ('inert' in el) el.inert = k !== SH.i;
+  });
   document.querySelectorAll('.th').forEach((t, k) => { t.classList.toggle('on', k === SH.i); if (k !== SH.i) t.style.setProperty('--p', 0); });
-  $('#shN').textContent = SH.i + 1;
+  const nEl = $('#shN'); if (nEl) nEl.textContent = SH.i + 1;
   const th = document.querySelector('.th.on'), box = $('#thumbs');
   if (th && box) box.scrollTo({left: th.offsetLeft - box.clientWidth / 2 + th.clientWidth / 2, behavior:'smooth'});
 }
 addEventListener('keydown', e => { if ($('#ov') || $('#rqov') || !SH.vis || /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName)) return;
-  if (e.key === 'ArrowLeft') shGo(SH.i + 1, true); else if (e.key === 'ArrowRight') shGo(SH.i - 1, true); });
+  const rtl = document.documentElement.dir !== 'ltr';
+  if (e.key === 'ArrowLeft') shGo(SH.i + (rtl ? 1 : -1), true);
+  else if (e.key === 'ArrowRight') shGo(SH.i + (rtl ? -1 : 1), true); });
 
 const DEF_PRICES = {packages:[]};
 let PR = DEF_PRICES, WA = '201144158832', MAIL = '', FB = 'https://www.facebook.com/profile.php?id=61597621763678', IG = 'https://www.instagram.com/foldcreativestudio10/';
