@@ -547,7 +547,7 @@ h1,h2,h3,p{overflow-wrap:break-word}
 .subs button span{display:flex;flex-direction:column;line-height:1.15;text-align:start}.subs button small{font:600 10.5px/1.1 var(--body);opacity:.7;direction:ltr;text-align:end}
 @media (prefers-reduced-motion:reduce){.fi *,.fi3{animation:none!important;transition:none!important}}
 
-/* --- audit 2026-12-21: portfolio grid, audience switcher, plan finder, comparison, sticky mobile CTA --- */
+/* --- audit 2026-12-21: portfolio grid, audience switcher, consultation card, comparison, sticky mobile CTA --- */
 .btn.mag{background:#D6006E}
 .aud{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 14px}
 .aud b{font:400 18px Lalezar,var(--body)}
@@ -562,32 +562,20 @@ h1,h2,h3,p{overflow-wrap:break-word}
 .wcard p{margin:6px 0 0;font-size:14.5px;font-weight:600;opacity:.85;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .wcard .cat{font-size:12.5px;font-weight:800;opacity:.75}
 .wcard .feat{display:inline-block;background:var(--lime);color:#1A1A1A;border:2px solid var(--ch);border-radius:999px;padding:0 10px;font-size:12.5px;font-weight:800}
-.finder{border:3px solid var(--ch);border-radius:22px;background:var(--card);box-shadow:6px 6px 0 var(--shc);margin:6px 0 26px;display:grid;grid-template-columns:1fr 1.1fr;overflow:hidden}
-.finder .fconsult{background:var(--vio);color:#fff;padding:28px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:12px;background-image:repeating-linear-gradient(-45deg,transparent 0 22px,rgba(231,255,0,.08) 22px 26px)}
+.finder{border:3px solid var(--ch);border-radius:22px;background:var(--vio);color:#fff;box-shadow:6px 6px 0 var(--shc);margin:6px 0 26px;overflow:hidden;background-image:repeating-linear-gradient(-45deg,transparent 0 22px,rgba(231,255,0,.08) 22px 26px)}
+.finder .fconsult{padding:34px 36px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px}
 .finder .fconsult .kk{display:inline-block;background:var(--lime);color:#1A1A1A;border:2px solid #1A1A1A;border-radius:999px;padding:1px 14px;font:400 17px Lalezar,var(--body);transform:rotate(-2deg)}
-.finder .fconsult h3{font-size:clamp(30px,3.4vw,40px);line-height:1.25;margin:0}
+.finder .fconsult h3{font-size:clamp(30px,3.6vw,44px);line-height:1.25;margin:0;max-width:22em}
 .finder .fconsult h3 span{color:var(--lime)}
-.finder .fconsult p{margin:0;font-weight:700;font-size:16.5px;line-height:1.8;max-width:34em}
-.finder .fconsult .act{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.finder .fconsult p{margin:0;font-weight:700;font-size:16.5px;line-height:1.8;max-width:46em}
+.finder .fsteps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:100%;max-width:880px;margin:8px 0 2px;padding:0;list-style:none}
+.finder .fsteps li{background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.35);border-radius:16px;padding:16px 14px;font-weight:800;font-size:16px;line-height:1.6;display:flex;flex-direction:column;align-items:center;gap:9px}
+.finder .fsteps .n{width:34px;height:34px;flex:none;border-radius:50%;background:var(--lime);color:#1A1A1A;border:2px solid #1A1A1A;display:grid;place-items:center;font:400 19px/1 Lalezar,var(--body)}
+.finder .fconsult .act{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:8px}
 .finder .fconsult .act .btn{min-height:52px;font-size:19px;padding:10px 24px}
-.finder .fconsult .act .btn:focus-visible,.finder .fres .btn:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
-.finder .fquiz{padding:22px 26px;border-inline-start:3px solid var(--ch)}
-.finder .fquiz h4{font:400 25px/1.25 Lalezar,var(--body);margin:0 0 2px}
-.finder .fquiz .sub{margin:0;font-weight:700;opacity:.8;font-size:14.5px}
-.finder .fq{margin:14px 0 0}
-.finder .fq b{display:block;margin-bottom:8px}
-.finder .ch{display:flex;gap:8px;flex-wrap:wrap}
-.finder .ch label{cursor:pointer}
-.finder .ch input{position:absolute;opacity:0}
-.finder .ch span{display:inline-flex;align-items:center;min-height:44px;border:2.5px solid var(--ch);border-radius:999px;padding:8px 16px;font-weight:700;background:var(--card)}
-.finder .ch input:checked+span{background:var(--vio);color:#fff}
-.finder .ch input:focus-visible+span{outline:3px solid var(--mag);outline-offset:2px}
-.finder .fres{margin-top:16px;border-top:2px dashed var(--ch15);padding-top:14px}
-.finder .fres .act{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.finder .fres .act .btn{min-height:44px}
-@media (max-width:860px){.finder{grid-template-columns:1fr}.finder .fconsult{padding:24px 20px}.finder .fquiz{border-inline-start:0;border-top:3px solid var(--ch);padding:20px}}
+.finder .fconsult .act .btn:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+@media (max-width:860px){.finder .fconsult{padding:26px 20px}.finder .fsteps{grid-template-columns:1fr}.finder .fsteps li{flex-direction:row;text-align:start;padding:13px 16px}}
 .pk .who{font-weight:800;font-size:14.5px;margin:8px 0 2px}
-.pk.hl{outline:4px solid var(--mag);outline-offset:3px}
 .cmp{margin:26px 0 6px;border:3px solid var(--ch);border-radius:20px;background:var(--card);padding:6px 20px 16px}
 .cmp summary{font:400 24px Lalezar,var(--body);cursor:pointer;padding:12px 0;min-height:44px}
 .cmp .tw{overflow-x:auto}
@@ -988,34 +976,11 @@ function paintPrices() {
   const groups = [...new Set(pk.map(p => p.group || 'full'))];
   setTimeout(() => document.querySelectorAll('[data-req]').forEach(b => b.onclick = () => reqForm(b.dataset.req, b.dataset.price)));
   $('#pkGroups').innerHTML = groups.map(g => `<h3 class="pkh">${esc((GROUPS[g] || [g])[0])}</h3>${GROUPS[g] ? `<p class="pksub">${esc(GROUPS[g][1])}</p>` : ''}<div class="pkgrid">${pk.filter(p => (p.group || 'full') === g).map(card).join('')}</div>`).join('');
-  paintFinder(pk); paintCompare(pk);
+  paintFinder(); paintCompare(pk);
 }
-function paintFinder(pk) {
+function paintFinder() {
   const box = $('#finder'); if (!box || box.dataset.done) return; box.dataset.done = 1;
-  const q = (name, title, opts) => `<div class="fq"><b>${title}</b><div class="ch">${opts.map(o => `<label><input type="radio" name="${name}" value="${esc(o[0])}"><span>${esc(o[1])}</span></label>`).join('')}</div></div>`;
-  box.innerHTML = `<div class="fconsult"><span class="kk">🎁 استشارة مجانية</span><h3>مش متأكد أنهي خطة تناسبك؟ <span>دي شغلانة الاستشارة المجانية</span></h3><p>سيبها علينا: احجز استشارة مجانية، هنسمع منك ونفهم براندك ونرشح لك الخطة الأنسب — أو نفصّل لك واحدة على مقاسك، من غير أي التزام.</p><div class="act"><button class="btn lime" type="button" data-consult>احجز استشارتك المجانية</button><a class="btn" id="fWa" href="https://wa.me/${WA}?text=${encodeURIComponent('أهلًا FOLD، عايز استشارة مجانية عشان أعرف أنهي خطة تناسب براندي')}" target="_blank" rel="noopener">كلّمنا واتساب</a></div></div><div class="fquiz"><h4>أو جاوب 3 أسئلة سريعة وهنرشح لك</h4><p class="sub">لو حابب ترشيح سريع قبل ما تكلمنا.</p>`
-    + q('fgoal', '1) إيه هدفك الأهم دلوقتي؟', [['presence','حضور ثابت ومنتظم'],['sales','مبيعات ورسايل أكتر'],['launch','إطلاق أو توسّع']])
-    + q('fvid', '2) محتاج فيديو وريلز؟', [['design','تصاميم بس'],['reels','تصاميم + ريلز'],['campaign','حملة كاملة بإعلان فيديو']])
-    + q('fsize', '3) حجم نشاطك إيه؟', [['small','براند صغير أو فرع واحد'],['mid','منتجات أو فروع كتير'],['large','شركة متوسطة أو كبيرة']])
-    + `<div class="fres" id="fres" aria-live="polite"><span style="font-weight:700">اختار إجاباتك والتوصية هتظهر هنا.</span></div></div>`;
-  const pick = n => (box.querySelector(`input[name="${n}"]:checked`) || {}).value;
-  box.addEventListener('change', () => {
-    const goal = pick('fgoal'), vid = pick('fvid'), size = pick('fsize');
-    if (!goal || !vid || !size) return;
-    const find = (...names) => names.map(n => pk.find(x => x.name === n || x.id === n)).find(Boolean);
-    let plan = find('النمو', 'growth', 'Growth'), why = 'محتوى شهري متوازن بين التصاميم والريلز وإعلان فيديو قصير.';
-    if (vid === 'design') { plan = find('الأساس', 'base', size === 'small' ? 'Design 8' : 'Design 12', 'Design 12', 'Design 8'); why = 'تركيزك على التصاميم الثابتة من غير فيديو.'; }
-    else if (vid === 'campaign' || size === 'large' || goal === 'launch') { plan = find('القيادة', 'leadership', 'Fold Pro'); why = 'حملة شهرية متكاملة مع إعلان فيديو سينمائي وأولوية في التسليم.'; }
-    else if (size === 'small' && goal === 'presence') { plan = find('النمو', 'growth', 'Starter'); why = 'بداية منتظمة بحضور شهري ثابت ومحتوى كامل.'; }
-    const name = plan ? plan.name : '';
-    const res = $('#fres');
-    if (!plan) { res.innerHTML = `<b>بنرشح لك الاستشارة المجانية</b> عشان نبني لك خطة مخصصة. <button class="btn lime sm" type="button" data-consult>احجز استشارتك المجانية</button>`; return; }
-    res.innerHTML = `<b>بنرشح لك خطة ${esc(name)} — $${esc(plan.price)} شهريًا.</b> <span>${esc(why)}</span><div class="act"><button class="btn lime sm" type="button" id="fGo">اطلب خطة ${esc(name)}</button><button class="btn sm" type="button" data-consult>أكّد الترشيح في استشارة مجانية</button></div>`;
-    $('#fGo').onclick = () => reqForm(name, plan.price);
-    document.querySelectorAll('.pk').forEach(el => el.classList.toggle('hl', el.dataset.plan === name));
-    const cardEl = document.querySelector(`.pk[data-plan="${name}"]`);
-    if (cardEl) cardEl.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block:'center'});
-  });
+  box.innerHTML = `<div class="fconsult"><span class="kk">🎁 استشارة مجانية</span><h3>مش متأكد أنهي خطة تناسبك؟ <span>دي شغلانة الاستشارة المجانية</span></h3><p>سيبها علينا: احجز استشارة مجانية، هنسمع منك ونفهم براندك ونرشح لك الخطة الأنسب — أو نفصّل لك واحدة على مقاسك، من غير أي التزام.</p><ol class="fsteps"><li><span class="n">1</span>نسمع منك</li><li><span class="n">2</span>نشخّص وضع براندك</li><li><span class="n">3</span>نرشح لك الخطة الأنسب أو نفصّل لك واحدة</li></ol><div class="act"><button class="btn lime" type="button" data-consult>احجز استشارتك المجانية</button><a class="btn" id="fWa" href="https://wa.me/${WA}?text=${encodeURIComponent('أهلًا FOLD، عايز استشارة مجانية عشان أعرف أنهي خطة تناسب براندي')}" target="_blank" rel="noopener">كلّمنا واتساب</a></div></div>`;
 }
 function paintCompare(pk) {
   const box = $('#cmpBox'); if (!box) return;
