@@ -99,6 +99,18 @@ footer a{color:inherit}
 .xin{margin-top:10px}
 .chips .oth span{border-style:dashed}
 footer{text-align:center;color:var(--mut);font-size:14px;padding:0 16px 30px}
+
+/* responsive header bar */
+.tbar{flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 28px)}
+.tosite{white-space:nowrap;min-height:40px;display:inline-flex;align-items:center}
+@media (max-width:640px){
+  header{padding-top:16px}
+  .tbar{position:relative;top:auto;inset-inline-end:auto;max-width:none;margin-bottom:16px;gap:8px}
+  .hin{gap:12px}
+  .hin img{width:72px;height:72px}
+  .hin>div{flex:1 1 200px;min-width:0}
+}
+@media (max-width:380px){.tosite{padding:6px 10px;font-size:14px}}
 </style>
 </head>
 <body>

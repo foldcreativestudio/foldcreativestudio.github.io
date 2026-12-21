@@ -617,6 +617,44 @@ h1,h2,h3,p{overflow-wrap:break-word}
 .ftst .ftbar{position:absolute;bottom:0;inset-inline-start:0;width:100%;height:5px;background:var(--mag);transform-origin:100% 50%}
 @media (max-width:760px){.ftst{inset-inline:10px;width:auto;bottom:calc(76px + env(safe-area-inset-bottom,0px))}}
 @media (prefers-reduced-motion:reduce){.ftst{transition:none}}
+
+/* --- responsive header (2026-12-21): no cropped logo, no wrapped pills --- */
+html{scroll-padding-top:78px}
+.top .wrap{min-width:0}
+.top .brand,.top nav,.top [data-lang-slot],.top [data-theme-slot],.top .btn{flex:none}
+.top .btn{white-space:nowrap;line-height:1.2;min-height:42px}
+.top .tx-short{display:none}
+.top .wrap{max-width:1320px;gap:10px}
+.brand b{font-size:20px}
+.top nav a{padding:6px 8px;font-size:16px}
+.top .btn{padding:7px 13px;font-size:15px}
+@media (max-width:1280px){
+  .top nav{display:none}
+  .top [data-lang-slot]{margin-inline-start:auto}
+}
+@media (max-width:900px){.top .btn{margin-inline-start:0}}
+@media (max-width:860px){
+  .top .tx-full{display:none}
+  .top .tx-short{display:inline}
+  .top .btn.acct .tx{display:none}
+  .top .btn.acct{padding:7px 12px}
+  .brand b{font-size:18px}
+  .brand img{width:40px;height:40px}
+}
+@media (max-width:640px){
+  .top .wrap{gap:8px;padding:0 12px}
+  .top .brand b{display:none}
+  .top .btn{padding:7px 12px;font-size:15px}
+}
+@media (max-width:560px){
+  html{scroll-padding-top:122px}
+  .top .wrap{height:auto;flex-wrap:wrap;padding-top:8px;padding-bottom:8px;row-gap:8px}
+  .top [data-lang-slot]{margin-inline-start:auto}
+  .top .btn.hbrief,.top .btn.hconsult{order:10;flex:1 1 0;justify-content:center;min-height:44px}
+  .top .btn.hbrief{display:inline-flex}
+  .top .tx-full{display:inline}
+  .top .tx-short{display:none}
+}
 </style>
 </head>
 <body>
@@ -624,7 +662,7 @@ h1,h2,h3,p{overflow-wrap:break-word}
 <header class="top"><div class="wrap">
   <a class="brand" href="#top"><img src="team/logo.png" alt="FOLD"><b>FOLD <span>STUDIO</span></b></a>
   <nav><a href="#work">أعمالنا</a><a href="#about">من نحن</a><a href="#services">خدماتنا</a><a href="#prices">الخطط</a><a href="#process">كيف نعمل</a></nav>
-  <span data-lang-slot></span><span data-theme-slot></span><a class="btn acct" href="account/" id="topAcct">👤<span class="tx"> حسابي</span></a><a class="btn hbrief" href="brief/">املأ بريف مشروعك</a><a class="btn lime" href="#consult" id="topBrief" data-consult>استشارة مجانية</a>
+  <span data-lang-slot></span><span data-theme-slot></span><a class="btn acct" href="account/" id="topAcct">👤<span class="tx"> حسابي</span></a><a class="btn hbrief" href="brief/" aria-label="املأ بريف مشروعك"><span class="tx-full">املأ بريف مشروعك</span><span class="tx-short">البريف</span></a><a class="btn lime hconsult" href="#consult" id="topBrief" data-consult aria-label="استشارة مجانية"><span class="tx-full">استشارة مجانية</span><span class="tx-short">استشارة</span></a>
 </div></header>
 
 <div class="hero" id="top"><div class="wrap">

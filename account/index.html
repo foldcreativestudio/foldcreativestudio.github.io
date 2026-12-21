@@ -164,6 +164,24 @@ h1,h2,h3,p,li{overflow-wrap:break-word}
 @media (max-width:440px){.top .brand b{display:none}}
 .f.pfg{grid-template-columns:repeat(auto-fit,minmax(min(100%,11em),1fr))!important}
 :focus-visible{outline:3px solid var(--mag,#FF1E8A);outline-offset:2px}
+
+/* responsive header */
+html{scroll-padding-top:76px}
+.top .brand,.top [data-lang-slot],.top [data-theme-slot],.top .btn{flex:none}
+.top .btn{white-space:nowrap;line-height:1.2;min-height:42px}
+@media (max-width:640px){
+  .top .wrap{gap:8px;padding:0 12px}
+  .brand b{font-size:18px}
+  .brand img{width:38px;height:38px}
+  .top .btn{padding:6px 12px;font-size:15px}
+}
+@media (max-width:480px){.top .brand b{display:none}}
+@media (max-width:400px){
+  html{scroll-padding-top:118px}
+  .top .wrap{height:auto;flex-wrap:wrap;padding-top:8px;padding-bottom:8px;row-gap:8px}
+  .top .sp{display:none}
+  .top [data-lang-slot]{margin-inline-start:auto}
+}
 </style>
 </head>
 <body>
