@@ -231,21 +231,20 @@ section.s{padding:70px 0}
 .pkh{font-size:32px;margin:40px 0 8px}
 .pksub{margin:0 0 22px;color:var(--ch70);font-weight:600}
 .curtog-wrap{display:flex;justify-content:center;margin:26px 0 4px}
-.curtog{position:relative;display:grid;grid-template-columns:1fr 1fr;width:min(208px,100%);background:var(--card);border:3px solid var(--ch);border-radius:999px;box-shadow:5px 5px 0 var(--shc);padding:5px}
+.curtog{position:relative;display:grid;grid-template-columns:1fr 1fr;width:min(340px,100%);background:var(--card);border:3px solid var(--ch);border-radius:999px;box-shadow:5px 5px 0 var(--shc);padding:5px}
 .curtog::before{content:"";position:absolute;top:5px;bottom:5px;inset-inline-start:5px;width:calc(50% - 5px);background:var(--vio);border:2.5px solid var(--ch);border-radius:999px;transition:transform .38s cubic-bezier(.7,0,.2,1),background-color .38s ease}
 .curtog[data-active="USD"]::before{transform:translateX(-100%);background:var(--mag)}
-.curtog button{position:relative;z-index:1;border:0;background:none;color:var(--ch70);min-height:54px;padding:6px;border-radius:999px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:color .3s ease}
-.curtog button .sym{display:grid;place-items:center;width:44px;height:44px;border:2.5px solid currentColor;border-radius:50%;font:800 17px var(--body);line-height:1;letter-spacing:-.5px;transition:transform .3s cubic-bezier(.34,1.56,.64,1),background-color .3s ease,color .3s ease}
-.curtog button[data-cur="USD"] .sym{font:400 27px Lalezar,var(--body);letter-spacing:0}
-.curtog button:hover .sym{transform:scale(1.08)}
+.curtog button{position:relative;z-index:1;border:0;background:none;color:var(--ch70);min-height:50px;padding:6px 10px;border-radius:999px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;font:800 16.5px var(--body);white-space:nowrap;transition:color .3s ease}
+.curtog button .sym{font-weight:900;font-size:14px;opacity:.75;line-height:1}
+.curtog button[data-cur="USD"] .sym{font:400 21px Lalezar,var(--body)}
 .curtog button[aria-pressed="true"]{color:#fff}
-.curtog button[aria-pressed="true"] .sym{transform:scale(1.12);background:rgba(255,255,255,.16)}
+.curtog button[aria-pressed="true"] .sym{opacity:.9}
 .curtog button:focus-visible{outline:3px solid var(--mag);outline-offset:3px}
 .pk .amt{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 8px}
 .pk .amt b{font-variant-numeric:tabular-nums}
 .cur-flip .pk .amt b,.cur-flip .pk .was,.cur-flip .pk .save{animation:curFlip .35s ease both}
 @keyframes curFlip{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.curtog::before,.curtog button,.curtog button .sym{transition:none}.curtog button:hover .sym,.curtog button[aria-pressed="true"] .sym{transform:none}.cur-flip .pk .amt b,.cur-flip .pk .was,.cur-flip .pk .save{animation:none}}
+@media (prefers-reduced-motion:reduce){.curtog::before,.curtog button{transition:none}.cur-flip .pk .amt b,.cur-flip .pk .was,.cur-flip .pk .save{animation:none}}
 .offer{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--mag);color:#fff;border:3px solid var(--ch);border-radius:18px;padding:12px 18px;box-shadow:var(--sh);margin-bottom:6px}
 .offer b{font:400 24px Lalezar,var(--body)}
 .offer span{background:var(--chd);color:var(--lime);border-radius:999px;padding:3px 14px;font-weight:800;font-size:14px}
@@ -688,7 +687,7 @@ h1,h2,h3,p{overflow-wrap:break-word}
   <div class="sh"><span class="tag">خطط شهرية واضحة</span><h2>اختار الخطة اللي تناسب براندك</h2><p id="prNote">أسعار ثابتة من غير مفاجآت: اختار خطتك، ابعت بياناتك، وهنكلمك خلال 24 ساعة نأكد البدء.</p></div>
   <div class="offer" id="offer" hidden><b id="offerT"></b><div class="cdn" id="cdn" aria-live="off"></div><span id="offerD"></span></div>
   <div class="perks" id="perks"></div>
-  <div class="curtog-wrap"><div class="curtog" id="curTog" role="group" aria-label="عملة عرض الأسعار" data-active="EGP"><button type="button" data-cur="EGP" aria-pressed="true" aria-label="الأسعار بالجنيه المصري" title="جنيه مصري"><span class="sym" aria-hidden="true">ج.م</span></button><button type="button" data-cur="USD" aria-pressed="false" aria-label="الأسعار بالدولار" title="دولار"><span class="sym" aria-hidden="true">$</span></button></div></div>
+  <div class="curtog-wrap"><div class="curtog" id="curTog" role="group" aria-label="عملة عرض الأسعار" data-active="EGP"><button type="button" data-cur="EGP" aria-pressed="true" aria-label="الأسعار بالجنيه المصري"><span class="sym" aria-hidden="true">ج.م</span>الجنيه المصري</button><button type="button" data-cur="USD" aria-pressed="false" aria-label="الأسعار بالدولار"><span class="sym" aria-hidden="true">$</span>الدولار</button></div></div>
   <div id="pkGroups"></div>
   <div class="finder" id="finder"></div>
   <div class="cplan"><span class="ic">🎯</span><div><h3>مش لاقي خطة على مقاسك؟ نعملّك خطة مخصصة</h3><p>لو احتياجك أكبر أو مختلف — فروع كتير، إطلاق منتج، أو تغليف وهوية مع المحتوى — احجز استشارة مجانية وهنبني لك خطة مخصصة بسعر ثابت يتحدد قبل البدء، ومن غير أي التزام.</p></div><button class="btn" type="button" data-consult>احجز استشارتك المجانية</button></div>
@@ -939,14 +938,14 @@ const DB_COPY = {
   'الشهر الأول نبني فيه شكل العلامة ونفهم جمهورك، والثاني نختبر ونطوّر ما يعمل، وفي الثالث يصبح المحتوى منظومة مستقرة قابلة للقياس والتحسين.':'الشهر الأول بنبني شكل البراند ونفهم جمهورك، والتاني بنجرّب ونطوّر اللي شغال، وفي التالت المحتوى بيبقى منظومة ثابتة بتتقاس وتتحسّن.'
 };
 const dbCopy = t => DB_COPY[String(t || '').trim()] || t;
-/* EGP display prices are fixed approved values (not live FX); USD remains the server/order currency. */
-const EGP_PRICES = {starter:4800, growth:8000, 'fold-pro':10800, 'design-8':1600, 'design-12':2000, 'design-20':2650,
-  Starter:4800, Growth:8000, 'Fold Pro':10800, 'Design 8':1600, 'Design 12':2000, 'Design 20':2650};
+/* EGP display price auto-calculates from the live USD price (dashboard edits flow through);
+   USD remains the server/order currency. Rate 54.3, rounded to the nearest 50. */
+const EGP_RATE = 54.3;
 let CUR = 'EGP';
 try { const savedCur = localStorage.getItem('fold-currency'); if (savedCur === 'EGP' || savedCur === 'USD') CUR = savedCur; } catch (e) {}
 const fmtNum = n => Number(n).toLocaleString('en-US');
-const planEgp = p => +(p && p.price_egp) || EGP_PRICES[p && p.id] || EGP_PRICES[p && p.name] || Math.round((+p.price * 54.3) / 50) * 50;
-const egpFor = (p, usd) => +usd === +p.price ? planEgp(p) : Math.round((planEgp(p) * +usd / +p.price) / 50) * 50;
+const egpFor = (p, usd) => Math.round(((usd == null ? +p.price : +usd) * EGP_RATE) / 50) * 50;
+const planEgp = p => egpFor(p, +p.price);
 const money = (p, usd) => CUR === 'EGP' ? fmtNum(egpFor(p, usd == null ? p.price : usd)) + ' جنيه' : '$' + fmtNum(usd == null ? p.price : usd);
 function paintCurrency() {
   const tog = $('#curTog'); if (!tog) return;
