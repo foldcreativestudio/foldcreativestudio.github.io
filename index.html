@@ -583,13 +583,15 @@ h1,h2,h3,p{overflow-wrap:break-word}
 .cmp th{font-family:Lalezar,var(--body);font-weight:400;font-size:19px}
 .mcta{display:none}
 @media (max-width:760px){
-  .mcta{display:flex;gap:10px;position:fixed;inset-inline:12px;bottom:12px;z-index:30}
-  .mcta .btn{flex:1;box-shadow:4px 4px 0 var(--shc)}
-  body{padding-bottom:76px}
+  .mcta{display:flex;gap:8px;position:fixed;inset-inline:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:30;transform:translateY(calc(100% + 28px));opacity:0;visibility:hidden;pointer-events:none;transition:transform .35s ease,opacity .3s ease,visibility 0s linear .35s}
+  .mcta.on{transform:none;opacity:1;visibility:visible;pointer-events:auto;transition:transform .35s ease,opacity .3s ease}
+  .mcta .btn{flex:1;min-height:48px;padding:8px 12px;font-size:17px;box-shadow:3px 3px 0 var(--shc)}
+  body{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+  html{scroll-padding-bottom:84px}
   .wgrid{grid-template-columns:1fr 1fr;gap:12px}
   .wcard img{height:150px}
 }
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.mcta{transition:none}}
 </style>
 </head>
 <body>
@@ -606,7 +608,7 @@ h1,h2,h3,p{overflow-wrap:break-word}
     <h1 id="tagline">محتوى وإعلانات تخلّي منتجك <em>أول اختيار</em> على الرف وعلى الشاشة</h1>
     <p>سوشيال ميديا كل شهر، إعلانات فيديو بالذكاء الاصطناعي، تغليف جاهز للطباعة، وهوية بصرية — لشركات المنتجات الغذائية والمطاعم والكافيهات في مصر والخليج.</p>
     <div class="cta"><a class="btn vio hc" href="#work">شوف شغلنا</a><button class="btn ch hc" type="button" data-consult>🎁 استشارة مجانية</button><a class="btn" href="brief/">ابعت طلب المشروع</a></div>
-    <p style="margin:14px 0 0;font-weight:700">مش عارف تبدأ منين؟ الاستشارة المجانية هتشخّص وضعك وتقترح الخطة المناسبة — من غير أي التزام. أو <a id="heroWa" href="https://wa.me/201144158832" target="_blank" rel="noopener">كلّمنا واتساب</a>.</p>
+    <p style="margin:14px 0 0;font-weight:700">خطتك مش جاهزة؟ نفصّلها لك. <a id="heroWa" href="https://wa.me/201144158832" target="_blank" rel="noopener" aria-label="كلّمنا واتساب">كلّمنا</a> في استشارة مجانية، وهنبني لك خطة على قد هدفك وميزانيتك بالظبط.</p>
   </div>
   <div class="hero-card">
     <img src="team/logo.png" alt="">
@@ -689,7 +691,7 @@ h1,h2,h3,p{overflow-wrap:break-word}
   <div class="cta"><button class="btn lime" type="button" data-consult>🎁 استشارة مجانية</button><a class="btn" href="brief/">ابعت طلب المشروع</a><a class="btn mag" id="endWa" href="https://wa.me/201144158832" target="_blank" rel="noopener">واتساب</a><a class="btn vio" id="endFb" href="https://www.facebook.com/profile.php?id=61597621763678" target="_blank" rel="noopener">فيسبوك</a><a class="btn" id="endIg" href="https://www.instagram.com/foldcreativestudio10/" target="_blank" rel="noopener">إنستجرام</a><a class="btn ch" id="endYt" href="https://www.youtube.com/@foldcreativestudio" target="_blank" rel="noopener">▶ يوتيوب</a></div>
   <div class="foot"><span>© <span id="yr"></span> FOLD Creative Studio</span><span>سوشيال ميديا · إعلانات AI · تغليف · هوية بصرية</span></div>
 </div></footer>
-<div class="mcta"><button class="btn ch" type="button" data-consult>🎁 استشارة مجانية</button><a class="btn mag" href="https://wa.me/201144158832" target="_blank" rel="noopener">واتساب</a></div>
+<div class="mcta" id="mcta" role="group" aria-label="إجراءات سريعة" aria-hidden="true"><button class="btn ch" type="button" data-consult>🎁 استشارة مجانية</button><a class="btn mag" href="https://wa.me/201144158832" target="_blank" rel="noopener" aria-label="كلّمنا واتساب">واتساب</a></div>
 <noscript><p style="padding:16px;font-weight:700">الموقع محتاج تفعيل JavaScript عشان يعرض الشغل والخطط. كلّمنا على <a href="https://wa.me/201144158832">واتساب</a>.</p></noscript>
 
 <script src="team/config.js"></script>
@@ -1406,6 +1408,54 @@ addEventListener('keydown', e => {
     const d = r && r.data; if (!d || !d.ends) return;
     if (d.used || Date.parse(d.ends) <= Date.parse(d.now)) document.getElementById('freeDesign').hidden = true;
   }).catch(() => {});
+})();
+</script>
+<script>
+/* mobile sticky CTA: appears only after the hero (which has its own CTAs) scrolls away;
+   hides at the footer, while any modal is open, and while a form field is focused */
+(function () {
+  var bar = document.getElementById('mcta');
+  if (!bar) return;
+  var hero = document.querySelector('.hero'), foot = document.querySelector('footer.end');
+  var pastHero = false, footVis = false, modalOpen = false, typing = false;
+  function update() {
+    var show = pastHero && !footVis && !modalOpen && !typing;
+    bar.classList.toggle('on', show);
+    bar.setAttribute('aria-hidden', show ? 'false' : 'true');
+  }
+  function checkModal() { modalOpen = !!document.querySelector('.ov,.fdp'); update(); }
+  if ('IntersectionObserver' in window && hero) {
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        if (e.target === hero) pastHero = !e.isIntersecting && e.boundingClientRect.top < 0;
+        if (e.target === foot) footVis = e.isIntersecting;
+      });
+      update();
+    }, {threshold: 0});
+    io.observe(hero);
+    if (foot) io.observe(foot);
+  } else {
+    var onScroll = function () {
+      pastHero = window.scrollY > (hero ? hero.offsetTop + hero.offsetHeight - 80 : 400);
+      footVis = !!foot && foot.getBoundingClientRect().top < window.innerHeight;
+      update();
+    };
+    addEventListener('scroll', onScroll, {passive: true});
+    addEventListener('resize', onScroll);
+    onScroll();
+  }
+  if ('MutationObserver' in window) new MutationObserver(checkModal).observe(document.body, {childList: true});
+  document.addEventListener('focusin', function (e) {
+    if (e.target.matches && e.target.matches('input,textarea,select,[contenteditable]')) { typing = true; update(); }
+  });
+  document.addEventListener('focusout', function () {
+    setTimeout(function () {
+      var a = document.activeElement;
+      typing = !!(a && a.matches && a.matches('input,textarea,select,[contenteditable]'));
+      update();
+    }, 0);
+  });
+  checkModal();
 })();
 </script>
 <script src="assets/track.js" defer></script>
