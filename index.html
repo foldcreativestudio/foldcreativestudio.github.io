@@ -173,29 +173,56 @@ section.s{padding:70px 0}
 .csv{position:relative;overflow:hidden;border:2.5px solid var(--ch);border-radius:28px;background:var(--chd);box-shadow:var(--sh);touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .csv::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(-12deg,transparent 0 60px,rgba(231,255,0,.05) 60px 64px,transparent 64px 96px,rgba(255,30,138,.05) 96px 100px);pointer-events:none}
 
-/* coverflow showcase: current design large in center, neighbours smaller at the sides */
-.cf-in{display:grid;grid-template-columns:330px 1fr;gap:10px;align-items:center;padding:26px 30px;position:relative;z-index:1}
-.cf-stage{position:relative;height:560px;perspective:1200px;touch-action:pan-y}
-.cf-card{position:absolute;left:50%;top:50%;width:min(390px,58%);height:520px;margin:0;padding:0;border:0;background:none;cursor:pointer;
-  transform:translate(-50%,-50%) translateX(calc(var(--d,0) * 64% + var(--drag,0px))) scale(var(--s,1));
+/* coverflow showcase: two clear zones — info column | clipped stage, neighbours never reach the text */
+.cf-in{display:grid;grid-template-columns:minmax(290px,34%) minmax(0,66%);align-items:stretch;position:relative;z-index:1}
+.cf-info{display:grid;min-width:0;background:#141414;border-inline-end:1px solid rgba(255,255,255,.09);padding:38px 36px;align-content:center;position:relative;z-index:2}
+.cf-info-item{grid-area:1/1;opacity:0;pointer-events:none;transform:translateY(10px);transition:opacity .4s ease,transform .4s ease;visibility:hidden;min-width:0}
+.cf-info-item.on{opacity:1;pointer-events:auto;transform:none;visibility:visible}
+.cf-info .sl-info{flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px 8px}
+.cf-info .sl-no{flex:1 1 100%;font-size:44px}
+.cf-info .sl-info h3{flex:1 1 100%;font-size:clamp(27px,2.6vw,34px);overflow-wrap:break-word}
+.cf-info .cl,.cf-info .sl-info p,.cf-info .tools{flex:1 1 100%}
+.cf-info .sl-info p{max-width:38ch}
+.cf-stagewrap{position:relative;min-width:0;display:flex;flex-direction:column}
+.cf-stage{position:relative;flex:1;height:500px;overflow:hidden;perspective:1200px;touch-action:pan-y;--off:56%;
+  background:radial-gradient(ellipse 70% 60% at 50% 46%,rgba(255,255,255,.07),transparent 70%)}
+.cf-card{position:absolute;left:50%;top:50%;width:min(330px,42%);aspect-ratio:4/5;max-height:460px;margin:0;padding:0;border:0;background:none;cursor:pointer;
+  transform:translate(-50%,-50%) translateX(calc(var(--d,0) * var(--off) + var(--drag,0px))) scale(var(--s,1));
   transition:transform .55s cubic-bezier(.65,0,.2,1),opacity .45s ease,filter .45s ease;will-change:transform}
-.cf-card img{display:block;width:100%;height:100%;object-fit:contain;border-radius:16px;border:2.5px solid rgba(255,255,255,.85);background:var(--card);-webkit-user-drag:none;box-sizing:border-box}
+.cf-card img{display:block;width:100%;height:100%;object-fit:contain;border-radius:16px;border:2px solid rgba(255,255,255,.35);background:#202020;-webkit-user-drag:none;box-sizing:border-box}
 .cf-card.on img{border-color:#fff;box-shadow:8px 8px 0 var(--lime)}
 .cf-card .vb{position:absolute;inset-inline-end:14px;bottom:14px}
 .cf-card:focus-visible{outline:3px solid var(--lime);outline-offset:4px;border-radius:16px}
-.cf-arrow{position:absolute;top:50%;transform:translateY(-50%);z-index:30;width:56px;height:56px;border-radius:50%;border:3px solid #1A1A1A;
-  font:800 26px/1 var(--body);cursor:pointer;display:grid;place-items:center;box-shadow:4px 4px 0 rgba(0,0,0,.55);transition:transform .15s ease}
+.cf-arrow{position:absolute;top:50%;transform:translateY(-50%);z-index:30;width:48px;height:48px;border-radius:50%;border:3px solid #1A1A1A;
+  font:800 22px/1 var(--body);cursor:pointer;display:grid;place-items:center;box-shadow:3px 3px 0 rgba(0,0,0,.55);transition:transform .15s ease}
 .cf-arrow:hover{transform:translateY(-50%) scale(1.08)}
 .cf-arrow:active{transform:translateY(-50%) scale(.96)}
 .cf-arrow:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #cfPrev{inset-inline-start:14px;background:var(--lime);color:#1A1A1A}
 #cfNext{inset-inline-end:14px;background:var(--mag);color:#fff}
 [dir="ltr"] .cf-arrow span{display:inline-block;transform:scaleX(-1)}
-.cf-info{display:grid;min-width:0}
-.cf-info-item{grid-area:1/1;opacity:0;pointer-events:none;transform:translateY(14px);transition:opacity .4s ease,transform .4s ease;visibility:hidden}
-.cf-info-item.on{opacity:1;pointer-events:auto;transform:none;visibility:visible}
-@media (max-width:900px){.cf-in{grid-template-columns:1fr;gap:4px;padding:20px 18px}.cf-stage{height:470px;order:-1}.cf-card{height:440px;width:min(340px,62%)}}
-@media (max-width:560px){.cf-in{padding:16px 10px}.cf-stage{height:400px}.cf-card{height:372px;width:64%}.cf-arrow{width:48px;height:48px;font-size:22px}#cfPrev{inset-inline-start:6px}#cfNext{inset-inline-end:6px}.cf-info-item .sl-info p{display:none}}
+#show .ctl{justify-content:center}
+#show .ctl .hint{margin-inline-start:10px}
+@media (max-width:900px){
+  .cf-in{grid-template-columns:1fr}
+  .cf-stagewrap{order:-1}
+  .cf-stage{height:460px;flex:none}
+  .cf-card{width:min(310px,44%)}
+  .cf-info{border-inline-end:0;border-top:1px solid rgba(255,255,255,.09);padding:26px 30px 32px}
+  .ctl .hint{display:none}
+}
+@media (max-width:560px){
+  .cf-stage{height:370px;--off:92%}
+  .cf-card{width:62%;max-height:340px}
+  .cf-arrow{position:static;transform:none;margin:14px 6px 18px}
+  .cf-arrow:hover,.cf-arrow:active{transform:scale(1.05)}
+  .cf-stagewrap{flex-direction:row;flex-wrap:wrap;justify-content:center}
+  .cf-stage{flex:1 1 100%}
+  .cf-info{padding:22px 22px 28px}
+  .cf-info .sl-no{font-size:34px}
+  .cf-info .sl-info h3{font-size:24px}
+  .cf-info-item .sl-info p{display:none}
+}
 @media (prefers-reduced-motion:reduce){.cf-card,.cf-info-item,.cf-arrow{transition:none}}
 
 .trk{display:flex;transition:transform .75s cubic-bezier(.7,0,.2,1);will-change:transform}
@@ -936,24 +963,21 @@ function paint() {
         </div></div>`;
   $('#show').innerHTML = `<div class="csv" id="sv"><div class="cf-in">
       <div class="cf-info">${list.map(infoOf).join('')}</div>
-      <div class="cf-stage" id="cfStage" role="group" aria-roledescription="carousel" aria-label="معرض الأعمال">
+      <div class="cf-stagewrap"><div class="cf-stage" id="cfStage" role="group" aria-roledescription="carousel" aria-label="معرض الأعمال">
         ${list.map((p, i) => { const c = cover(p); return `<button type="button" class="cf-card" data-i="${i}" data-p="${p.id}" aria-label="${esc(window.FOLD_I18N?FOLD_I18N.pick(p,"title"):p.title)}">${c ? `<img src="${esc(sm(pub(c), 's'))}" ${imgFb(pub(c))} alt="${esc(window.FOLD_I18N?FOLD_I18N.pick(p,"title"):p.title)}" loading="${i < 3 ? 'eager' : 'lazy'}" decoding="async" draggable="false">` : `<span class="ph">${esc(window.FOLD_I18N?FOLD_I18N.pick(p,"title"):p.title)}</span>`}${p.video_url ? '<b class="vb" aria-hidden="true">▶</b>' : ''}</button>`; }).join('')}
-        ${list.length > 1 ? `<button type="button" class="cf-arrow" id="cfPrev" aria-label="اللي قبله"><span aria-hidden="true">→</span></button>
-        <button type="button" class="cf-arrow" id="cfNext" aria-label="اللي بعده"><span aria-hidden="true">←</span></button>` : ''}
+      </div>
+      ${list.length > 1 ? `<button type="button" class="cf-arrow" id="cfPrev" aria-label="اللي قبله"><span aria-hidden="true">→</span></button>
+      <button type="button" class="cf-arrow" id="cfNext" aria-label="اللي بعده"><span aria-hidden="true">←</span></button>` : ''}
       </div>
     </div></div>
     <div class="ctl">
-      <button id="shPrev" aria-label="اللي قبله">→</button>
       <button id="shPlay" aria-label="إيقاف">&#10074;&#10074;</button>
-      <button id="shNext" aria-label="اللي بعده">←</button>
       <span class="cnt"><b id="shN">1</b> / ${list.length}</span>
       <span class="hint">اسحب أو دوس على السهم للتنقل بين الأعمال</span>
     </div>
     <div class="thumbs" id="thumbs">${list.map((p, i) => { const c = cover(p); return `<button class="th" data-i="${i}" aria-label="${esc(window.FOLD_I18N?FOLD_I18N.pick(p,"title"):p.title)}"><div class="ti">${c ? `<img src="${esc(sm(pub(c), 't'))}" ${imgFb(pub(c))} alt="" loading="lazy" decoding="async">` : ''}${p.video_url ? '<i class="vbs">▶</i>' : ''}${VIEWS[p.id] ? `<i class="vbv" data-vw="${p.id}">👁 <b>${fmtV(VIEWS[p.id])}</b></i>` : ''}</div><span>${esc(window.FOLD_I18N?FOLD_I18N.pick(p,"title"):p.title)}</span><i></i></button>`; }).join('')}</div>`;
   const sv = $('#sv'), stage = $('#cfStage');
   const goPrev = () => shGo(SH.i - 1, true), goNext = () => shGo(SH.i + 1, true);
-  $('#shPrev').onclick = goPrev;
-  $('#shNext').onclick = goNext;
   if ($('#cfPrev')) $('#cfPrev').onclick = goPrev;
   if ($('#cfNext')) $('#cfNext').onclick = goNext;
   $('#shPlay').onclick = () => { SH.paused = !SH.paused; shPlayBtn(); };
@@ -998,8 +1022,8 @@ function shGo(i, user) {
     const ad = Math.abs(d);
     card.style.setProperty('--d', (rtl ? -d : d));        // next sits on the forward side
     card.style.setProperty('--s', ad === 0 ? 1 : ad === 1 ? .72 : .52);
-    card.style.opacity = ad === 0 ? 1 : ad === 1 ? .82 : ad === 2 ? .35 : 0;
-    card.style.filter = ad === 0 ? 'none' : 'brightness(.55) saturate(.8)';
+    card.style.opacity = ad === 0 ? 1 : ad === 1 ? .45 : 0;
+    card.style.filter = ad === 0 ? 'none' : 'brightness(.62) saturate(.75) blur(1px)';
     card.style.zIndex = 20 - ad;
     card.style.pointerEvents = ad <= 1 ? 'auto' : 'none';
     card.classList.toggle('on', ad === 0);
