@@ -212,7 +212,8 @@ function SupaAPI(url, key) {
     async siteVisits(since) { return ok(await sb.from('site_visits').select('*').gte('started_at', since).order('started_at', {ascending:false}).limit(5000)); },
     async siteMembers() { return ok(await sb.from('customers').select('*').order('created_at', {ascending:false})); },
     async memberOrders() {
-      let r = await sb.from('package_orders').select('no,package,price,customer_id,created_at,offer,offer_state,offer_note,tasks(status)').not('customer_id', 'is', null);
+      let r = await sb.from('package_orders').select('no,package,price,plan_id,currency,customer_id,created_at,offer,offer_state,offer_note,tasks(status)').not('customer_id', 'is', null);
+      if (r.error) r = await sb.from('package_orders').select('no,package,price,customer_id,created_at,offer,offer_state,offer_note,tasks(status)').not('customer_id', 'is', null);
       if (r.error) r = await sb.from('package_orders').select('no,package,price,customer_id,created_at').not('customer_id', 'is', null);
       return r.error ? [] : r.data;
     },
@@ -230,7 +231,7 @@ function SupaAPI(url, key) {
       if (error) { let msg = error.message; try { const j = await error.context.json(); msg = j.error || msg; } catch (e) {} throw new Error(msg); }
       return data;
     },
-    async packageOrders() { const r = await sb.from('package_orders').select('no,package,price,country,created_at').order('created_at', {ascending:false}); if (r.error) return null; return r.data; },
+    async packageOrders() { let r = await sb.from('package_orders').select('no,package,price,plan_id,currency,country,created_at').order('created_at', {ascending:false}); if (r.error) r = await sb.from('package_orders').select('no,package,price,country,created_at').order('created_at', {ascending:false}); if (r.error) return null; return r.data; },
     subscribe(me, onNotif, onChange, onMessage) {
       if (channel) sb.removeChannel(channel);
       channel = sb.channel('fold-' + me.id)
@@ -1876,7 +1877,7 @@ async function priceGuide() {
   const m = modal(`<h2>دليل الأسعار</h2>
     <div class="pg-note"><b>قبل ما تدّي سعر:</b> ${esc(g.note || 'اقرأ البريف واعرف المطلوب بالظبط الأول، وبعدها حدد السعر للعميل.')}</div>
     ${cats.map(c => `<div class="pg-cat"><h3>${esc(WORK_CATS[c])}</h3>${items.filter(i => i.cat === c).map(i => `<div class="pg-row"><div><b>${esc(i.name)}</b><span>${esc(i.inc)}</span></div><div class="pg-p">$${esc(i.price)}<small>${esc(i.unit || 'متوسط')}</small></div></div>`).join('')}</div>`).join('') || '<div class="empty">لسه مفيش أسعار</div>'}
-    ${(pk.packages || []).length ? `<div class="pg-cat"><h3>الخطط المعروضة على الموقع</h3>${pk.packages.map(p => `<div class="pg-row"><div><b>${esc(p.name)}</b><span>${esc((p.inc || '').split('\n').join(' · '))}</span></div><div class="pg-p">${p.old_price ? `<s>$${esc(p.old_price)}</s> ` : ''}$${esc(p.price)}<small>شهرياً</small></div></div>`).join('')}</div>` : ''}
+    ${(pk.packages || []).length ? `<div class="pg-cat"><h3>الخطط المعروضة على الموقع</h3>${pk.packages.map(p => `<div class="pg-row"><div><b>${esc(p.name)}</b>${p.id ? ` <small dir="ltr">(${esc(p.id)})</small>` : ''}<span>${esc((p.inc || '').split('\n').join(' · '))}</span></div><div class="pg-p">${p.old_price ? `<s>$${esc(p.old_price)}</s> ` : ''}$${esc(p.price)}<small>شهرياً</small></div></div>`).join('')}${pk.custom ? `<div class="pg-row"><div><b>${esc(pk.custom.name)}</b><span>${esc(pk.custom.who || 'تُبنى بعد الاستشارة المجانية')}</span></div><div class="pg-p">من $${esc(pk.custom.price_from)}<small>شهرياً</small></div></div>` : ''}${(pk.project_floors || []).map(f => `<div class="pg-row"><div><b>${esc(f.name)}</b><span>مشروع لوحده — سعر ابتدائي</span></div><div class="pg-p">من $${esc(f.price_from)}<small>${esc(f.unit || '')}</small></div></div>`).join('')}</div>` : ''}
     <div class="small muted" style="margin-top:10px">الأسعار بالدولار. للعملاء في مصر حوّلها بسعر اليوم أو استخدم أسعارك بالجنيه.</div>
     ${isAdmin() ? '<div class="actions"><button class="btn lime" id="pgEdit">عدّل الأسعار</button><button class="btn" id="pgPk">عدّل الباقات والعرض</button></div>' : ''}`, 'narrow');
   if ($('#pgEdit', m)) { $('#pgEdit', m).onclick = () => guideForm(g); $('#pgPk', m).onclick = () => packagesForm(pk); }
@@ -1888,8 +1889,10 @@ async function paintOrders(box, pkgs) {
   try { list = await S.api.packageOrders(); } catch (e) {}
   if (!list) list = S.tasks.filter(t => /^طلب (باقة|خطة) .+?:/.test(t.title || '')).map(t => ({package:t.title.replace(/^طلب (?:باقة|خطة) (.+?):.*$/, '$1'), created_at:t.created_at}));
   const mon = new Date(); mon.setDate(1); mon.setHours(0, 0, 0, 0);
-  const names = [...new Set([...pkgs.map(p => p.name), ...list.map(o => o.package)])];
-  const row = n => { const os = list.filter(o => o.package === n), mo = os.filter(o => new Date(o.created_at) >= mon).length;
+  const ALIAS_ID = {'Design 8':'base','Design 12':'base','Design 20':'base','Starter':'growth','Growth':'growth','Fold Pro':'leadership'};
+  const idOf = o => o.plan_id || ALIAS_ID[o.package] || '';
+  const names = [...new Set([...pkgs.map(p => p.name), ...list.filter(o => !pkgs.some(p => p.id && p.id === idOf(o))).map(o => o.package)])];
+  const row = n => { const pk0 = pkgs.find(p => p.name === n); const os = list.filter(o => o.package === n || (pk0 && pk0.id && idOf(o) === pk0.id)), mo = os.filter(o => new Date(o.created_at) >= mon).length;
     return `<div class="oc"><b>${esc(n)}</b><span class="oc-n">${os.length}</span><small>${mo ? `${mo} الشهر ده` : 'مفيش الشهر ده'}${os[0] ? ` · آخر طلب ${new Date(os[0].created_at).toLocaleDateString('ar-EG-u-nu-latn', {day:'numeric', month:'short'})}` : ''}</small></div>`; };
   box.innerHTML = `<h3>طلبات الخطط من الموقع <span class="muted small">(لك أنت فقط)</span></h3>
     <div class="ocs">${names.map(row).join('')}</div><div class="small muted" style="margin-top:6px">الإجمالي: ${list.length} طلب</div>`;
@@ -1922,17 +1925,17 @@ function guideForm(v) {
 async function packagesForm(v) {
   if (!v) { try { v = await S.api.siteContent('pricing'); } catch (e) { v = {}; } }
   const pk = (v.packages || []).map(x => ({group:'full', ...x}));
-  const m = modal(`<h2>الباقات والعروض</h2><p class="muted" style="margin-top:0">دي اللي بتظهر للعميل في صفحة أعمالنا. العميل يختار باقة ويبعتلك اسمها على واتساب.</p>
+  const m = modal(`<h2>الباقات والعروض</h2><p class="muted" style="margin-top:0">دي الخطط اللي بتظهر للعميل في الموقع وبيطلبها من هناك. ما تغيّرش اسم أو معرّف خطة قائمة من غير ما ترجع لنا — الاسم والمعرّف مربوطين بالطلبات والتقارير.</p>
     <label class="f">الكلام اللي فوق الباقات</label><input class="inp" id="pn" value="${esc(v.note)}">
     <div class="grid2"><div><label class="f">اسم العرض</label><input class="inp" id="ot" value="${esc(v.offer_text)}" placeholder="عرض الافتتاح"></div>
       <div><label class="f">العرض سارٍ حتى</label><input class="inp" id="ou" type="date" value="${esc(v.offer_until)}"></div></div>
     <label class="f">طرق الدفع (افصل بينهم بفاصلة)</label><input class="inp" id="pay" value="${esc((v.payments || []).join('، '))}" placeholder="إنستاباي، فودافون كاش">
-    <p class="small muted">الخصم بيظهر على أي باقة ليها "السعر قبل الخصم"، ولما تاريخ العرض يعدّي، الباقة بترجع لسعرها القديم لوحدها.</p>
+    <p class="small muted">السعر المعروض ثابت ومش بيقفز بعد انتهاء أي عرض. الخطة المخصصة وحدود أسعار المشروعات بتتعدل من قاعدة البيانات حاليًا، مش من هنا.</p>
     <div id="ppk"></div><button class="btn sm" id="pkadd" style="margin-top:8px">+ باقة</button>
     <div class="actions"><button class="btn lime big" id="psave">حفظ</button><a class="btn ghost" target="_blank" rel="noopener" href="${esc(LINKS.work())}#prices">شوف الصفحة</a></div>`, 'wide');
   const paint = () => {
-    $('#ppk', m).innerHTML = pk.map((x, i) => `<div class="pkrow" data-k="${i}"><select class="inp" data-f="group"><option value="full" ${x.group === 'full' ? 'selected' : ''}>سوشيال كاملة</option><option value="design" ${x.group === 'design' ? 'selected' : ''}>تصاميم بس</option></select>
-      <input class="inp" data-f="name" placeholder="اسم الباقة" value="${esc(x.name)}"><input class="inp" data-f="price" type="number" dir="ltr" placeholder="السعر $" value="${esc(x.price)}">
+    $('#ppk', m).innerHTML = pk.map((x, i) => `<div class="pkrow" data-k="${i}"><select class="inp" data-f="group"><option value="monthly" ${x.group === 'monthly' ? 'selected' : ''}>خطة شهرية</option><option value="full" ${x.group === 'full' ? 'selected' : ''}>سوشيال كاملة (قديم)</option><option value="design" ${x.group === 'design' ? 'selected' : ''}>تصاميم بس (قديم)</option></select>
+      <input class="inp" data-f="name" placeholder="اسم الخطة" value="${esc(x.name)}">${x.id ? `<span class="small muted" dir="ltr">id: ${esc(x.id)}</span>` : ''}<input class="inp" data-f="price" type="number" dir="ltr" placeholder="السعر $" value="${esc(x.price)}">
       <input class="inp" data-f="old_price" type="number" dir="ltr" placeholder="قبل الخصم $" value="${esc(x.old_price)}">
       <input class="inp" data-f="value" type="number" dir="ltr" placeholder="قيمتها $" title="قيمتها الحقيقية: بتظهر للعميل كـ (بتوفّر كام)" value="${esc(x.value)}">
       <label class="ck"><input type="checkbox" data-f="popular" ${x.popular ? 'checked' : ''}> الأكتر طلباً</label><button class="btn sm ghost" data-kdel="${i}">×</button>
@@ -1941,13 +1944,13 @@ async function packagesForm(v) {
     $$('[data-kdel]', m).forEach(b => b.onclick = () => { pk.splice(+b.dataset.kdel, 1); paint(); });
   };
   paint();
-  $('#pkadd', m).onclick = () => { pk.push({group:'design', name:'', inc:'', price:'', old_price:'', popular:false}); paint(); };
+  $('#pkadd', m).onclick = () => { pk.push({group:'monthly', name:'', inc:'', price:'', old_price:'', popular:false}); paint(); };
   $('#psave', m).onclick = async () => {
     const val = {...v, note:$('#pn', m).value.trim(), offer_text:$('#ot', m).value.trim(), offer_until:$('#ou', m).value || null,
       payments:$('#pay', m).value.split(/[,،]/).map(x => x.trim()).filter(Boolean),
       packages:pk.filter(x => x.name && x.price !== '').map(x => { const o = {...x, price:+x.price}; if (x.old_price === '' || x.old_price == null) delete o.old_price; else o.old_price = +x.old_price; if (x.value === '' || x.value == null) delete o.value; else o.value = +x.value; return o; })};
     delete val.items;
-    try { await S.api.saveSiteContent('pricing', val); closeModal(); toast('الباقات اتحفظت'); } catch (e) { toast(errMsg(e), true); }
+    try { await S.api.saveSiteContent('pricing', val); closeModal(); toast('الخطط اتحفظت'); } catch (e) { toast(errMsg(e), true); }
   };
 }
 async function partnersForm() {
