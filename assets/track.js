@@ -43,5 +43,20 @@
       buf.push({l: l.slice(0, 60), s: sec.slice(0, 20), t: Math.round((Date.now() - t0) / 1000)});
       if (buf.length >= 5) ping();
     }, true);
+    var pushEv = function (l, s) { buf.push({l: l.slice(0, 60), s: (s || '').slice(0, 20), t: Math.round((Date.now() - t0) / 1000)}); if (buf.length >= 5) ping(); };
+    var SECN = {work:'شغلنا', about:'إحنا مين', services:'خدماتنا', prices:'الخطط والأسعار', process:'طريقة الشغل'};
+    if ('IntersectionObserver' in window) {
+      var seenSec = {};
+      var io = new IntersectionObserver(function (es) { es.forEach(function (en) {
+        if (en.isIntersecting && en.intersectionRatio >= 0.35 && !seenSec[en.target.id]) { seenSec[en.target.id] = 1; pushEv('👀 وصل لقسم: ' + (SECN[en.target.id] || en.target.id), en.target.id); }
+      }); }, {threshold: [0.35]});
+      document.querySelectorAll('section[id]').forEach(function (s) { io.observe(s); });
+    }
+    var depths = [50, 90], doneDepth = {};
+    addEventListener('scroll', function () {
+      var h = document.documentElement, max = h.scrollHeight - innerHeight; if (max <= 0) return;
+      var pct = Math.round((scrollY / max) * 100);
+      depths.forEach(function (d) { if (pct >= d && !doneDepth[d]) { doneDepth[d] = 1; pushEv('📜 نزل لحد ' + d + '% من الصفحة', 'scroll'); } });
+    }, {passive: true});
   } catch (e) {}
 })();

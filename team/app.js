@@ -1818,6 +1818,14 @@ async function renderVisits(box) {
   const byVid = {}; V.forEach(v => byVid[v.vid] = (byVid[v.vid] || 0) + 1);
   const back = Object.values(byVid).filter(n => n > 1).length;
   const clicks = V.flatMap(v => v.clicks || []), wa = clicks.filter(c => /واتساب/.test(c.l || '')).length;
+  const secViews = clicks.filter(c => /^👀 وصل لقسم:/.test(c.l || ''));
+  const realClicks = clicks.filter(c => !/^(👀|📜)/.test(c.l || ''));
+  const funnel = [['زاروا الموقع', uniq],
+    ['وصلوا لقسم شغلنا', new Set(V.filter(v => (v.clicks || []).some(c => c.s === 'work')).map(v => v.vid)).size],
+    ['وصلوا للخطط والأسعار', new Set(V.filter(v => (v.clicks || []).some(c => c.s === 'prices')).map(v => v.vid)).size],
+    ['ضغطوا استشارة مجانية', new Set(V.filter(v => (v.clicks || []).some(c => /استشارة/.test(c.l || ''))).map(v => v.vid)).size],
+    ['ضغطوا واتساب', new Set(V.filter(v => (v.clicks || []).some(c => /واتساب/.test(c.l || ''))).map(v => v.vid)).size],
+    ['راحوا لطلب المشروع', new Set(V.filter(v => v.page === 'brief').map(v => v.vid)).size]];
   const count = (arr, key) => { const m = {}; arr.forEach(x => { const k = key(x); if (k) m[k] = (m[k] || 0) + 1; }); return Object.entries(m).sort((a, b) => b[1] - a[1]); };
   const bars = (title, rows, lab, max = 8) => { const top = rows.slice(0, max), mx = Math.max(1, ...top.map(r => r[1]));
     return `<div class="panel vb"><h3>${title}</h3>${top.map(([k, n]) => `<div class="vrow"><span class="vl">${lab(k)}</span><span class="vbar"><i style="width:${Math.max(4, n / mx * 100)}%"></i></span><b>${n}</b></div>`).join('') || '<div class="small muted">لسه مفيش</div>'}</div>`; };
@@ -1836,7 +1844,9 @@ async function renderVisits(box) {
       ${bars('🌍 من أي بلد', count(V, ctry), k => `${flag(k)} ${esc(CTRY[k] || k)}`)}
       ${bars('🔗 جم منين', count(V, v => v.src || 'direct'), k => esc(SRCN[k] || k))}
       ${bars('📄 الصفحات', count(V, v => v.page), pageName)}
-      ${bars('👆 أكتر حاجات اتضغطت', count(clicks, c => c.l), k => esc(k), 12)}
+      ${bars('👆 أكتر حاجات اتضغطت', count(realClicks, c => c.l), k => esc(k), 12)}
+      ${bars('👀 الأقسام اللي وصلوا لها', count(secViews, c => c.l.replace('👀 وصل لقسم: ', '')), k => esc(k))}
+      ${bars('🎯 رحلة العميل (فانل)', funnel, k => esc(k), 6)}
       ${bars('📱 الأجهزة', count(V, v => (v.device === 'mobile' ? 'موبايل' : v.device === 'tablet' ? 'تابلت' : 'كمبيوتر') + ' · ' + (v.os || '')), k => esc(k))}
       ${bars('⏱️ قعدوا قد إيه', count(V, durBucket).sort((a, b) => a[0] < b[0] ? -1 : 1), k => esc(k.split('|')[1]))}
     </div>
@@ -1846,6 +1856,7 @@ async function renderVisits(box) {
     </div>`;
   $$('[data-vi]', box).forEach(r => r.onclick = () => { const v = V.find(x => x.id === r.dataset.vi), cs = v.clicks || [];
     modal(`<h2>${flag(ctry(v))} زيارة من ${esc(CTRY[ctry(v)] || ctry(v) || 'مكان مش معروف')}</h2><p class="small muted">${pageName(v.page)} · قعد ${fmtDur(v.dur)} · ${esc(SRCN[v.src] || v.src || '')} · ${esc(v.lang || '')}</p>
+      ${(() => { const j = V.filter(x => x.vid === v.vid).slice().reverse(); return j.length > 1 ? `<div class="small muted" style="margin:8px 0">رحلته في الموقع: ${j.map(x => pageName(x.page)).join(' ← ')}</div>` : ''; })()}
       ${cs.length ? cs.map(c => `<div class="st-row"><span class="chip">بعد ${fmtDur(c.t)}</span><div style="flex:1">${esc(c.l || '—')}${c.s ? ` <span class="small muted">· ${esc(c.s)}</span>` : ''}</div></div>`).join('') : '<div class="empty">ماضغطش على حاجة، اتفرج وبس</div>'}`, 'narrow'); });
 }
 
