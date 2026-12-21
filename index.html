@@ -980,7 +980,7 @@ function paintPrices() {
 }
 function paintFinder() {
   const box = $('#finder'); if (!box || box.dataset.done) return; box.dataset.done = 1;
-  box.innerHTML = `<div class="fconsult"><span class="kk">🎁 استشارة مجانية</span><h3>مش متأكد أنهي خطة تناسبك؟ <span>دي شغلانة الاستشارة المجانية</span></h3><p>سيبها علينا: احجز استشارة مجانية، هنسمع منك ونفهم براندك ونرشح لك الخطة الأنسب — أو نفصّل لك واحدة على مقاسك، من غير أي التزام.</p><ol class="fsteps"><li><span class="n">1</span>نسمع منك</li><li><span class="n">2</span>نشخّص وضع براندك</li><li><span class="n">3</span>نرشح لك الخطة الأنسب أو نفصّل لك واحدة</li></ol><div class="act"><button class="btn lime" type="button" data-consult>احجز استشارتك المجانية</button><a class="btn" id="fWa" href="https://wa.me/${WA}?text=${encodeURIComponent('أهلًا FOLD، عايز استشارة مجانية عشان أعرف أنهي خطة تناسب براندي')}" target="_blank" rel="noopener">كلّمنا واتساب</a></div></div>`;
+  box.innerHTML = `<div class="fconsult"><span class="kk">🎁 استشارة مجانية</span><h3>مش متأكد أنهي خطة تناسبك؟ <span>دي شغلانة الاستشارة المجانية</span></h3><p>سيبها علينا: احجز استشارة مجانية، هنسمع منك ونفهم براندك ونفصّلك خطة على مقاسك، من غير أي التزام.</p><ol class="fsteps"><li><span class="n">1</span>نسمع منك</li><li><span class="n">2</span>نشخّص وضع براندك</li><li><span class="n">3</span>نفصّلك خطة على مقاسك</li></ol><div class="act"><button class="btn lime" type="button" data-consult>احجز استشارتك المجانية</button><a class="btn" id="fWa" href="https://wa.me/${WA}?text=${encodeURIComponent('أهلًا FOLD، عايز استشارة مجانية عشان أعرف أنهي خطة تناسب براندي')}" target="_blank" rel="noopener">كلّمنا واتساب</a></div></div>`;
 }
 function paintCompare(pk) {
   const box = $('#cmpBox'); if (!box) return;
