@@ -860,6 +860,195 @@ html[dir="rtl"] .why div:nth-child(2):hover{transform:translateX(18px) translate
 .ux-play{inset-inline-start:14px;bottom:14px;line-height:1.4}
 @media(max-width:760px){.wgrid{grid-template-columns:1fr!important;gap:26px!important}.wcard{padding:12px!important;border-radius:24px!important}.wcard .ux-im,.wcard .ux-im img{border-radius:16px}}
 @media(prefers-reduced-motion:reduce){.wcard,.wcard .ux-im img{transition:none}.wcard:hover{transform:none}}
+
+/* ===== mobile UX only (Mohamed 2026-12-26): desktop & content untouched ===== */
+@media(max-width:760px){
+  html{scroll-padding-top:72px;scroll-padding-bottom:96px}
+  body{font-size:16px}
+  .wrap{padding:0 16px}
+  section.s{padding:44px 0!important}
+  .sh{gap:8px 12px;margin-bottom:18px}
+  .sh h2{font-size:32px;line-height:1.25}
+  .sh .tag{font-size:14px;margin-bottom:4px;padding:2px 12px}
+  .sh p{font-size:15.5px;line-height:1.75}
+  .btn{min-height:48px}
+
+  /* compact single-row sticky header: logo + lang + theme + account + consult */
+  .top .wrap{height:58px;flex-wrap:nowrap;padding:0 12px;gap:6px;row-gap:0}
+  .top .brand img{width:38px;height:38px;border-radius:9px}
+  .top .brand b{display:none}
+  .top [data-lang-slot]{margin-inline-start:auto}
+  .top .fx-lang{padding:2px}
+  .top .fx-lang button{padding:7px 8px;font-size:11.5px;min-height:34px}
+  .top .fx-theme{width:52px;height:38px}
+  .top .btn.hbrief{display:none}
+  .top .btn.acct{width:44px;height:44px;min-height:44px;padding:0;justify-content:center;font-size:17px}
+  .top .btn.acct .tx{display:none}
+  .top .btn.hconsult{flex:none;min-height:44px;padding:7px 14px;font-size:15px}
+  .top .tx-full{display:none}
+  .top .tx-short{display:inline}
+
+  /* comfortable hero: shorter, thumb-friendly CTAs, compact stats card */
+  .hero .wrap{padding-top:28px;padding-bottom:32px;gap:20px}
+  .hero .kick{font-size:14px;padding:3px 12px}
+  .hero h1{font-size:clamp(34px,10.5vw,44px);line-height:1.3;margin:14px 0 16px}
+  .hero p{font-size:16.5px;line-height:1.75;margin-bottom:20px}
+  .hero .cta{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .hero .cta .btn{min-height:54px;padding:10px 12px;font-size:17px;width:100%}
+  .hero .cta .btn:last-child{grid-column:1/-1;min-height:50px}
+  .hero-card{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:14px;max-width:none;padding:14px;transform:none;border-radius:22px;box-shadow:5px 5px 0 var(--shc)}
+  .hero-card img{width:84px;height:84px;border-radius:18px}
+  .hero-card .stats{margin-top:0;gap:6px}
+  .stat{padding:7px 2px;border-radius:12px}
+  .stat b{font-size:24px}
+  .stat span{font-size:11.5px}
+  .ticker div{padding:9px 0;font-size:18px}
+  .fdo .wrap{padding-top:14px;padding-bottom:14px;gap:10px}
+  .fdo .gi{width:48px;height:48px;font-size:25px;border-radius:14px}
+  .fdo b{font-size:21px}
+  .fdo p{font-size:14.5px;line-height:1.6}
+  .fdo .btn{flex:1 1 100%;min-height:52px}
+
+  /* filters: one swipeable row each, big touch targets, no stacked rows */
+  #work .aud,#work .inds,#work .subs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin-inline:-16px;padding:2px 16px 8px;margin-bottom:6px}
+  #work .aud::-webkit-scrollbar,#work .inds::-webkit-scrollbar,#work .subs::-webkit-scrollbar,#work .svc::-webkit-scrollbar{display:none}
+  #work .aud b,#work .inds b{flex:none;align-self:center}
+  #work .aud button,#work .inds button{flex:none;min-height:46px;padding:9px 18px;font-size:15px;white-space:nowrap}
+  #work .svc{display:flex;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin-inline:-16px;padding:2px 16px 10px;margin-bottom:6px;gap:8px}
+  #work .svc button{flex:none;flex-direction:row;min-height:50px;padding:9px 16px;font-size:16px;gap:7px;border-radius:999px}
+  #work .svc button small{display:none}
+  #work .svc button em .fi{width:28px;height:28px}
+  #work .svc button em .fi3{width:34px;height:34px}
+  #work .wlabel{margin:10px 0 14px}
+  .ptn{gap:8px}
+  .ptn a,.ptn span.pc{min-height:48px}
+
+  /* project cards: full design visible, capped height, faster scroll */
+  .wgrid{grid-template-columns:1fr!important;gap:22px!important}
+  .wcard{padding:10px!important;border-radius:22px!important}
+  .wcard .ux-im{aspect-ratio:4/5;max-height:min(68vh,560px);background:#141414;border-radius:16px;display:grid;place-items:center}
+  .wcard .ux-im img{width:100%;height:100%!important;object-fit:contain;border-radius:16px}
+  .wcard .wi{padding:12px 6px 6px!important;gap:2px}
+  .wcard h3{font-size:21px;line-height:1.35}
+  .wcard p{font-size:14.5px;line-height:1.65}
+  .wcard:hover{transform:none}
+  .empty,.soonbox{padding:32px 16px}
+
+  /* about / services / process: denser, no sideways offset */
+  .about .wrap{gap:22px}
+  .about h2{font-size:34px}
+  .about p{font-size:16.5px;line-height:1.8}
+  .why{gap:10px}
+  .why div{padding:12px 14px}
+  html[dir="rtl"] .why div:nth-child(2),html[dir="ltr"] .why div:nth-child(2){transform:none}
+  .why b{font-size:20px}
+  .svcs{grid-template-columns:1fr 1fr!important;gap:10px}
+  .sv{padding:14px;border-radius:18px;gap:6px}
+  .sv .ic{width:44px;height:44px;font-size:22px;border-radius:14px}
+  .sv h3{font-size:19px;line-height:1.3}
+  .sv p{font-size:13.5px;line-height:1.65}
+  .svcs .cta-card{flex-direction:column;align-items:stretch}
+  .svcs .cta-card .btn{min-height:50px}
+  .steps{grid-template-columns:1fr 1fr;gap:30px 12px}
+  .stp h3{font-size:20px;margin-top:18px}
+  .stp p{font-size:14px;line-height:1.65}
+
+  /* plans: clear, full-width, big order buttons (content/shape unchanged) */
+  .perks{grid-template-columns:1fr 1fr;gap:8px}
+  .perks div{font-size:13px;padding:9px 10px;line-height:1.5}
+  .curtog-wrap{margin:4px 0 20px}
+  .curtog{width:min(340px,100%)}
+  .curtog button{min-height:52px;font-size:15.5px}
+  .pkh{font-size:28px;margin:30px 0 6px}
+  .pksub{margin-bottom:16px;font-size:15px}
+  .pkgrid{grid-template-columns:1fr;gap:16px}
+  .pk{padding:18px;border-radius:20px}
+  .pk.pop{transform:none}
+  .pk h4{font-size:26px}
+  .pk .amt b{font-size:44px}
+  .pk li{font-size:15px;line-height:1.6}
+  .pk .btn{min-height:54px;font-size:18px;width:100%}
+  .finder{margin:26px 0 20px;border-radius:20px}
+  .finder .fconsult{padding:22px 16px;gap:12px}
+  .finder .fconsult h3{font-size:28px}
+  .finder .fconsult p{font-size:15.5px;line-height:1.75}
+  .finder .fconsult .act{flex-direction:column;width:100%}
+  .finder .fconsult .act .btn{width:100%;min-height:52px}
+  .cplan{padding:20px 16px;gap:12px;border-radius:20px}
+  .cplan .ic{font-size:36px}
+  .cplan h3{font-size:25px}
+  .cplan .btn{width:100%;min-height:52px}
+  .offer{padding:12px 14px;justify-content:center;text-align:center}
+
+  /* footer + thumb CTA */
+  .end{padding:48px 0 28px}
+  .end h2{font-size:40px}
+  .end p{font-size:16.5px;line-height:1.75}
+  .end .cta{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .end .cta .btn{min-height:52px;width:100%;padding:10px 8px;font-size:16px}
+  .foot{margin-top:36px;flex-direction:column;align-items:center;text-align:center;gap:6px}
+  .mcta{inset-inline:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));gap:10px}
+  .mcta .btn{min-height:56px;font-size:17px;border-radius:999px}
+  body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+  .ftst{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+  .ftst .act .btn{min-height:50px}
+  .cntf{inset-inline:12px;width:auto;bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+
+  /* project viewer & forms on phone */
+  .ov{padding:10px 10px calc(20px + env(safe-area-inset-bottom,0px))}
+  .pv{border-radius:20px;box-shadow:6px 6px 0 var(--mag)}
+  .pv-h{padding:18px 16px 14px}
+  .pv-h h2{font-size:28px}
+  .pv-h p{font-size:15.5px;line-height:1.7}
+  .pv-x{width:48px;height:48px;top:12px;inset-inline-end:12px}
+  .pv-media{padding:12px;gap:10px}
+  .pv-f{padding:14px 16px 18px}
+  .pv-f .btn{flex:1;min-height:52px}
+  .rqb{padding:16px}
+  .rqb input[type=text],.rqb input[type=tel],.rqb input[type=email],.rqb textarea{min-height:52px;font-size:16px}
+  .ch span{padding:9px 16px;min-height:44px;display:inline-flex;align-items:center}
+  .fdp{padding:12px}
+  .fdp .bx{padding:24px 18px 18px;border-radius:22px}
+  .fdp .go{min-height:54px}
+}
+/* ===== card carousel (Mohamed): center card big, flips shrink to the right, next comes big to center.
+   Same card shape: cover on top, title below. Desktop + mobile, swipe + arrows. ===== */
+.wgrid.cc{display:block!important;position:relative;overflow:hidden;transition:height .55s cubic-bezier(.65,0,.2,1);touch-action:pan-y;cursor:grab}
+.wgrid.cc:active{cursor:grabbing}
+.wgrid.cc .wcard{position:absolute;top:6px;left:50%;width:min(540px,70%);margin:0;will-change:transform,opacity;transition:transform .55s cubic-bezier(.65,0,.2,1),opacity .45s ease,box-shadow .45s ease;-webkit-user-drag:none;user-select:none}
+.wgrid.cc .wcard:hover{transform:none}
+.wgrid.cc .wcard .ux-im{aspect-ratio:4/5;max-height:min(72vh,640px);background:#141414;display:grid;place-items:center}
+.wgrid.cc .wcard .ux-im img{width:100%;height:100%!important;object-fit:contain;pointer-events:none}
+.wgrid.cc .wcard p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cc-ctl{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:18px}
+.cc-ctl button{width:56px;height:56px;border-radius:50%;border:3px solid var(--ch);font:800 24px/1 var(--body);cursor:pointer;display:grid;place-items:center;box-shadow:3px 3px 0 var(--shc);transition:transform .15s}
+.cc-ctl button:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--shc)}
+.cc-ctl .cc-next{background:var(--lime);color:#1A1A1A}
+.cc-ctl .cc-prev{background:var(--mag);color:#fff}
+.cc-ctl .cc-cnt{font:400 22px Lalezar,var(--body);min-width:86px;text-align:center;unicode-bidi:isolate}
+.cc-ctl .cc-cnt b{color:var(--mag)}
+.cc-bar{height:6px;border-radius:999px;background:var(--ch15);margin:14px auto 0;max-width:420px;overflow:hidden}
+.cc-bar i{display:block;height:100%;background:var(--vio);border-radius:999px;transition:width .55s cubic-bezier(.65,0,.2,1)}
+@media(max-width:760px){
+  .wgrid.cc .wcard{width:84%}
+  .wgrid.cc .wcard .ux-im{max-height:min(64vh,520px)}
+  .cc-ctl{gap:12px;margin-top:14px}
+  .cc-ctl button{width:54px;height:54px}
+}
+@media(prefers-reduced-motion:reduce){.wgrid.cc,.wgrid.cc .wcard,.cc-bar i{transition:none}}
+@media(max-width:400px){
+  .top .wrap{gap:5px;padding:0 10px}
+  .top .brand img{width:36px;height:36px}
+  .top .fx-lang button{padding:7px 6px;font-size:11px}
+  .top .fx-theme{width:48px}
+  .top .btn.acct{width:42px;height:42px;min-height:42px}
+  .top .btn.hconsult{padding:7px 11px;font-size:14.5px}
+  .hero h1{font-size:33px}
+  .hero-card img{width:72px;height:72px}
+  .stat b{font-size:21px}
+  .svcs{grid-template-columns:1fr 1fr!important}
+  .sv h3{font-size:18px}
+}
 </style>
 </head>
 <body>
@@ -1822,6 +2011,94 @@ addEventListener('keydown', e => {
     if(document.querySelector('#show .wcard')||document.querySelector('#show .cf-card')){clearInterval(t);enhance();}
     if(tries>40)clearInterval(t);
   },250);
+})();
+</script>
+<script id="card-carousel-js">
+(function(){
+  /* Card carousel: center card big; on flip it shrinks to the right and the next
+     card comes big to the center. Same cards/content, swipe + arrows. */
+  var show=document.getElementById('show'); if(!show)return;
+  var idx=0,cards=[],stage=null,ctl=null,dragX=0,dragging=false,startX=0,moved=false;
+  function layout(){
+    if(!stage)return;
+    var maxH=0;
+    cards.forEach(function(c,i){
+      var d=i-idx,ad=Math.abs(d);
+      var tx=(-d*62);
+      var sc=1-Math.min(ad,2)*0.16;
+      c.style.transform='translateX(calc(-50% + '+tx+'% + '+dragX+'px)) scale('+sc+')';
+      c.style.opacity=ad===0?'1':ad===1?'0.75':ad===2?'0.35':'0';
+      c.style.zIndex=String(30-ad);
+      c.style.pointerEvents=ad<=1?'auto':'none';
+      c.tabIndex=ad===0?0:-1;
+      c.setAttribute('aria-hidden',ad===0?'false':'true');
+      if(ad<=1&&c.offsetHeight>maxH)maxH=c.offsetHeight;
+    });
+    if(maxH)stage.style.height=(maxH+18)+'px';
+    if(ctl){
+      ctl.querySelector('.cc-cnt').innerHTML='<b>'+(idx+1)+'</b> / '+cards.length;
+      ctl.querySelector('.cc-bar i').style.width=((idx+1)/cards.length*100)+'%';
+    }
+  }
+  function go(n){
+    idx=Math.max(0,Math.min(cards.length-1,n));
+    dragX=0;layout();
+  }
+  function build(){
+    var grid=show.querySelector('.wgrid');
+    if(!grid||grid.dataset.cc)return;
+    var list=[].slice.call(grid.querySelectorAll('.wcard'));
+    if(list.length<2)return;
+    grid.dataset.cc='1';grid.classList.add('cc');
+    grid.setAttribute('role','region');grid.setAttribute('aria-roledescription','carousel');
+    grid.setAttribute('aria-label','معرض الأعمال');
+    stage=grid;cards=list;idx=0;dragX=0;
+    cards.forEach(function(c){c.classList.add('ux-in');});
+    ctl=document.createElement('div');
+    ctl.innerHTML='<div class="cc-ctl"><button type="button" class="cc-prev" aria-label="المشروع السابق">→</button>'+
+      '<span class="cc-cnt" aria-live="polite"></span>'+
+      '<button type="button" class="cc-next" aria-label="المشروع التالي">←</button></div>'+
+      '<div class="cc-bar" aria-hidden="true"><i></i></div>';
+    grid.after(ctl);
+    ctl.querySelector('.cc-next').addEventListener('click',function(){go(idx+1);});
+    ctl.querySelector('.cc-prev').addEventListener('click',function(){go(idx-1);});
+    cards.forEach(function(c,i){
+      c.onclick=null;
+      c.addEventListener('click',function(e){
+        if(moved){e.preventDefault();return;}
+        if(i!==idx){e.preventDefault();go(i);return;}
+        if(typeof openP==='function')openP(c.dataset.p);
+      });
+    });
+    stage.addEventListener('pointerdown',function(e){
+      dragging=true;moved=false;startX=e.clientX;dragX=0;
+      try{stage.setPointerCapture(e.pointerId);}catch(_){}
+    });
+    stage.addEventListener('pointermove',function(e){
+      if(!dragging)return;
+      dragX=e.clientX-startX;
+      if(Math.abs(dragX)>8)moved=true;
+      if(moved)layout();
+    });
+    function end(){
+      if(!dragging)return;dragging=false;
+      if(dragX>55)go(idx+1);       /* swipe right: current shrinks to the right, next to center */
+      else if(dragX<-55)go(idx-1);
+      else{dragX=0;layout();}
+      setTimeout(function(){moved=false;},60);
+    }
+    stage.addEventListener('pointerup',end);
+    stage.addEventListener('pointercancel',end);
+    stage.addEventListener('keydown',function(e){
+      if(e.key==='ArrowLeft'){e.preventDefault();go(idx+1);}
+      if(e.key==='ArrowRight'){e.preventDefault();go(idx-1);}
+    });
+    requestAnimationFrame(layout);
+    setTimeout(layout,350);
+  }
+  new MutationObserver(function(){build();}).observe(show,{childList:true});
+  addEventListener('resize',function(){layout();});
+  build();
 })();
 </script>
 </body>
