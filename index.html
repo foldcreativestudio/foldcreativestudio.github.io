@@ -2039,6 +2039,7 @@ addEventListener('keydown', e => {
      card comes big to the center. Same cards/content, swipe + arrows. */
   var show=document.getElementById('show'); if(!show)return;
   var idx=0,cards=[],stage=null,ctl=null,dragX=0,dragging=false,startX=0,moved=false;
+  var AUTO_MS=3000,lastFlip=Date.now(),stageVis=true,autoIo=null;
   function layout(){
     if(!stage)return;
     var maxH=0;
@@ -2068,8 +2069,18 @@ addEventListener('keydown', e => {
   }
   function go(n){
     idx=Math.max(0,Math.min(cards.length-1,n));
-    dragX=0;layout();
+    dragX=0;lastFlip=Date.now();layout();
   }
+  /* Auto-flip every 3s; pauses while dragging/touching, while a project is
+     open, off-screen, tab hidden, or when reduced motion is preferred. */
+  setInterval(function(){
+    if(!stage||cards.length<2)return;
+    var paused=dragging||!stageVis||document.hidden||
+      document.querySelector('#ov')||document.querySelector('#rqov')||
+      matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(paused){lastFlip=Date.now();return;}
+    if(Date.now()-lastFlip>=AUTO_MS)go(idx+1>=cards.length?0:idx+1);
+  },250);
   function build(){
     var grid=show.querySelector('.wgrid');
     if(!grid||grid.dataset.cc)return;
@@ -2078,7 +2089,9 @@ addEventListener('keydown', e => {
     grid.dataset.cc='1';grid.classList.add('cc');
     grid.setAttribute('role','region');grid.setAttribute('aria-roledescription','carousel');
     grid.setAttribute('aria-label','معرض الأعمال');
-    stage=grid;cards=list;idx=0;dragX=0;
+    stage=grid;cards=list;idx=0;dragX=0;lastFlip=Date.now();
+    if(autoIo)autoIo.disconnect();
+    if('IntersectionObserver' in window){autoIo=new IntersectionObserver(function(es){stageVis=es[0].isIntersecting;if(stageVis)lastFlip=Date.now();},{threshold:.2});autoIo.observe(stage);}
     cards.forEach(function(c){c.classList.add('ux-in');});
     ctl=document.createElement('div');
     ctl.innerHTML='<div class="cc-ctl"><button type="button" class="cc-prev" aria-label="المشروع السابق">→</button>'+
