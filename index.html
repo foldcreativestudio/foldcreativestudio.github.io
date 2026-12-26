@@ -1013,9 +1013,9 @@ html[dir="rtl"] .why div:nth-child(2):hover{transform:translateX(18px) translate
 }
 /* ===== card carousel (Mohamed): center card big, flips shrink to the right, next comes big to center.
    Same card shape: cover on top, title below. Desktop + mobile, swipe + arrows. ===== */
-.wgrid.cc{display:block!important;position:relative;overflow:hidden;perspective:1400px;perspective-origin:50% 42%;transition:height .65s cubic-bezier(.22,1,.36,1);touch-action:pan-y;cursor:grab}
+.wgrid.cc{display:block!important;position:relative;overflow:hidden;perspective:1400px;perspective-origin:50% 42%;transition:height .35s ease;touch-action:pan-y;cursor:grab}
 .wgrid.cc:active{cursor:grabbing}
-.wgrid.cc .wcard{position:absolute;top:10px;left:50%;width:min(448px,58%);margin:0;transform-style:preserve-3d;backface-visibility:hidden;will-change:transform,opacity,filter;transition:transform .68s cubic-bezier(.22,1.25,.36,1),opacity .5s ease,box-shadow .5s ease,filter .5s ease;-webkit-user-drag:none;user-select:none}
+.wgrid.cc .wcard{position:absolute;top:10px;left:50%;width:min(448px,58%);margin:0;transform-style:preserve-3d;backface-visibility:hidden;will-change:transform;transition:transform .45s cubic-bezier(.22,1,.36,1),opacity .35s ease;-webkit-user-drag:none;user-select:none}
 .wgrid.cc .wcard:hover{transform:none}
 .wgrid.cc .wcard .ux-im{aspect-ratio:4/4.55;max-height:min(58vh,500px);background:#141414;display:grid;place-items:center}
 .wgrid.cc .wcard .ux-im img{width:100%;height:100%!important;object-fit:contain;pointer-events:none}
@@ -1041,8 +1041,8 @@ html[dir="rtl"] .why div:nth-child(2):hover{transform:translateX(18px) translate
 /* FOLD brand frame polish: acid/pink/violet, dotted texture, offset shadow, star */
 .wgrid.cc{padding:14px 0 6px;background-image:radial-gradient(var(--ch15) 1.6px,transparent 1.7px);background-size:26px 26px;border-radius:34px}
 .wgrid.cc .wcard{border:3px solid var(--ch)!important;border-radius:26px!important;background:linear-gradient(180deg,var(--card),var(--card))!important;padding:12px!important;box-shadow:6px 6px 0 var(--vio)!important}
-.wgrid.cc .wcard.cc-on{box-shadow:9px 9px 0 var(--mag),0 30px 56px -28px rgba(26,26,26,.5)!important}
-.wgrid.cc .wcard.cc-on .ux-im::before{animation:ccStar 2.6s ease-in-out infinite}
+.wgrid.cc .wcard.cc-on{box-shadow:7px 7px 0 var(--mag)!important}
+.wgrid.cc .wcard.cc-on .ux-im::before{animation:none}
 @keyframes ccStar{0%,100%{transform:rotate(-12deg) scale(1)}50%{transform:rotate(6deg) scale(1.1)}}
 .wgrid.cc .wcard:not(.cc-on) .wi{opacity:.55}
 .wgrid.cc .wcard .ux-im{position:relative;border:3px solid var(--ch);border-radius:19px;overflow:hidden;background:radial-gradient(ellipse 85% 75% at 50% 42%,rgba(231,255,0,.28),transparent 72%),linear-gradient(160deg,rgba(91,0,255,.16),transparent 55%),#141414;display:grid;place-items:center}
@@ -2053,13 +2053,14 @@ addEventListener('keydown', e => {
       var ty=ad===0?0:ad===1?14:26;
       c.style.transform='translateX(calc(-50% + '+tx+'% + '+dragX+'px)) translateY('+ty+'px) translateZ('+tz+'px) rotateY('+ry+'deg) rotateZ('+rz+'deg) scale('+sc+')';
       c.style.opacity=ad===0?'1':ad===1?'0.82':ad===2?'0.38':'0';
-      c.style.filter=ad===0?'none':ad===1?'saturate(.78) brightness(.97)':'saturate(.6) brightness(.94) blur(1px)';
+      c.style.filter='none';c.style.visibility=ad<=2?'visible':'hidden';
       c.style.zIndex=String(30-ad);
       c.style.pointerEvents=ad<=1?'auto':'none';
       c.classList.toggle('cc-on',ad===0);
       c.tabIndex=ad===0?0:-1;
       c.setAttribute('aria-hidden',ad===0?'false':'true');
       if(ad<=1&&c.offsetHeight>maxH)maxH=c.offsetHeight;
+      var im=c.querySelector('img');if(im){im.loading=ad<=1?'eager':'lazy';im.decoding='async';}
     });
     if(maxH)stage.style.height=(maxH+26)+'px';
     if(ctl){
@@ -2113,11 +2114,12 @@ addEventListener('keydown', e => {
       dragging=true;moved=false;startX=e.clientX;dragX=0;
       try{stage.setPointerCapture(e.pointerId);}catch(_){}
     });
+    var dragRaf=0;
     stage.addEventListener('pointermove',function(e){
       if(!dragging)return;
       dragX=e.clientX-startX;
       if(Math.abs(dragX)>8)moved=true;
-      if(moved)layout();
+      if(moved&&!dragRaf)dragRaf=requestAnimationFrame(function(){dragRaf=0;layout();});
     });
     function end(){
       if(!dragging)return;dragging=false;
