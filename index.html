@@ -845,6 +845,21 @@ html[dir="rtl"] .why div:nth-child(2):hover{transform:translateX(18px) translate
 @media(max-width:900px){.cf-stage{height:86vh;min-height:600px}.cf-card{width:96%;height:96%}.cf-info{padding:22px 24px 28px}.cf-stagewrap{padding:14px 14px 4px}#cfPrev{inset-inline-start:26px}#cfNext{inset-inline-end:26px}}
 @media(max-width:560px){.cf-stage{height:78vh;min-height:520px;--off:58%}.cf-card{width:97%;height:97%}.cf-card img{padding:10px}.cf-arrow{position:absolute;top:50%;transform:translateY(-50%);margin:0;width:46px;height:46px}.cf-stagewrap{flex-direction:column;flex-wrap:nowrap}.cf-info{padding:20px 18px 24px}.cf-info .sl-info p{display:none}.cf-info .tools{display:none}.wcard{padding:12px!important}.wcard .ux-im img{padding:10px}}
 @media(prefers-reduced-motion:reduce){.cf-card{transition:none}}
+
+/* ===== project cards: cover on top, title below, natural proportions (Mohamed) ===== */
+#work .viewtog{display:none}
+.wgrid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:34px 30px!important;align-items:start}
+.wcard{display:flex;flex-direction:column;width:100%;text-align:start;cursor:pointer;background:var(--card)!important;border:1px solid var(--ch15)!important;border-radius:28px!important;box-shadow:0 22px 44px -28px rgba(26,26,26,.45)!important;overflow:hidden!important;padding:14px!important;transition:opacity .6s ease,transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s ease}
+.wcard.ux-in{opacity:1}
+.wcard:hover,.wcard:focus-visible{transform:translateY(-6px);box-shadow:0 34px 60px -30px rgba(26,26,26,.55)!important}
+.wcard .ux-im{position:relative;display:block;overflow:hidden;aspect-ratio:auto;background:transparent;border-radius:20px;box-shadow:none;flex:none;line-height:0}
+.wcard .ux-im img{width:100%;height:auto!important;max-height:none;object-fit:contain;padding:0;box-sizing:border-box;border-radius:20px;transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+.wcard:hover .ux-im img,.wcard:focus-visible .ux-im img{transform:scale(1.025)}
+.wcard .wi{display:flex;flex-direction:column;gap:3px;padding:16px 8px 8px!important}
+.wcard h3{line-height:1.35}
+.ux-play{inset-inline-start:14px;bottom:14px;line-height:1.4}
+@media(max-width:760px){.wgrid{grid-template-columns:1fr!important;gap:26px!important}.wcard{padding:12px!important;border-radius:24px!important}.wcard .ux-im,.wcard .ux-im img{border-radius:16px}}
+@media(prefers-reduced-motion:reduce){.wcard,.wcard .ux-im img{transition:none}.wcard:hover{transform:none}}
 </style>
 </head>
 <body>
@@ -880,7 +895,7 @@ html[dir="rtl"] .why div:nth-child(2):hover{transform:translateX(18px) translate
 <section class="s" id="work"><div class="wrap">
   <div class="sh"><span class="tag">معرض الأعمال</span><h2>شغلنا</h2><p>حملات وإعلانات لبراندات من مجالات مختلفة في مصر والخليج — أغلب شغلنا مع شركات أغذية ومطاعم وكافيهات، وده باين في كل مشروع. اختار مجالك والخدمة، ودوس على أي شغل عشان تشوف الحملة كاملة.</p></div>
   <div class="aud" role="group" aria-label="اختر مجالك"><b>أنا:</b><button type="button" data-aud="fmcg">شركة منتجات غذائية</button><button type="button" data-aud="food">مطعم أو مقهى</button><button type="button" data-aud="all" class="on">كل الأعمال</button></div>
-  <div class="viewtog" role="group" aria-label="طريقة العرض"><button type="button" data-view="slides" class="on">عرض شرائح</button><button type="button" data-view="grid">عرض شبكي</button></div>
+  <div class="viewtog" role="group" aria-label="طريقة العرض"><button type="button" data-view="slides">عرض شرائح</button><button type="button" data-view="grid" class="on">عرض شبكي</button></div>
   <div class="svc" id="svc"></div>
   <div class="inds" id="inds"></div>
   <div class="inds subs" id="subs"></div>
@@ -962,7 +977,7 @@ const safeUrl = u => /^https:\/\//i.test(String(u || '')) ? u : '' ;
 const imgFb = u => `onerror="this.onerror=null;this.src='${esc(u)}'"`;
 const isVid = p => /\.(mp4|webm|mov|m4v)$/i.test(p || '');
 const api = path => fetch(`${CFG.url}/rest/v1/${path}`, {headers:{apikey:CFG.key, Authorization:'Bearer ' + CFG.key}}).then(r => r.ok ? r.json() : Promise.reject(r.status));
-let ALL = [], CAT = 'all', SV = null, IND = 'all', SUB = 'all', PTN = [], VIEW = 'slides';
+let ALL = [], CAT = 'all', SV = null, IND = 'all', SUB = 'all', PTN = [], VIEW = 'grid';
 // specialised sections inside a service tab (portfolio_items.subcat)
 const SUBS = {hero:['Product Hero Films', 'أفلام إبراز المنتج', 'sub-hero'], table:['Tabletop & Food Moments', 'لحظات المائدة والطعام', 'sub-table'], range:['Range Spots', 'إعلانات التشكيلة', 'sub-range'], char:['Character-Driven Ads', 'إعلانات بشخصية وقصة', 'sub-char']};
 const SERV = [['social', '📱', 'السوشيال ميديا', ['social']], ['aiad', '🎬', 'إعلانات وأفلام منتجات AI', ['aiad']], ['pack', '📦', 'التغليف والعبوات', ['packaging', 'mockup']], ['brand', '🎨', 'الهوية البصرية', ['identity']], ['motion', '✨', 'موشن جرافيك وريلز', ['motion']], ['cards', '💌', 'البطاقات', ['cards']], ['print', '🖨️', 'المطبوعات', ['print', 'other']]];
@@ -1078,12 +1093,12 @@ function paint() {
   $('#partners').innerHTML = pts.length ? `<div class="ptn"><b>🤝 شركات بنشتغل معاها:</b>${pts.map(x => { const inner = `${x.logo ? `<img src="${esc(pub(x.logo))}" alt="${esc(x.name)}">` : ''}<span>${x.logo ? '' : esc(x.name)}${x.url ? '<small>شوف صفحتهم ↗</small>' : ''}</span>`;
     return safeUrl(x.url) ? `<a href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener">${inner}</a>` : `<span class="pc">${inner}</span>`; }).join('')}</div>` : '';
   SH.list = list; SH.i = 0; SH.el = 0;
+  if (!list.length) { $('#show').innerHTML = `<div class="soonbox"><b>مفيش شغل بالاختيار ده لسه</b>جرّب توسّع الفلاتر، أو <button class="btn lime sm" type="button" id="wReset">شوف كل الشغل</button> أو <a href="https://wa.me/${WA}?text=${encodeURIComponent('مرحبًا FOLD، عايز أشوف أمثلة من شغلكم في ' + cur[2])}" target="_blank" rel="noopener">كلّمنا واتساب</a> وهنبعت لك أمثلة.</div>`; const rb = $('#wReset'); if (rb) rb.onclick = () => { IND = 'all'; SUB = 'all'; paint(); }; return; }
   if (VIEW === 'grid') {
     $('#show').innerHTML = `<div class="wgrid">${list.map(pr => { const c = cover(pr); return `<button type="button" class="wcard" data-p="${pr.id}" aria-label="${esc(window.FOLD_I18N?FOLD_I18N.pick(pr,"title"):pr.title)}">${c ? `<img src="${esc(sm(pub(c), 's'))}" ${imgFb(pub(c))} alt="${esc(window.FOLD_I18N?FOLD_I18N.pick(pr,"title"):pr.title)}" loading="lazy" decoding="async">` : ''}<span class="wi">${pr.featured ? '<span class="feat">⭐ عمل مميز</span> ' : ''}<span class="cat">${esc([CATS[pr.category] || pr.category, INDS[pr.industry]].filter(Boolean).join(' · '))}</span><h3>${esc(window.FOLD_I18N?FOLD_I18N.pick(pr,"title"):pr.title)}</h3><span>${esc([pr.client, pr.year].filter(Boolean).join(' · '))}</span>${pr.summary ? `<p>${esc(window.FOLD_I18N?FOLD_I18N.pick(pr,"summary"):pr.summary)}</p>` : ''}</span></button>`; }).join('')}</div>`;
     document.querySelectorAll('#show [data-p]').forEach(b => b.onclick = () => openP(b.dataset.p));
     return;
   }
-  if (!list.length) { $('#show').innerHTML = `<div class="soonbox"><b>مفيش شغل بالاختيار ده لسه</b>جرّب توسّع الفلاتر، أو <button class="btn lime sm" type="button" id="wReset">شوف كل الشغل</button> أو <a href="https://wa.me/${WA}?text=${encodeURIComponent('مرحبًا FOLD، عايز أشوف أمثلة من شغلكم في ' + cur[2])}" target="_blank" rel="noopener">كلّمنا واتساب</a> وهنبعت لك أمثلة.</div>`; const rb = $('#wReset'); if (rb) rb.onclick = () => { IND = 'all'; SUB = 'all'; paint(); }; return; }
   const imgsOf = p => [p.cover_path, ...(p.gallery || []).map(g => g.path)].filter(m => m && !isVid(m));
   const pad = n => String(n).padStart(2, '0');
   const infoOf = (p, i) => `<div class="cf-info-item" data-info="${i}"><div class="sl-info">
