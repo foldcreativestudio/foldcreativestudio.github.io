@@ -1035,6 +1035,21 @@ html[dir="rtl"] .why div:nth-child(2):hover{transform:translateX(18px) translate
   .cc-ctl{gap:12px;margin-top:14px}
   .cc-ctl button{width:54px;height:54px}
 }
+/* FOLD brand frame polish: acid/pink/violet, dotted texture, offset shadow, star */
+.wgrid.cc{padding:14px 0 6px;background-image:radial-gradient(var(--ch15) 1.6px,transparent 1.7px);background-size:26px 26px;border-radius:34px}
+.wgrid.cc .wcard{border:3px solid var(--ch)!important;border-radius:30px!important;background:var(--card)!important;padding:14px!important;box-shadow:7px 7px 0 var(--vio)!important;filter:saturate(.72) brightness(.96)}
+.wgrid.cc .wcard.cc-on{box-shadow:10px 10px 0 var(--mag),0 34px 64px -30px rgba(26,26,26,.55)!important;filter:none}
+.wgrid.cc .wcard:not(.cc-on) .wi{opacity:.55}
+.wgrid.cc .wcard .ux-im{position:relative;border:3px solid var(--ch);border-radius:22px;background:radial-gradient(ellipse 85% 75% at 50% 42%,rgba(231,255,0,.28),transparent 72%),linear-gradient(160deg,rgba(91,0,255,.16),transparent 55%),#141414;display:grid;place-items:center}
+.wgrid.cc .wcard .ux-im::before{content:"✦";position:absolute;top:10px;inset-inline-start:12px;z-index:2;width:38px;height:38px;display:grid;place-items:center;font-size:22px;color:#fff;background:var(--mag);border:2.5px solid var(--ch);border-radius:50%;box-shadow:3px 3px 0 var(--lime);transform:rotate(-12deg);pointer-events:none}
+.wgrid.cc .wcard .ux-im img{object-position:center;margin:auto}
+.wgrid.cc .wcard .wi{padding:16px 8px 8px!important;text-align:center!important;align-items:center!important}
+.wgrid.cc .wcard .cat{align-self:center!important;background:var(--vio);color:#fff!important;border:2px solid var(--ch);border-radius:999px;padding:2px 14px;box-shadow:2.5px 2.5px 0 var(--lime)}
+.wgrid.cc .wcard h3{text-align:center}
+.wgrid.cc .wcard .wi>span:not(.cat):not(.feat){text-align:center}
+.wgrid.cc .wcard p{text-align:center}
+.wgrid.cc .wcard .feat{align-self:center}
+@media(max-width:760px){.wgrid.cc .wcard{padding:10px!important;box-shadow:5px 5px 0 var(--vio)!important}.wgrid.cc .wcard.cc-on{box-shadow:7px 7px 0 var(--mag)!important}}
 @media(prefers-reduced-motion:reduce){.wgrid.cc,.wgrid.cc .wcard,.cc-bar i{transition:none}}
 @media(max-width:400px){
   .top .wrap{gap:5px;padding:0 10px}
@@ -2030,6 +2045,7 @@ addEventListener('keydown', e => {
       c.style.opacity=ad===0?'1':ad===1?'0.75':ad===2?'0.35':'0';
       c.style.zIndex=String(30-ad);
       c.style.pointerEvents=ad<=1?'auto':'none';
+      c.classList.toggle('cc-on',ad===0);
       c.tabIndex=ad===0?0:-1;
       c.setAttribute('aria-hidden',ad===0?'false':'true');
       if(ad<=1&&c.offsetHeight>maxH)maxH=c.offsetHeight;
